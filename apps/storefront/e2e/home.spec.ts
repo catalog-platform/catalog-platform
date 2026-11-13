@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { DEMO_PHONE_LABEL, DEMO_WA_PREFIX } from "./demo-config";
 
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
 const violations = async (page: Page) => (await axe(page)).violations.map((v) => `${v.id}: ${v.help}`);
@@ -50,13 +51,19 @@ test("fontes são auto-hospedadas: sem requisição externa, famílias carregada
   expect(woff2.every((f) => f.status === 200)).toBe(true);
 });
 
-test("WhatsApp desabilitado com rótulo visível quando não há número (contato)", async ({ page }) => {
+test("WhatsApp real da Lena no demo: número legível no contato e link wa.me com texto codificado (sem abrir)", async ({ page }) => {
+  const toWa: string[] = [];
+  page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
   await page.goto("/contato");
-  const btn = page.locator("#contato .etiqueta-btn");
-  await expect(btn).toHaveAttribute("aria-disabled", "true");
-  await expect(btn).toContainText("ativa quando o número for aprovado");
-  expect(await btn.evaluate((el) => el.tagName === "BUTTON" && !el.hasAttribute("href"))).toBe(true);
-  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(page.locator("#contato")).toContainText(DEMO_PHONE_LABEL);
+  await expect(page.locator("#contato")).not.toContainText("+55");
+  const btn = page.locator("#contato").getByRole("link", { name: "Chamar no WhatsApp" });
+  const href = (await btn.getAttribute("href"))!;
+  expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
+  expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Olá! Quero encomendar empadas.");
+  await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
+  await expect(page.locator("#contato")).not.toContainText("ativa quando o número for aprovado");
+  expect(toWa).toEqual([]); // o teste nunca abre nem envia nada ao wa.me
 });
 
 test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", async ({ page }) => {
@@ -66,14 +73,24 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await expect(page.locator("#highlights-title")).toBeVisible();
 });
 
-test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+test("cardápio demo mostra sabores de exemplo, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
   await page.goto("/cardapio");
   await expect(page.locator("#cardapio .talao").first()).toBeVisible();
   await expect(page.locator("#cardapio .tags")).toBeVisible();
   await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
   await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
-  await expect(page.locator("#cardapio").getByText("[PRODUTO A1 — PENDENTE]")).toBeVisible();
-  await expect(page.locator(".nota-menu")).toContainText("Valores de exemplo, só para visualizar. Os preços reais serão definidos pela Lena.");
+  for (const nome of ["Frango", "Palmito", "Carne seca", "Queijo"]) {
+    await expect(page.locator("#cardapio .cat-talao").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
+  for (const nome of ["Camarão", "Bacalhau", "Frango com requeijão", "Escarola com queijo"]) {
+    await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("#cardapio .mini .fila li")).toHaveText([/Mini frango/, /Mini palmito/, /Mini carne/, /Mini camarão/, /Mini queijo/, /Mini ervas/]);
+  await expect(page.locator("#cardapio").getByText("Frango desfiado com temperos da casa.")).toBeVisible();
+  await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
+  await expect(page.locator(".nota-menu")).toContainText(
+    "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena.",
+  );
   await expect(page.locator("#cardapio .talao").first().locator(".pr").first()).toHaveText(/R\$\s7,50/);
   await expect(page.locator("#cardapio .talao.curto .pr")).toHaveText([/7,00/, /8,00/, /9,00/]);
   await expect(page.locator("#cardapio").getByText("R$ —")).toHaveCount(0);

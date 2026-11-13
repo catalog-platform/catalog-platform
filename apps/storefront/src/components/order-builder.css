@@ -103,6 +103,26 @@
   border-color: var(--ob-stamp);
   border-width: 3px;
 }
+.ob-address {
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 2px dashed color-mix(in srgb, var(--ob-ink) 45%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ob-address {
+    animation: ob-reveal 0.22s ease-out;
+  }
+}
+@keyframes ob-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .ob-hint {
   margin: 4px 0 0;
   font-size: 0.9375rem;

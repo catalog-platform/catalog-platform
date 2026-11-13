@@ -5,16 +5,24 @@ import type { ChangeEvent, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPrice, menuSections, whatsappLink } from "@/site-config/format";
 import {
+  MAX_ADDRESS,
+  MAX_ADDRESS_NOTE,
   MAX_NAME,
   MAX_NOTES,
   MAX_QUANTITY,
+  NO_SLOTS_DATE_TEXT,
+  NO_SLOTS_TODAY_TEXT,
   WA_TOO_LONG_TEXT,
+  addressRequired,
+  availableTimeSlots,
+  normalizeOrderState,
   buildOrderMessage,
   clampQuantity,
   emptyOrderState,
   firstErrorField,
   minOrderDate,
   orderTotals,
+  toDateInput,
   pluralUnits,
   validateOrder,
   waLinkTooLong,
@@ -55,10 +63,12 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   const sumRef = useRef<HTMLDivElement>(null);
 
   const sections = menuSections(config);
-  const message = buildOrderMessage(config, state);
-  const totals = orderTotals(config, state);
   const now = minute > 0 ? new Date(minute * 60_000) : null;
-  const errors: OrderErrors = submitted && now ? validateOrder(config, state, now) : {};
+  // Horário que deixou de estar disponível (relógio avançou) não vale mais: select, prévia e validação o tratam como vazio.
+  const eff = now ? normalizeOrderState(config, state, now) : state;
+  const message = buildOrderMessage(config, eff);
+  const totals = orderTotals(config, eff);
+  const errors: OrderErrors = submitted && now ? validateOrder(config, eff, now) : {};
   const minDate = now ? minOrderDate(config, now) : undefined;
   const e164 = contact.whatsappE164;
   const waHref = e164 ? whatsappLink(e164, message) : null;
@@ -102,7 +112,8 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
 
   /** Valida no momento da ação; mostra erros, leva o foco ao primeiro e devolve se está tudo certo. */
   function check(): boolean {
-    const found = validateOrder(config, state, new Date());
+    const at = new Date();
+    const found = validateOrder(config, normalizeOrderState(config, state, at), at);
     const first = firstErrorField(found);
     setSubmitted(true);
     if (first) {
@@ -173,6 +184,10 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
       </p>
     ) : null;
 
+  // Horários do dia escolhido: para hoje (ou dentro da antecedência) os que já passaram saem da lista.
+  const slots = availableTimeSlots(config, state.date, now);
+  const noSlots = !!state.date && !!now && slots.length === 0;
+  const needsAddress = addressRequired(config, eff);
   const flat = sections.flatMap((s) => s.products);
   const targetKey = target || flat[0]?.key || "";
 
@@ -199,7 +214,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   );
 
   return (
-    <div className="ob">
+    <div className="ob" data-ready={now ? "true" : "false"}>
       <form className="ob-form" noValidate onSubmit={(e) => e.preventDefault()} aria-label="Montar encomenda">
         <fieldset className="ob-box">
           <legend>Para quando</legend>
@@ -214,7 +229,11 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                 }}
                 value={state.date}
                 min={minDate}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ date: e.target.value })}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  const date = e.target.value;
+                  const stillOk = availableTimeSlots(config, date, now).includes(state.time);
+                  set({ date, time: stillOk ? state.time : "" });
+                }}
                 aria-invalid={err("date") ? true : undefined}
                 aria-describedby={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
               />
@@ -227,36 +246,32 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
             </div>
             <div className="ob-field">
               <label htmlFor="ob-time">Horário</label>
-              {order.timeSlots.length > 0 ? (
-                <select
-                  id="ob-time"
-                  ref={(el) => {
-                    refs.current.time = el;
-                  }}
-                  value={state.time}
-                  onChange={(e) => set({ time: e.target.value })}
-                  aria-invalid={err("time") ? true : undefined}
-                  aria-describedby={describe("time")}
-                >
-                  <option value="">Escolha</option>
-                  {order.timeSlots.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id="ob-time"
-                  type="time"
-                  ref={(el) => {
-                    refs.current.time = el;
-                  }}
-                  value={state.time}
-                  onChange={(e) => set({ time: e.target.value })}
-                  aria-invalid={err("time") ? true : undefined}
-                  aria-describedby={describe("time")}
-                />
+              <select
+                id="ob-time"
+                ref={(el) => {
+                  refs.current.time = el;
+                }}
+                value={eff.time}
+                onChange={(e) => set({ time: e.target.value })}
+                aria-invalid={err("time") ? true : undefined}
+                aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
+              >
+                <option value="">Escolha o horário</option>
+                {slots.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              {noSlots && (
+                <p className="ob-hint" id="hint-time-none">
+                  {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
+                </p>
+              )}
+              {config.isDemo && order.timeSlots.length === 0 && (
+                <p className="ob-hint" id="hint-time-demo">
+                  Horários de exemplo, a confirmar com o horário real.
+                </p>
               )}
               {errEl("time")}
             </div>
@@ -276,6 +291,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                     ref={(el) => {
                       if (i === 0) refs.current.fulfillment = el;
                     }}
+                    aria-controls={needsAddress && o.requiresAddress ? "ob-address-block" : undefined}
                     checked={state.fulfillment === o.key}
                     onChange={() => set({ fulfillment: o.key })}
                   />
@@ -284,6 +300,54 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
               ))}
             </div>
             {errEl("fulfillment")}
+            {/* Avisa leitores de tela que o campo apareceu; o foco não se move. */}
+            <p className="visually-hidden" role="status">
+              {needsAddress ? "Campo de endereço exibido." : ""}
+            </p>
+            {needsAddress && (
+              <div className="ob-address" id="ob-address-block" data-testid="ob-address">
+                <div className="ob-field">
+                  <label htmlFor="ob-address">Endereço ou CEP</label>
+                  <textarea
+                    id="ob-address"
+                    rows={2}
+                    maxLength={MAX_ADDRESS}
+                    autoComplete="street-address"
+                    ref={(el) => {
+                      refs.current.address = el;
+                    }}
+                    value={state.address}
+                    onChange={(e) => set({ address: e.target.value })}
+                    aria-invalid={err("address") ? true : undefined}
+                    aria-describedby={describe("address", "hint-address")}
+                  />
+                  <p className="ob-hint" id="hint-address">
+                    Ex.: Rua das Flores, 123, Centro ou 89010-000
+                  </p>
+                  {errEl("address")}
+                </div>
+                <div className="ob-field">
+                  <label htmlFor="ob-address-note">
+                    Complemento / ponto de referência <span className="ob-opt">(opcional)</span>
+                  </label>
+                  <input
+                    id="ob-address-note"
+                    type="text"
+                    maxLength={MAX_ADDRESS_NOTE}
+                    autoComplete="address-line2"
+                    ref={(el) => {
+                      refs.current.addressNote = el;
+                    }}
+                    value={state.addressNote}
+                    onChange={(e) => set({ addressNote: e.target.value })}
+                    aria-invalid={err("addressNote") ? true : undefined}
+                    aria-describedby={describe("addressNote")}
+                  />
+                  {errEl("addressNote")}
+                </div>
+                <p className="ob-hint">O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.</p>
+              </div>
+            )}
           </fieldset>
         )}
 

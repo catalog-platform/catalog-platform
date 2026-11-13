@@ -119,7 +119,19 @@ export const siteConfigSchema = z.object({
       minLeadHours: z.number().int().min(0).max(24 * 60).default(0),
       /** Dias da semana sem encomenda (0 = domingo ... 6 = sábado). */
       blockedWeekdays: z.array(z.number().int().min(0).max(6)).max(6).default([]),
-      /** Horários fixos ("15:00"). Vazio = campo de hora livre. */
+      /** Intervalo entre horários gerados, em minutos (5 a 120; divisor de 60 ou múltiplo de 60). */
+      timeStepMinutes: z.number().int().min(5).max(120).default(30),
+      /**
+       * Faixa de horários gerados a cada timeStepMinutes (início e fim inclusivos). Valores técnicos padrão,
+       * a confirmar com o horário real do cliente. Ignorada quando timeSlots está preenchido.
+       */
+      timeRange: z
+        .object({
+          start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM.").default("08:00"),
+          end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM.").default("20:00"),
+        })
+        .prefault({}),
+      /** Horários fixos ("15:00"). Se preenchido, tem prioridade sobre timeRange/timeStepMinutes. */
       timeSlots: z
         .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM."))
         .max(48)
@@ -133,6 +145,8 @@ export const siteConfigSchema = z.object({
             label: z.string().min(1),
             /** Texto que entra na mensagem; sem ele, usa label. */
             messageLabel: optText,
+            /** Entrega: ao escolher esta opção o montador pede endereço (texto ou CEP). Padrão: não pede. */
+            requiresAddress: z.boolean().default(false),
           }),
         )
         .max(4)

@@ -48,7 +48,7 @@ describe("Storefront família caixa-carimbo", () => {
     expect(o).toContain("Passo gama 1");
     expect(o).toContain('data-label="Comanda gama ____"');
     expect(o).toContain("Olá gama!");
-    expect(o).toContain("+55 11 92222-3333");
+    expect(o).toContain("(11) 92222-3333");
     expect(o).toContain("Retirada na loja (fictício)");
     expect(o).toContain("Remetente gama");
     expect(o).toContain("<br/>");

@@ -14,6 +14,11 @@ import {
   parseDateInput,
   pluralUnits,
   validateOrder,
+  normalizeOrderState,
+  parseCep,
+  formatAddress,
+  availableTimeSlots,
+  timeSlotsFor,
   waLinkTooLong,
   WA_LINK_MAX,
   WA_TOO_LONG_TEXT,
@@ -43,7 +48,8 @@ describe("datas sem bug de fuso", () => {
   it("min do input date usa o relógio local mais a antecedência", () => {
     expect(minOrderDate(cfg(), NOW)).toBe("2026-11-13");
     expect(minOrderDate(cfg({ minLeadHours: 48 }), NOW)).toBe("2026-11-15");
-    expect(minOrderDate(cfg({ minLeadHours: 24 }), new Date(2026, 10, 13, 23, 30))).toBe("2026-11-14");
+    // 23:30 + 24 h = 14/11 23:30: nesse dia não sobra horário, então a primeira data é 15/11.
+    expect(minOrderDate(cfg({ minLeadHours: 24 }), new Date(2026, 10, 13, 23, 30))).toBe("2026-11-15");
   });
 });
 
@@ -277,7 +283,9 @@ describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)"
   it("23:30 com antecedência de 1 h já é o dia seguinte, em qualquer fuso", () => {
     const now = new Date(2026, 10, 13, 23, 30);
     expect(minOrderDate(cfg({ minLeadHours: 1 }), now)).toBe("2026-11-14");
-    expect(minOrderDate(cfg({ minLeadHours: 0 }), now)).toBe("2026-11-13");
+    // sem antecedência, mas depois das 20:00 já não há horário hoje: avança para amanhã
+    expect(minOrderDate(cfg({ minLeadHours: 0 }), now)).toBe("2026-11-14");
+    expect(minOrderDate(cfg({ minLeadHours: 0 }), new Date(2026, 10, 13, 19, 50))).toBe("2026-11-13");
   });
   it("a data escolhida é a data de calendário: 20/11 é sexta em qualquer fuso", () => {
     expect(formatOrderDate("2026-11-20")).toBe("sex, 20/11");
@@ -287,9 +295,185 @@ describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)"
   });
   it("antecedência considera data e hora locais", () => {
     const c = cfg({ minLeadHours: 24 });
-    const now = new Date(2026, 10, 13, 23, 58);
-    const ok = state({ date: "2026-11-14", time: "15:00", quantities: { "trad-1": 1 } });
+    const now = new Date(2026, 10, 13, 10, 0);
+    // 14/11 às 09:00 está antes de agora + 24 h (14/11 10:00), embora a data 14/11 seja aceita
+    const ok = state({ date: "2026-11-14", time: "09:00", quantities: { "trad-1": 1 } });
     expect(validateOrder(c, ok, now).time).toMatch(/24 h/);
-    expect(validateOrder(c, { ...ok, date: "2026-11-15" }, now).time).toBeUndefined();
+    expect(validateOrder(c, { ...ok, time: "10:30" }, now).time).toBeUndefined();
+    // 23:58: 14/11 inteiro fica antes de agora + 24 h, então a data nem é aceita
+    expect(validateOrder(c, { ...ok, time: "15:00" }, new Date(2026, 10, 13, 23, 58)).date).toMatch(/24 h de antecedência/);
+  });
+});
+
+describe("horários de 30 em 30 minutos", () => {
+  it("gera 08:00 a 20:00 inclusive, de 30 em 30, por padrão", () => {
+    const slots = timeSlotsFor(cfg());
+    expect(slots).toHaveLength(25);
+    expect(slots[0]).toBe("08:00");
+    expect(slots[1]).toBe("08:30");
+    expect(slots.at(-1)).toBe("20:00");
+  });
+  it("respeita intervalo e passo configurados", () => {
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "11:00" }, timeStepMinutes: 60 }))).toEqual(["09:00", "10:00", "11:00"]);
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "10:00" }, timeStepMinutes: 20 }))).toEqual(["09:00", "09:20", "09:40", "10:00"]);
+    // fim que não cai no passo: último slot é o último que cabe
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "10:10" }, timeStepMinutes: 30 }))).toEqual(["09:00", "09:30", "10:00"]);
+  });
+  it("timeSlots configurado tem prioridade", () => {
+    expect(timeSlotsFor(cfg({ timeSlots: ["10:15", "16:45"] }))).toEqual(["10:15", "16:45"]);
+  });
+  it("hoje some quem já passou; amanhã mantém todos", () => {
+    const c = cfg();
+    const now = new Date(2026, 10, 13, 10, 10);
+    const hoje = availableTimeSlots(c, "2026-11-13", now);
+    expect(hoje[0]).toBe("10:30");
+    expect(hoje).not.toContain("10:00");
+    expect(availableTimeSlots(c, "2026-11-14", now)).toHaveLength(25);
+    expect(availableTimeSlots(c, "", now)).toHaveLength(25);
+    expect(availableTimeSlots(c, "2026-11-13", new Date(2026, 10, 13, 20, 10))).toEqual([]);
+  });
+  it("antecedência também filtra: 3 h às 10:10 deixa 13:30 em diante hoje", () => {
+    const hoje = availableTimeSlots(cfg({ minLeadHours: 3 }), "2026-11-13", new Date(2026, 10, 13, 10, 10));
+    expect(hoje[0]).toBe("13:30");
+  });
+  it("validateOrder: slot válido, fora da grade e horário que já passou hoje", () => {
+    const now = new Date(2026, 10, 13, 10, 10);
+    const base = state({ date: "2026-11-13", time: "15:30", quantities: { "trad-1": 1 } });
+    expect(validateOrder(cfg(), base, now).time).toBeUndefined();
+    expect(validateOrder(cfg(), { ...base, time: "15:20" }, now).time).toBe("Escolha um dos horários da lista.");
+    expect(validateOrder(cfg(), { ...base, time: "09:00" }, now).time).toBe("Esse horário já passou. Escolha outro horário.");
+    expect(validateOrder(cfg(), { ...base, time: "" }, now).time).toBe("Escolha o horário.");
+  });
+  it("a mensagem mostra o horário escolhido", () => {
+    expect(buildOrderMessage(cfg(), state({ date: "2026-11-20", time: "15:30", quantities: { "trad-1": 1 } }))).toContain("Para o dia sex, 20/11 às 15:30");
+  });
+  it("schema: passo 5..120 divisor de 60 (ou múltiplo), start < end e HH:MM", () => {
+    const bad = (extra: Record<string, unknown>) => validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, ...extra } });
+    expect(bad({ timeStepMinutes: 4 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 121 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 25 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 45 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 15 })).toMatchObject({ ok: true });
+    expect(bad({ timeStepMinutes: 120 })).toMatchObject({ ok: true });
+    expect(bad({ timeRange: { start: "20:00", end: "08:00" } })).toMatchObject({ ok: false });
+    expect(bad({ timeRange: { start: "08:00", end: "08:00" } })).toMatchObject({ ok: false });
+    expect(bad({ timeRange: { start: "8:00", end: "20:00" } })).toMatchObject({ ok: false });
+    expect(cfg().order.timeStepMinutes).toBe(30);
+    expect(cfg().order.timeRange).toEqual({ start: "08:00", end: "20:00" });
+  });
+});
+
+describe("endereço de entrega (texto ou CEP)", () => {
+  const entrega = () =>
+    cfg({
+      fulfillmentOptions: [
+        { key: "retirada", label: "Retirada" },
+        { key: "entrega", label: "Entrega", requiresAddress: true },
+      ],
+    });
+  const base = (over: Partial<OrderState> = {}) =>
+    state({ date: "2026-11-20", time: "15:00", fulfillment: "entrega", quantities: { "trad-1": 1 }, ...over });
+  const now = new Date(2026, 10, 13, 10, 0);
+
+  it("detecta e formata CEP com ou sem hífen/espaços/pontos", () => {
+    expect(parseCep("89010000")).toBe("89010-000");
+    expect(parseCep("89010-000")).toBe("89010-000");
+    expect(parseCep(" 89 010 - 000 ")).toBe("89010-000");
+    expect(parseCep("89.010-000")).toBe("89010-000");
+    expect(parseCep("8901000")).toBeNull();
+    expect(parseCep("890100000")).toBeNull();
+    expect(parseCep("Rua 89010000")).toBeNull();
+    expect(parseCep("")).toBeNull();
+    expect(formatAddress("89010000")).toBe("CEP 89010-000");
+    expect(formatAddress("  Rua das Flores,   123 \n Centro ")).toBe("Rua das Flores, 123, Centro");
+  });
+  it("mensagem: linhas Endereço/Complemento logo após Retirada/entrega, só na entrega", () => {
+    const c = entrega();
+    const out = buildOrderMessage(c, base({ address: "Rua das Flores, 123, Centro", addressNote: "Portão azul" }));
+    const lines = out.split("\n");
+    const i = lines.indexOf("Retirada/entrega: Entrega");
+    expect(lines[i + 1]).toBe("Endereço: Rua das Flores, 123, Centro");
+    expect(lines[i + 2]).toBe("Complemento: Portão azul");
+    expect(buildOrderMessage(c, base({ address: "89010-000" }))).toContain("Endereço: CEP 89010-000");
+    expect(buildOrderMessage(c, base({ address: "89010000" }))).not.toContain("Complemento:");
+  });
+  it("retirada: o endereço digitado não entra na mensagem (mas continua no estado)", () => {
+    const c = entrega();
+    const s = base({ fulfillment: "retirada", address: "Rua das Flores, 123", addressNote: "Portão azul" });
+    const out = buildOrderMessage(c, s);
+    expect(out).toContain("Retirada/entrega: Retirada");
+    expect(out).not.toContain("Endereço");
+    expect(out).not.toContain("Flores");
+    expect(out).not.toContain("Portão");
+    expect(s.address).toBe("Rua das Flores, 123");
+  });
+  it("sem opção que exija endereço, nada muda (retrocompatível)", () => {
+    const c = cfg({ fulfillmentOptions: [{ key: "entrega", label: "Entrega" }] });
+    const s = base({ address: "Rua X, 1" });
+    expect(buildOrderMessage(c, s)).not.toContain("Endereço");
+    expect(validateOrder(c, s, now).address).toBeUndefined();
+  });
+  it("validação pt-BR: obrigatório, curto, CEP válido, limites", () => {
+    const c = entrega();
+    expect(validateOrder(c, base(), now).address).toBe("Informe o endereço de entrega ou o CEP.");
+    expect(validateOrder(c, base({ address: "   " }), now).address).toBe("Informe o endereço de entrega ou o CEP.");
+    expect(validateOrder(c, base({ address: "Rua 1" }), now).address).toBe("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    expect(validateOrder(c, base({ address: "12345" }), now).address).toMatch(/muito curto/);
+    expect(validateOrder(c, base({ address: "123456789" }), now).address).toMatch(/muito curto/); // sem letra
+    expect(validateOrder(c, base({ address: "Rua A, 12" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "Rua A 1" }), now).address).toMatch(/muito curto/); // 5 úteis
+    expect(validateOrder(c, base({ address: "89010-000" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "Rua das Flores, 123" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "x".repeat(201) }), now).address).toMatch(/200/);
+    expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(121) }), now).addressNote).toMatch(/120/);
+    expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(120) }), now).addressNote).toBeUndefined();
+    // retirada não exige
+    expect(validateOrder(c, base({ fulfillment: "retirada" }), now).address).toBeUndefined();
+  });
+  it("foco: o endereço vem depois da entrega e antes dos itens", () => {
+    const errs = validateOrder(entrega(), state({ date: "2026-11-20", time: "15:00", fulfillment: "entrega" }), now);
+    expect(firstErrorField(errs)).toBe("address");
+  });
+  it("acentos, quebras e caracteres especiais ficam codificados no link e voltam intactos", () => {
+    const c = entrega();
+    const msg = buildOrderMessage(c, base({ address: "Av. São João & Cia, nº 45 #2\nBairro: Ágüas Claras", addressNote: "Ao lado da padaria 100%" }));
+    expect(msg).toContain("Endereço: Av. São João & Cia, nº 45 #2, Bairro: Ágüas Claras");
+    const link = whatsappLink("5511922223333", msg);
+    expect(link).not.toMatch(/[\s&#](?!.*text=)/);
+    expect(decodeURIComponent(link.split("?text=")[1]!)).toBe(msg);
+  });
+  it("template configurável com {endereco} e {complemento}", () => {
+    const c = cfg({
+      fulfillmentOptions: [{ key: "entrega", label: "Entrega", requiresAddress: true }],
+      messageTemplate: "{itens}\nLevar em: {endereco}\nRef.: {complemento}",
+    });
+    expect(buildOrderMessage(c, base({ address: "89010-000" }))).toBe("1 × Produto trad 1 Gama\nLevar em: CEP 89010-000");
+    expect(validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, messageTemplate: "{enderco}" } })).toMatchObject({ ok: false });
+  });
+  it("campo novo é opcional com default false", () => {
+    expect(cfg({ fulfillmentOptions: [{ key: "a", label: "A" }] }).order.fulfillmentOptions[0]!.requiresAddress).toBe(false);
+  });
+});
+
+describe("horário que deixa de estar disponível (relógio avança)", () => {
+  const c = () => cfg();
+  const s = state({ date: "2026-11-13", time: "14:00", quantities: { "trad-1": 1 } });
+  it("com 'agora', horário passado sai da mensagem; sem 'agora', fica", () => {
+    expect(buildOrderMessage(c(), s, new Date(2026, 10, 13, 13, 50))).toContain("Para o dia sex, 13/11 às 14:00");
+    const later = buildOrderMessage(c(), s, new Date(2026, 10, 13, 14, 10));
+    expect(later).not.toContain("14:00");
+    expect(later).toContain("Para o dia sex, 13/11\n");
+  });
+  it("normalizeOrderState zera o horário indisponível e mantém o resto", () => {
+    const n = normalizeOrderState(c(), s, new Date(2026, 10, 13, 14, 10));
+    expect(n.time).toBe("");
+    expect(n.quantities).toEqual(s.quantities);
+    expect(normalizeOrderState(c(), s, new Date(2026, 10, 13, 13, 0))).toBe(s);
+    expect(normalizeOrderState(c(), { ...s, date: "2026-11-14" }, new Date(2026, 10, 13, 23, 0)).time).toBe("14:00");
+  });
+  it("mensagem de data sem horários e de data passada", () => {
+    const night = new Date(2026, 10, 13, 21, 0);
+    expect(validateOrder(c(), { ...s, time: "" , date: "2026-11-13" }, night).date).toMatch(/Sem horários disponíveis nessa data\. Escolha a partir de sáb, 14\/11\./);
+    expect(validateOrder(c(), { ...s, time: "", date: "2026-11-12" }, night).date).toMatch(/já passou/);
   });
 });

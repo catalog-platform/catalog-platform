@@ -1,0 +1,503 @@
+{
+  "$comment": "Fixture fictícia de E2E (sem WhatsApp configurado). Não é dado de cliente.",
+  "schemaVersion": 1,
+  "isDemo": false,
+  "publishable": true,
+  "tenantKey": "tenant-sem-zap-e2e",
+  "identity": {
+    "displayName": "Loja Sem Zap Teste",
+    "tagline": "Slogan gama de teste"
+  },
+  "theme": {
+    "family": "caixa-carimbo",
+    "colors": {
+      "primary": "#1C1511",
+      "secondary": "#E8842B",
+      "background": "#C99B63",
+      "text": "#1C1511",
+      "accent": "#9C2A14",
+      "surfaceDark": "#2A1D15",
+      "paper": "#EBD7B0",
+      "highlight": "#F1B52E",
+      "fillings": [
+        "#7C8A3C",
+        "#D9593C",
+        "#F1B52E",
+        "#4A4424"
+      ]
+    },
+    "logoUrl": null,
+    "heroImageUrl": null,
+    "fontHeading": "Big Shoulders Display",
+    "fontBody": "Bitter"
+  },
+  "navigation": [
+    {
+      "label": "Início",
+      "href": "/"
+    },
+    {
+      "label": "Cardápio",
+      "href": "/cardapio"
+    },
+    {
+      "label": "Encomendar",
+      "href": "/encomendar"
+    },
+    {
+      "label": "Contato",
+      "href": "/contato"
+    }
+  ],
+  "contact": {
+    "whatsappE164": null,
+    "instagramUrl": null,
+    "publicAddress": null,
+    "hours": "Ter a sáb, 9h às 17h",
+    "deliveryInfo": "Retirada na loja (fictício)",
+    "orderMethod": "WHATSAPP_CONTACT_ONLY"
+  },
+  "categories": [
+    {
+      "key": "categoria-a",
+      "name": "Categoria Talão Gama",
+      "sortOrder": 10,
+      "active": true,
+      "description": "Descrição da categoria gama.",
+      "layout": "talao"
+    },
+    {
+      "key": "categoria-b",
+      "name": "Categoria Etiqueta Gama",
+      "sortOrder": 20,
+      "active": true,
+      "description": null,
+      "layout": "etiquetas"
+    },
+    {
+      "key": "categoria-c",
+      "name": "Categoria Bandeja Gama",
+      "sortOrder": 30,
+      "active": true,
+      "description": null,
+      "layout": "bandeja"
+    },
+    {
+      "key": "categoria-d",
+      "name": "Categoria Prosa Gama",
+      "sortOrder": 40,
+      "active": true,
+      "description": null,
+      "layout": "prosa"
+    }
+  ],
+  "products": [
+    {
+      "key": "produto-a-1",
+      "name": "Produto Talão 1 Gama",
+      "slug": "produto-a-1",
+      "description": "Descrição do produto produto-a-1 gama.",
+      "priceCents": 500,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-2",
+      "name": "Produto Talão 2 Gama",
+      "slug": "produto-a-2",
+      "description": "Descrição do produto produto-a-2 gama.",
+      "priceCents": 550,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-3",
+      "name": "Produto Talão 3 Gama",
+      "slug": "produto-a-3",
+      "description": "Descrição do produto produto-a-3 gama.",
+      "priceCents": 600,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-4",
+      "name": "Produto Talão 4 Gama",
+      "slug": "produto-a-4",
+      "description": "Descrição do produto produto-a-4 gama.",
+      "priceCents": 650,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-1",
+      "name": "Produto Etiqueta 1 Gama",
+      "slug": "produto-b-1",
+      "description": "Descrição do produto produto-b-1 gama.",
+      "priceCents": 700,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": "#4A4424",
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-2",
+      "name": "Produto Etiqueta 2 Gama",
+      "slug": "produto-b-2",
+      "description": "Descrição do produto produto-b-2 gama.",
+      "priceCents": 750,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": "#F1B52E",
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-3",
+      "name": "Produto Etiqueta 3 Gama",
+      "slug": "produto-b-3",
+      "description": "Descrição do produto produto-b-3 gama.",
+      "priceCents": 800,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": "#D9593C",
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-4",
+      "name": "Produto Etiqueta 4 Gama",
+      "slug": "produto-b-4",
+      "description": "Descrição do produto produto-b-4 gama.",
+      "priceCents": 850,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-1",
+      "name": "Produto Bandeja 1 Gama",
+      "slug": "produto-c-1",
+      "description": "Descrição do produto produto-c-1 gama.",
+      "priceCents": 900,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-2",
+      "name": "Produto Bandeja 2 Gama",
+      "slug": "produto-c-2",
+      "description": "Descrição do produto produto-c-2 gama.",
+      "priceCents": 950,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-3",
+      "name": "Produto Bandeja 3 Gama",
+      "slug": "produto-c-3",
+      "description": "Descrição do produto produto-c-3 gama.",
+      "priceCents": 1000,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-4",
+      "name": "Produto Bandeja 4 Gama",
+      "slug": "produto-c-4",
+      "description": "Descrição do produto produto-c-4 gama.",
+      "priceCents": 1050,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-5",
+      "name": "Produto Bandeja 5 Gama",
+      "slug": "produto-c-5",
+      "description": "Descrição do produto produto-c-5 gama.",
+      "priceCents": 1100,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-6",
+      "name": "Produto Bandeja 6 Gama",
+      "slug": "produto-c-6",
+      "description": "Descrição do produto produto-c-6 gama.",
+      "priceCents": 1150,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-1",
+      "name": "Produto Prosa 1 Gama",
+      "slug": "produto-d-1",
+      "description": null,
+      "priceCents": 1200,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": "#C8D45A",
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-2",
+      "name": "Produto Prosa 2 Gama",
+      "slug": "produto-d-2",
+      "description": null,
+      "priceCents": 1250,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-3",
+      "name": "Produto Prosa 3 Gama",
+      "slug": "produto-d-3",
+      "description": null,
+      "priceCents": 1300,
+      "unitLabel": "unidade",
+      "imageUrl": "/fotos/gama.jpg",
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    }
+  ],
+  "seo": {
+    "title": "Forneria Gama",
+    "description": "Descrição SEO gama",
+    "canonicalUrl": "https://sem-zap.example.com"
+  },
+  "hero": {
+    "kicker": "Encomenda por WhatsApp",
+    "titleLines": [
+      "Título gama um.",
+      "Título gama dois."
+    ],
+    "lede": "Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.",
+    "ctaLabel": "Montar minha caixa",
+    "ctaDisabledNote": "ativa quando o número for aprovado",
+    "secondaryLabel": "Ver sabores",
+    "illustrationCaption": "Ilustração desenhada em código; a foto real entra depois, quando houver autorização.",
+    "ribbon": "Sai quente · não empilhar · abra com fome",
+    "stamp": {
+      "arcText": "FORNADA Nº ___ · SAIU QUENTE ·",
+      "centerText": "FORNO",
+      "footText": "gama"
+    },
+    "tray": {
+      "cells": [
+        3,
+        0,
+        1,
+        2,
+        1,
+        3,
+        2,
+        -1,
+        0,
+        3,
+        2,
+        1
+      ],
+      "emptyLabel": "a que já foi",
+      "ariaLabel": "Ilustração: caixa aberta com onze empadas redondas em forminha e uma casa vazia tracejada, como se alguém já tivesse pegado uma. Faixa de fita de embalagem atravessa a caixa e um carimbo de fornada com número em branco."
+    }
+  },
+  "sections": {
+    "menu": {
+      "heading": "O que sai\ndo forno",
+      "intro": "Sabores e descrições de exemplo, só para mostrar como o cardápio se organiza. Preços serão preenchidos pelo proprietário."
+    },
+    "sizes": {
+      "heading": "Do tamanho\nda fome",
+      "intro": "Cada ponto é uma empada. A caixa de cento é grande de propósito: é a encomenda de festa. Formatos de exemplo, a validar com o proprietário.",
+      "note": "Nota gama de teste."
+    },
+    "order": {
+      "heading": "Como\nencomendar"
+    },
+    "contact": {
+      "heading": "Remetente"
+    },
+    "builder": {
+      "heading": "Monte sua\nencomenda gama",
+      "intro": "Intro montador gama."
+    }
+  },
+  "order": {
+    "comandaLabel": "Comanda Nº ____",
+    "steps": [
+      {
+        "title": "Escolha os sabores",
+        "text": "Abra o cardápio e anote os que quer na caixa."
+      },
+      {
+        "title": "Diga quantas e para quando",
+        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+      },
+      {
+        "title": "Confirme a entrega",
+        "text": "Retirada ou entrega combinada na conversa."
+      },
+      {
+        "title": "Combine o pagamento",
+        "text": "Forma de pagamento combinada na conversa."
+      }
+    ],
+    "messageHeading": "A mensagem já vem quase pronta",
+    "messageLines": [
+      "Olá! Quero encomendar empadas.",
+      "Quantidade: _____ (dúzia / meia / cento)",
+      "Sabores: __________",
+      "Para o dia: _____ · retirada ou entrega?"
+    ],
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
+    "fulfillmentOptions": [
+      {
+        "key": "retirada",
+        "label": "Retirada na loja"
+      },
+      {
+        "key": "entrega",
+        "label": "Entrega",
+        "requiresAddress": true
+      }
+    ],
+    "timeSlots": [
+      "09:00",
+      "12:00",
+      "15:00"
+    ],
+    "blockedWeekdays": [
+      0
+    ],
+    "minLeadHours": 24
+  },
+  "boxSizes": [
+    {
+      "key": "meia-duzia",
+      "label": "meia dúzia",
+      "count": 6
+    },
+    {
+      "key": "duzia",
+      "label": "dúzia",
+      "count": 12
+    },
+    {
+      "key": "cento",
+      "label": "cento",
+      "count": 100
+    }
+  ],
+  "home": {
+    "highlightHeading": "Para começar gama",
+    "highlightKeys": [
+      "produto-a-1",
+      "produto-b-1"
+    ]
+  }
+}

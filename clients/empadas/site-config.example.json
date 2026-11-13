@@ -50,7 +50,7 @@
     }
   ],
   "contact": {
-    "whatsappE164": null,
+    "whatsappE164": "5547988202888",
     "instagramUrl": null,
     "publicAddress": null,
     "hours": null,
@@ -59,31 +59,31 @@
   },
   "categories": [
     {
-      "key": "categoria-a",
-      "name": "[CATEGORIA A — PENDENTE]",
+      "key": "tradicionais",
+      "name": "Tradicionais",
       "sortOrder": 10,
       "active": true,
-      "description": "[DESCRIÇÃO DA CATEGORIA — PENDENTE]",
+      "description": "Os sabores de sempre.",
       "layout": "talao"
     },
     {
-      "key": "categoria-b",
-      "name": "[CATEGORIA B — PENDENTE]",
+      "key": "especiais",
+      "name": "Especiais",
       "sortOrder": 20,
       "active": true,
-      "description": null,
+      "description": "Recheios mais elaborados.",
       "layout": "etiquetas"
     },
     {
-      "key": "categoria-c",
-      "name": "[CATEGORIA C — PENDENTE]",
+      "key": "mini",
+      "name": "Mini",
       "sortOrder": 30,
       "active": true,
-      "description": null,
+      "description": "Do tamanho de um bocado.",
       "layout": "bandeja"
     },
     {
-      "key": "categoria-d",
+      "key": "doces",
       "name": "Doces",
       "sortOrder": 40,
       "active": true,
@@ -93,224 +93,224 @@
   ],
   "products": [
     {
-      "key": "produto-a-1",
-      "name": "[PRODUTO A1 — PENDENTE]",
-      "slug": "produto-a-1",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "frango",
+      "name": "Frango",
+      "slug": "frango",
+      "description": "Frango desfiado com temperos da casa.",
       "priceCents": 750,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-a"
+        "tradicionais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-a-2",
-      "name": "[PRODUTO A2 — PENDENTE]",
-      "slug": "produto-a-2",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "palmito",
+      "name": "Palmito",
+      "slug": "palmito",
+      "description": "Palmito picado em creme leve.",
       "priceCents": 800,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-a"
+        "tradicionais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-a-3",
-      "name": "[PRODUTO A3 — PENDENTE]",
-      "slug": "produto-a-3",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "carne-seca",
+      "name": "Carne seca",
+      "slug": "carne-seca",
+      "description": "Carne seca desfiada com cebola.",
       "priceCents": 850,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-a"
+        "tradicionais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-a-4",
-      "name": "[PRODUTO A4 — PENDENTE]",
-      "slug": "produto-a-4",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "queijo",
+      "name": "Queijo",
+      "slug": "queijo",
+      "description": "Queijo derretido, simples assim.",
       "priceCents": 900,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-a"
+        "tradicionais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-b-1",
-      "name": "[PRODUTO B1 — PENDENTE]",
-      "slug": "produto-b-1",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "camarao",
+      "name": "Camarão",
+      "slug": "camarao",
+      "description": "Camarão refogado em molho cremoso.",
       "priceCents": 950,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-b"
+        "especiais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-b-2",
-      "name": "[PRODUTO B2 — PENDENTE]",
-      "slug": "produto-b-2",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "bacalhau",
+      "name": "Bacalhau",
+      "slug": "bacalhau",
+      "description": "Bacalhau desfiado com azeitona.",
       "priceCents": 1000,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-b"
+        "especiais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-b-3",
-      "name": "[PRODUTO B3 — PENDENTE]",
-      "slug": "produto-b-3",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "frango-requeijao",
+      "name": "Frango com requeijão",
+      "slug": "frango-requeijao",
+      "description": "Frango desfiado com requeijão cremoso.",
       "priceCents": 1050,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-b"
+        "especiais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-b-4",
-      "name": "[PRODUTO B4 — PENDENTE]",
-      "slug": "produto-b-4",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "escarola-queijo",
+      "name": "Escarola com queijo",
+      "slug": "escarola-queijo",
+      "description": "Escarola refogada com queijo.",
       "priceCents": 1100,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-b"
+        "especiais"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-1",
-      "name": "[PRODUTO C1 — PENDENTE]",
-      "slug": "produto-c-1",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-frango",
+      "name": "Mini frango",
+      "slug": "mini-frango",
+      "description": null,
       "priceCents": 450,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-2",
-      "name": "[PRODUTO C2 — PENDENTE]",
-      "slug": "produto-c-2",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-palmito",
+      "name": "Mini palmito",
+      "slug": "mini-palmito",
+      "description": null,
       "priceCents": 450,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-3",
-      "name": "[PRODUTO C3 — PENDENTE]",
-      "slug": "produto-c-3",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-carne",
+      "name": "Mini carne",
+      "slug": "mini-carne",
+      "description": null,
       "priceCents": 500,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-4",
-      "name": "[PRODUTO C4 — PENDENTE]",
-      "slug": "produto-c-4",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-camarao",
+      "name": "Mini camarão",
+      "slug": "mini-camarao",
+      "description": null,
       "priceCents": 500,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-5",
-      "name": "[PRODUTO C5 — PENDENTE]",
-      "slug": "produto-c-5",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-queijo",
+      "name": "Mini queijo",
+      "slug": "mini-queijo",
+      "description": null,
       "priceCents": 550,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     },
     {
-      "key": "produto-c-6",
-      "name": "[PRODUTO C6 — PENDENTE]",
-      "slug": "produto-c-6",
-      "description": "[DESCRIÇÃO A APROVAR]",
+      "key": "mini-ervas",
+      "name": "Mini ervas",
+      "slug": "mini-ervas",
+      "description": null,
       "priceCents": 550,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "categoria-c"
+        "mini"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
@@ -320,13 +320,13 @@
       "key": "limao",
       "name": "Limão",
       "slug": "limao",
-      "description": "[DESCRIÇÃO — PENDENTE]",
+      "description": null,
       "priceCents": 700,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#C8D45A",
       "categoryKeys": [
-        "categoria-d"
+        "doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
@@ -336,13 +336,13 @@
       "key": "maracuja",
       "name": "Maracujá",
       "slug": "maracuja",
-      "description": "[DESCRIÇÃO — PENDENTE]",
+      "description": null,
       "priceCents": 800,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#F0A81E",
       "categoryKeys": [
-        "categoria-d"
+        "doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
@@ -352,13 +352,13 @@
       "key": "morango",
       "name": "Morango",
       "slug": "morango",
-      "description": "[DESCRIÇÃO — PENDENTE]",
+      "description": null,
       "priceCents": 900,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#E0524A",
       "categoryKeys": [
-        "categoria-d"
+        "doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
@@ -409,8 +409,8 @@
   "sections": {
     "menu": {
       "heading": "O que sai\ndo forno",
-      "intro": "Sabores e descrições de exemplo, só para mostrar como o cardápio se organiza. Preços serão preenchidos pelo proprietário.",
-      "note": "Valores de exemplo, só para visualizar. Os preços reais serão definidos pela Lena."
+      "intro": "Sabores, descrições e valores de exemplo, só para mostrar como o cardápio se organiza.",
+      "note": "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena."
     },
     "sizes": {
       "heading": "Do tamanho\nda fome",
@@ -465,9 +465,15 @@
       {
         "key": "entrega",
         "label": "Entrega (opção de exemplo)",
-        "messageLabel": "Entrega"
+        "messageLabel": "Entrega",
+        "requiresAddress": true
       }
-    ]
+    ],
+    "timeStepMinutes": 30,
+    "timeRange": {
+      "start": "08:00",
+      "end": "20:00"
+    }
   },
   "boxSizes": [
     {

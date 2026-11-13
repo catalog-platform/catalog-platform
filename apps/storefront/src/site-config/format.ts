@@ -30,10 +30,10 @@ export function menuSections(config: SiteConfig): MenuSection[] {
     .filter((s) => s.products.length > 0);
 }
 
-/** "5511999999999" -> "+55 11 99999-9999" (Brasil); outros formatos: "+dígitos". */
+/** "5547988202888" -> "(47) 98820-2888" (Brasil, 10 ou 11 dígitos); outros formatos: "+dígitos". Pura. */
 export function formatPhone(e164: string): string {
   const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(e164);
-  return m ? `+55 ${m[1]} ${m[2]}-${m[3]}` : `+${e164}`;
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${e164}`;
 }
 
 /** Texto com "\n" vira lista de linhas (títulos em várias linhas). */
