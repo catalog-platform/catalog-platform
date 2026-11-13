@@ -58,7 +58,7 @@
       "phase": "F0",
       "title": "Contrato `SiteConfig` validado por schema e fixture de 2 tenants",
       "description": "",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "owner": "Plataforma",
       "dependsOn": [
@@ -67,12 +67,12 @@
       "acceptance": [
         "snapshots não misturam marcas"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f0-01-storefront-minimo",
+      "commit": "4204d62fb93cbec22a536f1b7420a6c3b1ce27e6",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/1",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": [],
+      "completedAt": "2026-11-13",
+      "evidence": ["Schema zod + validacao + publishErrors entregues no PR 1; 2 fixtures de tenants (tenantA/tenantB) sem vazamento de marca","tests/site-config.test.ts, tests/storefront.test.tsx e tests/env-load.test.ts passando; CI storefront verde"],
       "blockedReason": null
     },
     {
@@ -80,7 +80,7 @@
       "phase": "F0",
       "title": "Tokens/componentes base, layout e feedback",
       "description": "",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "owner": "Plataforma",
       "dependsOn": [
@@ -89,12 +89,12 @@
       "acceptance": [
         "visual mobile/desktop"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f0-03-base-ui",
+      "commit": "15fc949ad1c99c1175505a2a0d1df6f40711e57e",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/3",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": [],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR 3 mergeado; checks storefront (E2E mobile 390 e desktop 1440 + axe WCAG 2.2 AA) e validate-kit verdes","Revisao tecnica e visual independente: aprovada com ressalvas, 4 importantes corrigidas","Debitos: slot de imagem no ProductCard, tokens surface/border/radius, Dialog/Toast/AvailabilityBadge; rubrica visual ~8/16 por conteudo e fotos pendentes (nao e aceite visual do site)"],
       "blockedReason": null
     },
     {
@@ -102,7 +102,7 @@
       "phase": "F0",
       "title": "CI: lint, testes, build e preview",
       "description": "Adicionar checks reais de lint, types, build e testes à medida que os apps existirem; o pipeline documental inicial não substitui CI de aplicação.",
-      "status": "todo",
+      "status": "in_review",
       "priority": "high",
       "owner": "DevSecOps",
       "dependsOn": [
@@ -116,7 +116,7 @@
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": ["Job storefront no CI: typecheck, lint, testes unitarios, E2E, build preview e prova de que o build de producao falha com demo; verde nos PRs 1, 3 e 4","Pendente (acao do proprietario, F0-08): proteger a main exigindo PR e os checks storefront e validate-kit; so entao o PR com erro e realmente bloqueado"],
       "blockedReason": null
     },
     {
@@ -124,7 +124,7 @@
       "phase": "F0",
       "title": "ADR + threat model tenancy/domínios",
       "description": "",
-      "status": "todo",
+      "status": "in_review",
       "priority": "high",
       "owner": "Arquiteto",
       "dependsOn": [
@@ -133,12 +133,12 @@
       "acceptance": [
         "revisão técnica registrada"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "docs/f0-05-threat-model-adr",
+      "commit": "406496648026020239087982204aad02e3c97918",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/4",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": ["PR 4 mergeado: docs/34 (T1-T23 com fase/estado/teste) e ADR-0002 como PROPOSTA","Revisao de seguranca independente registrada em docs/34; achados respondidos","Pendente: aprovacao humana do ADR-0002 e decisoes (operador autorizado, retencao de logs, RLS)"],
       "blockedReason": null
     },
     {
