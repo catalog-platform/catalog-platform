@@ -37,14 +37,16 @@ export function rawPageTexts(config: SiteConfig, page: PageKey): { title: string
   }
 }
 
-/** Metadados globais do layout: sem canonical, sem Open Graph e sem robots em site indexável (cada página define os seus). */
+/**
+ * Metadados globais do layout: só base das URLs, título de reserva e ícone. Sem canonical, Open Graph nem robots: cada página
+ * define o seu robots (e a 404 recebe só o noindex do próprio Next), então nunca há duas metas robots.
+ */
 export function globalMetadata(config: SiteConfig): Metadata {
   const origin = canonicalOrigin(config);
   return {
     title: config.isDemo ? `[Demonstração] ${config.seo.title}` : config.seo.title,
     ...(origin ? { metadataBase: new URL(origin) } : {}),
     icons: config.theme.logoUrl ? { icon: publicUrl(config.theme.logoUrl) } : undefined,
-    ...(isIndexable(config) ? {} : { robots: { index: false, follow: false } }),
   };
 }
 

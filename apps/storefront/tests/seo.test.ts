@@ -239,13 +239,13 @@ describe("canonicalUrl normalizado e sem lixo", () => {
 });
 
 describe("layout só global e canonical com subcaminho", () => {
-  it("globalMetadata: sem canonical, sem Open Graph e sem robots em site indexável; noindex em demo", () => {
+  it("globalMetadata: sem canonical, sem Open Graph e sem robots (nem em demo; as páginas definem o seu)", () => {
     const g = globalMetadata(live());
     expect(g.alternates).toBeUndefined();
     expect(g.openGraph).toBeUndefined();
     expect(g.robots).toBeUndefined();
     expect(String(g.metadataBase)).toBe("https://gama.example.com/");
-    expect(globalMetadata(demo()).robots).toEqual({ index: false, follow: false });
+    expect(globalMetadata(demo()).robots).toBeUndefined();
     expect(globalMetadata(demo()).metadataBase).toBeUndefined();
   });
   it("home e sitemap usam a mesma URL com subcaminho (modo Node e export)", () => {

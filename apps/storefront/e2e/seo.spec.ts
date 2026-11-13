@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 // F1-05: metadados, robots, sitemap e JSON-LD. Demo = tudo bloqueado; fixture indexável (loja-gama) = tudo liberado.
 const ROUTES = ["/", "/cardapio", "/encomendar", "/contato"];
 
-const meta = (page: Page, sel: string) => page.locator(sel).first().getAttribute("content");
 
 async function head(page: Page) {
   return page.evaluate(() => {
@@ -165,7 +164,7 @@ test.describe("loja indexável (fixture loja-gama)", () => {
     const res = await page.goto("/nao-existe");
     expect(res?.status()).toBe(404);
     const h = await head(page);
-    expect(h.robots).toBe("noindex, nofollow");
+    expect(h.robots).toMatch(/noindex/);
     expect(h.robotsCount).toBe(1);
     expect(h.canonical).toBeNull();
     expect(h.ogUrl).toBeNull();
