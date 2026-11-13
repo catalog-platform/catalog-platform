@@ -66,8 +66,8 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 **Microcopy de exemplo:** "Ainda quente quando chega.", "Do zap à caixa", "Chama no WhatsApp". Todas com selo EXEMPLO.
 
 ### Mobile × desktop (B)
-- Mobile: título em 17vw, empada abaixo (um pouco maior que a coluna, com chamadas), lista de placa quebrando em linhas com pontilhado, especiais viram lista vertical (também no desktop: um item por linha, sem separador solto), degraus empilhados, pílula fixa "Encomendar no WhatsApp".
-- Desktop: título ocupa a metade esquerda e a empada, enorme, entra por baixo dele à direita; tradicionais em duas colunas com título `sticky`; "100" ao lado dos minis; degraus escalonados na diagonal; pílula some.
+- Mobile: título em 17vw, empada em corte com chamadas abaixo dos botões, lista de placa quebrando em linhas com pontilhado, especiais em lista vertical, degraus empilhados. Sem barra/pílula fixa (cobria a ilustração).
+- Desktop: título ocupa a metade esquerda e a empada de forminha em corte fica à direita, sem tocar o título; tradicionais em duas colunas com título `sticky`; "100" ao lado dos minis; degraus escalonados na diagonal.
 
 ---
 
