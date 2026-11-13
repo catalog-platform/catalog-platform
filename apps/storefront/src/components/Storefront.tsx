@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
 import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
@@ -20,6 +21,16 @@ export type StorefrontPage = "home" | "menu" | "order" | "contact";
  */
 export function Storefront({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
   const cc = config.theme.family === "caixa-carimbo";
+  return (
+    <SiteShell config={config}>
+      {cc ? <CaixaCarimboPage config={config} page={page} /> : <GenericPage config={config} page={page} />}
+    </SiteShell>
+  );
+}
+
+/** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas, pela 404 e pelo loading. */
+export function SiteShell({ config, children }: { config: SiteConfig; children: ReactNode }) {
+  const cc = config.theme.family === "caixa-carimbo";
   const { identity, navigation } = config;
   return (
     <div className={cc ? "site cc" : "site"} style={themeVars(config)}>
@@ -39,7 +50,7 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
         <NavMenu items={navigation} />
       </header>
       <main id="conteudo" tabIndex={-1}>
-        {cc ? <CaixaCarimboPage config={config} page={page} /> : <GenericPage config={config} page={page} />}
+        {children}
       </main>
       <footer className="footer">
         <p>
