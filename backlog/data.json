@@ -225,14 +225,14 @@
       "previewUrl": null,
       "completedAt": null,
       "evidence": [],
-      "blockedReason": "Aguardando briefing, nome, logo e fotos aprovadas pelo cliente."
+      "blockedReason": "Recebido do proprietario: nome Lena, logo, WhatsApp (47) 98820-2888, doces limao/maracuja/morango, fotos de exemplo (sem fotos por produto). Faltam: sabores salgados reais, precos, horario de atendimento, area de entrega/retirada, formas de pagamento, historia/FAQ e fotos definitivas; aceite comercial do casal."
     },
     {
       "id": "F1-02",
       "phase": "F1",
       "title": "Home e hero originais com CTA contato",
       "description": "",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [
@@ -242,12 +242,12 @@
       "acceptance": [
         "mobile, desktop, a11y"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f1-02-home-direcao-a",
+      "commit": "7e8e97a5ccac9cb3b9badcab3bf3dd6b31e270d8",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/13",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": [],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR 13 mergeado: home da direcao A (familia caixa-carimbo), marca Lena e logo, fontes auto-hospedadas; CI verde","Paginas separadas PR 14, montador de pedido PR 14/15 (horario 30 min, endereco/CEP, WhatsApp), UX mobile e campos no tema PR 16; revisoes independentes tecnica e visual","Demo publica (noindex): https://catalog-platform.github.io/empadas-previews/lena/ ; direcao A aprovada pelo proprietario; sabores, precos e opcoes sao de EXEMPLO"],
       "blockedReason": null
     },
     {
@@ -255,7 +255,7 @@
       "phase": "F1",
       "title": "Cardápio por categorias com busca e cards",
       "description": "",
-      "status": "todo",
+      "status": "in_progress",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [
@@ -265,12 +265,12 @@
       "acceptance": [
         "categorias/filtro/páginas E2E"
       ],
-      "branch": null,
+      "branch": "feat/f1-paginas-e-pedido",
       "commit": null,
-      "prUrl": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/14",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": ["Entregue: /cardapio com categorias (talao, etiquetas, bandeja, prosa), tamanhos de caixa, Pedir por sabor, E2E mobile/desktop (PR 14 e 16)","Pendente: busca e filtro por categoria no cardapio; sabores/precos reais do casal"],
       "blockedReason": null
     },
     {
@@ -278,7 +278,7 @@
       "phase": "F1",
       "title": "Sobre, FAQ e Contato",
       "description": "",
-      "status": "todo",
+      "status": "in_progress",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [
@@ -289,10 +289,10 @@
       ],
       "branch": null,
       "commit": null,
-      "prUrl": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/14",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": ["Entregue: pagina /contato (remetente, WhatsApp real, comanda, como encomendar) no PR 14/16","Pendente: Sobre e FAQ (sem conteudo real, nada inventado), horario de atendimento e area de entrega verificados com o casal"],
       "blockedReason": null
     },
     {
