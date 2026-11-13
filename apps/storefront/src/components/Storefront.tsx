@@ -45,6 +45,7 @@ function GenericStorefront({ config }: { config: SiteConfig }) {
 
         <section id="cardapio" className="menu" aria-labelledby="menu-title">
           <h2 id="menu-title">{copy.menu.heading}</h2>
+          {copy.menu.note && <p className="note">{copy.menu.note}</p>}
           {sections.length === 0 ? (
             <EmptyState title="O cardápio ainda está sendo preparado.">
               Volte em breve ou fale com a gente para saber o que está disponível.

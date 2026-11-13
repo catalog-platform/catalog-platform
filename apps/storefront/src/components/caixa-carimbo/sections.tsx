@@ -86,7 +86,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Menu({ config }: { config: SiteConfig }) {
   const sections = menuSections(config);
-  const { heading, intro } = config.sections.menu;
+  const { heading, intro, note } = config.sections.menu;
   const pricePending = config.isDemo ? "R$ —" : null;
   return (
     <section className="forno on-dark" id="cardapio" aria-labelledby="menu-title">
@@ -96,6 +96,7 @@ export function Menu({ config }: { config: SiteConfig }) {
         </h2>
         {intro && <p>{intro}</p>}
       </div>
+      {note && <p className="nota-menu">{note}</p>}
       {sections.length === 0 ? (
         <EmptyState title="O cardápio ainda está sendo preparado.">
           Volte em breve ou fale com a gente para saber o que está disponível.

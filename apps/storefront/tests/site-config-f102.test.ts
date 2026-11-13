@@ -101,7 +101,9 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     expect(r.config.seo.title).toBe("Lena");
     const doces = r.config.products.filter((p) => p.categoryKeys.includes("categoria-d"));
     expect(doces.map((p) => p.name)).toEqual(["Limão", "Maracujá", "Morango"]);
-    expect(doces.every((p) => p.status === "PUBLISHED" && p.priceCents === null && p.fillingColor)).toBe(true);
+    expect(r.config.sections.menu.note).toContain("Valores de exemplo");
+    expect(publishErrors(r.config).join(" ")).toContain("isDemo=true");
+    expect(doces.every((p) => p.status === "PUBLISHED" && p.priceCents !== null && p.fillingColor)).toBe(true);
   });
 
   it("rejeita índice de recheio fora da paleta e tamanhos de caixa duplicados", () => {

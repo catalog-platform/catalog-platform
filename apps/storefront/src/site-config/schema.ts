@@ -84,7 +84,7 @@ export const siteConfigSchema = z.object({
     .prefault({}),
   sections: z
     .object({
-      menu: z.object({ heading: z.string().min(1).default("Cardápio"), intro: optText }).prefault({}),
+      menu: z.object({ heading: z.string().min(1).default("Cardápio"), intro: optText, note: optText }).prefault({}),
       sizes: z
         .object({ heading: z.string().min(1).default("Tamanhos"), intro: optText, note: optText })
         .prefault({}),
