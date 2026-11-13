@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { siteConfigSchema, type SiteConfig } from "@/site-config/schema";
+import { parseCanonicalUrl, siteConfigSchema, type SiteConfig } from "@/site-config/schema";
 import { publishErrors } from "@/site-config/validate";
 import {
   buildJsonLd,
+  globalMetadata,
   buildRobots,
   buildSitemap,
   canonicalBase,
@@ -43,12 +44,25 @@ describe("metadados por página", () => {
       type: "website",
     });
     expect(JSON.stringify(m.openGraph)).toContain("https://gama.example.com/brand/logo.webp");
-    expect(m.twitter).toMatchObject({ card: "summary_large_image" });
+    // sem seo.shareImageUrl a logo quadrada serve de og:image, mas o card fica "summary"
+    expect(m.twitter).toMatchObject({ card: "summary" });
     expect(String(m.metadataBase)).toBe("https://gama.example.com/");
   });
   it("seo.shareImageUrl tem prioridade sobre a logo e leva o alt configurado", () => {
     const c = live({ theme: { ...caixaInput().theme, logoUrl: "/brand/logo.webp" } }, { shareImageUrl: "/img/share.jpg", shareImageAlt: "Caixa aberta" });
-    expect(shareImage(c)).toEqual({ url: "https://gama.example.com/img/share.jpg", alt: "Caixa aberta" });
+    expect(shareImage(c)).toMatchObject({ url: "https://gama.example.com/img/share.jpg", alt: "Caixa aberta", type: "image/jpeg", large: true });
+    expect(pageMetadata(c, "home").twitter).toMatchObject({ card: "summary_large_image" });
+  });
+  it("og:image:width/height/type saem quando configurados; sem dimensões, só o tipo", () => {
+    const c = live({}, { shareImageUrl: "/img/share.png", shareImageWidth: 1200, shareImageHeight: 630 });
+    expect(shareImage(c)).toMatchObject({ width: 1200, height: 630, type: "image/png" });
+    expect(JSON.stringify(pageMetadata(c, "home").openGraph)).toContain('"width":1200');
+    const semDims = shareImage(live({}, { shareImageUrl: "/img/share.png" }))!;
+    expect(semDims.width).toBeUndefined();
+  });
+  it("imagem absoluta com canonicalUrl com subcaminho", () => {
+    const c = live({}, { canonicalUrl: "https://exemplo.github.io/lena", shareImageUrl: "/img/share.png" });
+    expect(shareImage(c)!.url).toBe("https://exemplo.github.io/lena/img/share.png");
   });
   it("sem imagem alguma: card 'summary' e nenhuma og:image", () => {
     const m = pageMetadata(live(), "home");
@@ -131,7 +145,7 @@ describe("JSON-LD", () => {
       expect(ld, k).not.toHaveProperty(k);
     }
   });
-  it("com campos: telefone em E.164, instagram em sameAs, endereço como texto, logo e imagem absolutos", () => {
+  it("com campos: telefone em E.164, instagram em sameAs, logo e imagem absolutos (endereço livre não entra)", () => {
     const c = live(
       { theme: { ...caixaInput().theme, logoUrl: "/brand/logo.webp" } },
       { shareImageUrl: "/img/share.jpg" },
@@ -140,7 +154,7 @@ describe("JSON-LD", () => {
     const ld = buildJsonLd(c)!;
     expect(ld.telephone).toBe("+5511922223333");
     expect(ld.sameAs).toEqual(["https://www.instagram.com/gama"]);
-    expect(ld.address).toEqual({ "@type": "PostalAddress", streetAddress: "Rua Gama, 10" });
+    expect(ld).not.toHaveProperty("address"); // publicAddress é texto livre: sem PostalAddress estruturado, nada de address
     expect(ld.logo).toBe("https://gama.example.com/brand/logo.webp");
     expect(ld.image).toBe("https://gama.example.com/img/share.jpg");
   });
@@ -181,5 +195,80 @@ describe("limites de SEO e publishErrors", () => {
     const c = live();
     expect(c.seo.shareImageUrl).toBeNull();
     expect(c.seo.shareImageAlt).toBeNull();
+  });
+});
+
+describe("canonicalUrl normalizado e sem lixo", () => {
+  const ok = (v: string) => {
+    const r = parseCanonicalUrl(v);
+    return r.ok ? r.value : null;
+  };
+  it("rejeita query, hash, usuário/senha, // no caminho, http e espaços", () => {
+    for (const bad of [
+      "https://x.com?a=1",
+      "https://x.com/?a=1",
+      "https://x.com/#f",
+      "https://x.com#",
+      "https://u@host.com",
+      "https://u:p@host.com/a",
+      "https://x.com//a",
+      "https://x.com/a//b",
+      "http://x.com",
+      "https://x.com/a b",
+      "https://x.com/a" + String.fromCharCode(92) + "b",
+    ]) {
+      expect(ok(bad), bad).toBeNull();
+    }
+  });
+  it("normaliza: host em minúsculas, porta padrão e barra final removidas", () => {
+    expect(ok("https://X.COM")).toBe("https://x.com");
+    expect(ok("https://Exemplo.GitHub.io/Lena/")).toBe("https://exemplo.github.io/Lena");
+    expect(ok("https://x.com:443/a///")).toBeNull(); // // no caminho
+    expect(ok("https://x.com:443/a/")).toBe("https://x.com/a");
+    expect(ok("https://x.com:8443")).toBe("https://x.com:8443");
+  });
+  it("o schema aplica a normalização e recusa o lixo", () => {
+    const i = caixaInput();
+    const parse = (canonicalUrl: string) => siteConfigSchema.safeParse({ ...i, seo: { ...i.seo, canonicalUrl } });
+    const good = parse("https://GAMA.example.com/");
+    expect(good.success && good.data.seo.canonicalUrl).toBe("https://gama.example.com");
+    expect(parse("https://x.com?a=1").success).toBe(false);
+    expect(parse("https://u@host.com").success).toBe(false);
+    expect(parse("https://x.com//a").success).toBe(false);
+  });
+});
+
+describe("layout só global e canonical com subcaminho", () => {
+  it("globalMetadata: sem canonical, sem Open Graph e sem robots em site indexável; noindex em demo", () => {
+    const g = globalMetadata(live());
+    expect(g.alternates).toBeUndefined();
+    expect(g.openGraph).toBeUndefined();
+    expect(g.robots).toBeUndefined();
+    expect(String(g.metadataBase)).toBe("https://gama.example.com/");
+    expect(globalMetadata(demo()).robots).toEqual({ index: false, follow: false });
+    expect(globalMetadata(demo()).metadataBase).toBeUndefined();
+  });
+  it("home e sitemap usam a mesma URL com subcaminho (modo Node e export)", () => {
+    const c = live({}, { canonicalUrl: "https://exemplo.github.io/lena" });
+    expect(pageUrl(c, "home", false)).toBe("https://exemplo.github.io/lena/");
+    expect(buildSitemap(c)[0]!.url).toBe(pageUrl(c, "home"));
+    expect(buildSitemap(c).map((e) => e.url)).toEqual(PAGE_KEYS.map((p) => pageUrl(c, p)));
+  });
+});
+
+describe("imagem de compartilhamento e placeholders em publishErrors/seoIssues", () => {
+  it(".webp e .svg em shareImageUrl são recusados (JPG/PNG, 1200x630, < 300 KB)", () => {
+    for (const ext of ["webp", "svg"]) {
+      const issues = seoIssues(live({}, { shareImageUrl: "/img/share." + ext })).join(" ");
+      expect(issues).toMatch(/JPG ou PNG/);
+      expect(publishErrors(live({}, { shareImageUrl: "/img/share." + ext })).join(" ")).toMatch(/1200x630/);
+    }
+    expect(seoIssues(live({}, { shareImageUrl: "/img/share.png" }))).toEqual([]);
+    expect(seoIssues(live({}, { shareImageUrl: "/img/share.JPG" }))).toEqual([]);
+  });
+  it("placeholders [...] em título, descrição e alt viram aviso", () => {
+    expect(seoIssues(live({}, { title: "Loja [PENDENTE]" })).join(" ")).toMatch(/placeholder/);
+    expect(seoIssues(live({}, { description: "Texto [A DEFINIR]" })).join(" ")).toMatch(/placeholder/);
+    expect(seoIssues(live({}, { shareImageAlt: "[ALT]" })).join(" ")).toMatch(/shareImageAlt/);
   });
 });

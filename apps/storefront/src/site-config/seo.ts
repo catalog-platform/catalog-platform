@@ -37,6 +37,19 @@ export function rawPageTexts(config: SiteConfig, page: PageKey): { title: string
   }
 }
 
+/** Metadados globais do layout: sem canonical, sem Open Graph e sem robots em site indexável (cada página define os seus). */
+export function globalMetadata(config: SiteConfig): Metadata {
+  const origin = canonicalOrigin(config);
+  return {
+    title: config.isDemo ? `[Demonstração] ${config.seo.title}` : config.seo.title,
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
+    icons: config.theme.logoUrl ? { icon: publicUrl(config.theme.logoUrl) } : undefined,
+    ...(isIndexable(config) ? {} : { robots: { index: false, follow: false } }),
+  };
+}
+
+const PLACEHOLDER = /\[[^\]]+\]/;
+
 /** Limites de título (<= 60) e descrição (<= 160) e títulos únicos entre as 4 páginas. */
 export function seoIssues(config: SiteConfig): string[] {
   const issues: string[] = [];
@@ -47,9 +60,17 @@ export function seoIssues(config: SiteConfig): string[] {
     if (description.length > MAX_DESCRIPTION) {
       issues.push(`seo: descrição de "${page}" tem ${description.length} caracteres (máximo ${MAX_DESCRIPTION}).`);
     }
+    if (PLACEHOLDER.test(title) || PLACEHOLDER.test(description)) {
+      issues.push(`seo: título ou descrição de "${page}" tem placeholder [...].`);
+    }
     const dup = titles.get(title);
     if (dup) issues.push(`seo: "${page}" e "${dup}" têm o mesmo título.`);
     else titles.set(title, page);
+  }
+  if (config.seo.shareImageAlt && PLACEHOLDER.test(config.seo.shareImageAlt)) issues.push("seo: shareImageAlt tem placeholder [...].");
+  const share = config.seo.shareImageUrl;
+  if (share && /\.(webp|svg)$/i.test(share)) {
+    issues.push("seo: shareImageUrl deve ser JPG ou PNG (WhatsApp e redes não leem .webp/.svg de forma confiável); recomendado 1200x630 e menos de 300 KB.");
   }
   return issues;
 }
@@ -78,12 +99,28 @@ export function pageUrl(config: SiteConfig, page: PageKey, trailingSlash = IS_ST
   return `${base}${path}${trailingSlash ? "/" : ""}`;
 }
 
-/** Imagem de compartilhamento absoluta: seo.shareImageUrl ou, na falta, a logo. Só em site indexável e com arquivo interno. */
-export function shareImage(config: SiteConfig): { url: string; alt: string } | null {
+const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", svg: "image/svg+xml", gif: "image/gif" };
+
+/**
+ * Imagem de compartilhamento absoluta: seo.shareImageUrl ou, na falta, a logo (quadrada, então sem "large"). Só em site
+ * indexável e com arquivo interno. `large` é verdadeiro só quando o tenant definiu seo.shareImageUrl.
+ */
+export function shareImage(
+  config: SiteConfig,
+): { url: string; alt: string; type?: string; width?: number; height?: number; large: boolean } | null {
   const base = canonicalBase(config);
-  const path = config.seo.shareImageUrl ?? config.theme.logoUrl;
+  const explicit = config.seo.shareImageUrl;
+  const path = explicit ?? config.theme.logoUrl;
   if (!base || !path || !path.startsWith("/") || path.startsWith("//")) return null;
-  return { url: `${base}${path}`, alt: config.seo.shareImageAlt ?? config.identity.displayName };
+  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  const dims = explicit && config.seo.shareImageWidth && config.seo.shareImageHeight;
+  return {
+    url: `${base}${path}`,
+    alt: config.seo.shareImageAlt ?? config.identity.displayName,
+    ...(MIME[ext] ? { type: MIME[ext] } : {}),
+    ...(dims ? { width: config.seo.shareImageWidth!, height: config.seo.shareImageHeight! } : {}),
+    large: !!explicit,
+  };
 }
 
 /** Metadados por página: título/descrição próprios, canonical absoluto, Open Graph e Twitter; noindex em demo. */
@@ -120,10 +157,13 @@ export function pageMetadata(config: SiteConfig, page: PageKey): Metadata {
       locale: "pt_BR",
       type: "website",
       ...(url ? { url } : {}),
-      ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
+      ...(image
+        ? { images: [{ url: image.url, alt: image.alt, ...(image.type ? { type: image.type } : {}), ...(image.width ? { width: image.width, height: image.height } : {}) }] }
+        : {}),
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      // summary_large_image só com imagem própria de compartilhamento; a logo quadrada cai em "summary".
+      card: image?.large ? "summary_large_image" : "summary",
       title,
       description,
       ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
@@ -167,9 +207,8 @@ export function buildJsonLd(config: SiteConfig): Record<string, unknown> | null 
   if (image) ld.image = image.url;
   if (config.contact.whatsappE164) ld.telephone = `+${config.contact.whatsappE164}`;
   if (config.contact.instagramUrl?.startsWith("https://")) ld.sameAs = [config.contact.instagramUrl];
-  if (config.contact.publicAddress) {
-    ld.address = { "@type": "PostalAddress", streetAddress: config.contact.publicAddress };
-  }
+  // address fica de fora: contact.publicAddress é texto livre e PostalAddress pede campos estruturados
+  // (rua, cidade, UF, CEP); sem eles o Rich Results Test acusaria erro. Entra quando o config ganhar esses campos.
   return ld;
 }
 
