@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const WIDTHS = [360, 390];
-const ROUTES = ["/", "/cardapio", "/encomendar", "/contato", "/nao-existe"];
+const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
 
 const axe = async (page: Page) =>

@@ -3,7 +3,18 @@ import type { Product } from "@/site-config/schema";
 import { formatPrice } from "@/site-config/format";
 import { DEFAULT_FILLINGS, pickTextColor } from "@/site-config/theme";
 import { OrderLink } from "../ProductCard";
+import { highlightParts } from "@/site-config/menu-filter";
 import { Empada } from "./illustration";
+
+/** Texto com os termos da busca em <mark>. Sem termos, é só o texto (HTML igual ao do servidor/export). */
+export function Highlight({ text, terms }: { text: string; terms: readonly string[] }) {
+  if (terms.length === 0) return <>{text}</>;
+  return (
+    <>
+      {highlightParts(text, terms).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+    </>
+  );
+}
 
 export type CaixaVariant = "talao" | "etiqueta" | "bandeja";
 
@@ -18,6 +29,10 @@ interface Props {
   index?: number;
   /** Tinta e papel do tema: o texto das etiquetas usa o de maior contraste com o fundo. */
   textOptions: { ink: string; paper: string };
+  /** Filtro do cardápio: item fora do resultado fica `hidden` (continua no HTML). */
+  hidden?: boolean;
+  /** Palavras da busca (normalizadas) a destacar no nome e na descrição. */
+  terms?: readonly string[];
 }
 
 const TAG_DEFAULTS = ["#F1B52E", "#D9593C", "#7C8A3C"] as const;
@@ -28,20 +43,24 @@ function priceText(product: Product, pending: string | null): string | null {
 }
 
 /** Variantes de item da família caixa-carimbo: talão, etiqueta de caixa e bandeja de minis. */
-export function ProductCardCaixa({ product, variant, pricePending = null, index = 0, textOptions }: Props) {
+export function ProductCardCaixa({ product, variant, pricePending = null, index = 0, textOptions, hidden = false, terms = [] }: Props) {
   const fill = product.fillingColor ?? DEFAULT_FILLINGS[index % DEFAULT_FILLINGS.length]!;
   const price = priceText(product, pricePending);
 
   if (variant === "talao") {
     return (
-      <li className="product" style={{ "--c": fill } as CSSProperties}>
+      <li className="product" hidden={hidden} style={{ "--c": fill } as CSSProperties}>
         <span className="sw" aria-hidden="true" />
         <div className="nm">
-          <h3>{product.name}</h3>
+          <h3>
+          <Highlight text={product.name} terms={terms} />
+        </h3>
           <span className="lead" aria-hidden="true" />
         </div>
         {price && <span className="pr">{price}</span>}
-        {product.description && <span className="d">{product.description}</span>}
+        {product.description && <span className="d">
+            <Highlight text={product.description} terms={terms} />
+          </span>}
         <span className="act">
           <OrderLink product={product} />
         </span>
@@ -54,9 +73,13 @@ export function ProductCardCaixa({ product, variant, pricePending = null, index 
     const bg = product.fillingColor ?? TAG_DEFAULTS[index % 4] ?? textOptions.paper;
     const color = pickTextColor(bg, textOptions).color;
     return (
-      <li className={`product tag t${(index % 4) + 1}`} style={{ "--c": bg, color } as CSSProperties}>
-        <h3>{product.name}</h3>
-        {product.description && <p>{product.description}</p>}
+      <li className={`product tag t${(index % 4) + 1}`} hidden={hidden} style={{ "--c": bg, color } as CSSProperties}>
+        <h3>
+          <Highlight text={product.name} terms={terms} />
+        </h3>
+        {product.description && <p>
+            <Highlight text={product.description} terms={terms} />
+          </p>}
         {price && <span className="pr">{price}</span>}
         <span className="act">
           <OrderLink product={product} />
@@ -67,9 +90,11 @@ export function ProductCardCaixa({ product, variant, pricePending = null, index 
 
   // bandeja: legenda curta embaixo de cada peça; descrição fica fora para manter a faixa limpa.
   return (
-    <li className="product">
+    <li className="product" hidden={hidden}>
       <Empada color={fill} />
-      <h3>{product.name}</h3>
+      <h3>
+          <Highlight text={product.name} terms={terms} />
+        </h3>
       {product.priceCents !== null ? (
         <span className="pr">
           {formatPrice(product.priceCents)}

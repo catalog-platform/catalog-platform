@@ -9,7 +9,8 @@ import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
-import { BoxSizes, BuilderHeading, ContactLabel, Hero, Highlights, Menu, Order } from "./caixa-carimbo/sections";
+import { BuilderHeading, ContactLabel, Hero, Highlights, Order } from "./caixa-carimbo/sections";
+import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
 
 /** Páginas do site. Rotas estáveis: / , /cardapio , /encomendar , /contato (docs/25). */
@@ -28,7 +29,7 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
   );
 }
 
-/** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas, pela 404 e pelo loading. */
+/** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas e pela 404 (não há loading.tsx: ele deixava o conteúdo do HTML estático em fallback de Suspense, visível só com JavaScript). */
 export function SiteShell({ config, children }: { config: SiteConfig; children: ReactNode }) {
   const cc = config.theme.family === "caixa-carimbo";
   const { identity, navigation } = config;
@@ -72,12 +73,7 @@ function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: Storefro
         </>
       );
     case "menu":
-      return (
-        <>
-          <Menu config={config} as="h1" />
-          <BoxSizes config={config} />
-        </>
-      );
+      return <MenuBrowser config={config} />;
     case "order":
       return (
         <>
