@@ -1,0 +1,64 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Fixture fictícia (e2e/fixtures/loja-gama.json): produtos publicados e WhatsApp configurado.
+test.use({ baseURL: "http://localhost:3102" });
+
+const violations = async (page: Page) =>
+  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map(
+    (v) => `${v.id}: ${v.help}`,
+  );
+
+test("loja real: sem banner de demonstração e indexável", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Título gama um.");
+});
+
+test("CTA do hero abre conversa real no WhatsApp com a mensagem da comanda", async ({ page }) => {
+  await page.goto("/");
+  const cta = page.locator(".tampa").getByRole("link", { name: "Montar minha caixa" });
+  const href = (await cta.getAttribute("href"))!;
+  expect(href).toMatch(/^https:\/\/wa\.me\/5511922223333\?text=/);
+  expect(decodeURIComponent(href)).toContain("Quero encomendar");
+  await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
+});
+
+test("ProductCard: preço, descrição e link de WhatsApp por produto em cada layout", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Produto Talão 1 Gama", "Produto Etiqueta 1 Gama", "Produto Bandeja 1 Gama", "Produto Prosa 1 Gama"]) {
+    const link = page.getByRole("link", { name: `Perguntar pelo WhatsApp sobre ${name}` });
+    await expect(link).toBeVisible();
+    const href = (await link.getAttribute("href"))!;
+    expect(href).toMatch(/^https:\/\/wa\.me\/5511922223333\?text=/);
+    expect(decodeURIComponent(href)).toContain(name);
+  }
+  await expect(page.locator("#cardapio").getByText("R$ 5,00 / unidade")).toBeVisible();
+  await expect(page.locator("#cardapio").getByText("Descrição do produto produto-a-1 gama.")).toBeVisible();
+});
+
+test("tamanhos de caixa, comanda e remetente vêm da config", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: /meia dúzia: 6 pontos/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /cento: 100 pontos/ })).toBeVisible();
+  await expect(page.locator("#caixas circle")).toHaveCount(6 + 12 + 100);
+  await expect(page.locator(".comanda li")).toHaveCount(4);
+  await expect(page.locator("#contato")).toContainText("+55 11 92222-3333");
+  await expect(page.locator("#contato")).toContainText("Retirada na loja (fictício)");
+  await expect(page.locator("#contato")).toContainText("não reserva produtos");
+});
+
+test("navegação leva ao contato", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Contato" }).click();
+  await expect(page).toHaveURL(/#contato$/);
+  await expect(page.locator("#contato")).toBeInViewport();
+});
+
+test("sem overflow horizontal e sem violações de acessibilidade (axe WCAG 2.2 AA)", async ({ page }) => {
+  await page.goto("/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect(await violations(page)).toEqual([]);
+});

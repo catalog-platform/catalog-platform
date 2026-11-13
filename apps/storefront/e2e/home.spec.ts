@@ -2,24 +2,61 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+const violations = async (page: Page) => (await axe(page)).violations.map((v) => `${v.id}: ${v.help}`);
+const noOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-test("demo rotulada, noindex e sem overflow horizontal", async ({ page }) => {
+// Site demo das empadas (clients/empadas/site-config.example.json), preview.
+test.use({ baseURL: "http://localhost:3101" });
+
+test("demo rotulada, noindex, direção A e sem overflow horizontal", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("note")).toContainText("Demonstração");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(overflow).toBe(false);
+  await expect(page.locator(".site.cc")).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
 });
 
-test("estado de cardápio vazio e de contato ausente orientam o usuário", async ({ page }) => {
+test("fontes são auto-hospedadas: nenhuma requisição a CDN do Google", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (r) => {
+    const host = new URL(r.url()).hostname;
+    if (host !== "localhost") external.push(r.url());
+  });
   await page.goto("/");
-  await expect(page.locator("#cardapio .state")).toBeVisible();
-  await expect(page.locator("#contato .state")).toBeVisible();
+  await page.evaluate(() => Promise.all(Array.from(document.fonts).map((f) => f.load())));
+  expect(external).toEqual([]);
+  const families = await page.evaluate(() =>
+    Array.from(document.fonts)
+      .filter((f) => f.status === "loaded")
+      .map((f) => f.family),
+  );
+  expect(families.join(" ")).toMatch(/Bitter/i);
+  expect(families.join(" ")).toMatch(/bigShoulders/i);
+});
+
+test("WhatsApp desabilitado com rótulo visível quando não há número", async ({ page }) => {
+  await page.goto("/");
+  const btn = page.locator("#conteudo .tampa .etiqueta-btn");
+  await expect(btn).toHaveAttribute("aria-disabled", "true");
+  await expect(btn).toContainText("ativa quando o número for aprovado");
+  expect(await btn.evaluate((el) => el.tagName === "BUTTON" && !el.hasAttribute("href"))).toBe(true);
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+});
+
+test("cardápio demo mostra rótulos pendentes nos quatro layouts, sem preço inventado", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#cardapio .talao").first()).toBeVisible();
+  await expect(page.locator("#cardapio .tags")).toBeVisible();
+  await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
+  await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
+  await expect(page.locator("#cardapio").getByText("[PRODUTO A1 — PENDENTE]")).toBeVisible();
+  await expect(page.locator("#cardapio").getByText("R$ —").first()).toBeVisible();
 });
 
 test("skip-link leva o foco ao conteúdo principal", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Ir para o conteúdo" });
   await expect(skip).toBeFocused();
@@ -40,23 +77,37 @@ test("menu: desktop inline, mobile com disclosure, Escape fecha e devolve o foco
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Contato" })).toBeVisible();
-  expect((await axe(page)).violations).toEqual([]);
+  expect(await violations(page)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
 });
 
-test("sem violações automáticas de acessibilidade (axe, WCAG AA)", async ({ page }) => {
+test("sem violações automáticas de acessibilidade (axe, WCAG 2.2 AA)", async ({ page }) => {
   await page.goto("/");
-  expect((await axe(page)).violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(await violations(page)).toEqual([]);
+});
+
+test("prefers-reduced-motion desliga a animação do carimbo", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const name = await page.locator(".carimbo").evaluate((el) => getComputedStyle(el).animationName);
+  expect(name).toBe("none");
+});
+
+test("sem overflow horizontal de 360 a 1920", async ({ page }) => {
+  for (const width of [360, 390, 768, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    expect(await noOverflow(page), `overflow em ${width}px`).toBe(true);
+  }
 });
 
 test("404 usa o tema do site, tem feedback, caminho de volta e passa no axe", async ({ page }) => {
   const res = await page.goto("/nao-existe");
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Voltar para o início" })).toBeVisible();
-  // tema do tenant aplicado (cor de fundo vem da config, não do padrão do navegador)
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).not.toBe("rgb(255, 255, 255)");
-  expect((await axe(page)).violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(await violations(page)).toEqual([]);
 });

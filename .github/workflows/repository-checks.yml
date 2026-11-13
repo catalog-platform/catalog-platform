@@ -42,6 +42,12 @@ jobs:
         run: npm run build
         env:
           CATALOG_ENV: preview
+      - name: Build da fixture de E2E (loja com produtos e WhatsApp)
+        run: npm run build
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: e2e/fixtures/loja-gama.json
+          NEXT_DIST_DIR: .next-gama
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/storefront

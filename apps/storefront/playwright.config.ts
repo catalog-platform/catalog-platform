@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = !!process.env.CI;
+// No CI os builds já foram feitos no passo anterior; localmente buildamos para nunca testar build velho.
+const start = (port: number) => (isCI ? `npx next start -p ${port}` : `npm run build && npx next start -p ${port}`);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -8,15 +10,26 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:3101", trace: "retain-on-failure", screenshot: "only-on-failure" },
-  webServer: {
-    // No CI o build já foi feito no passo anterior; localmente buildamos para nunca testar build velho.
-    command: isCI ? "npx next start -p 3101" : "npm run build && npx next start -p 3101",
-    url: "http://localhost:3101",
-    env: { CATALOG_ENV: "preview" },
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
+  // O Playwright sobe os servidores em sequência: o build do segundo só começa depois do primeiro estar de pé.
+  webServer: [
+    {
+      // Site demo das empadas (clients/empadas/site-config.example.json), preview.
+      command: start(3101),
+      url: "http://localhost:3101",
+      env: { CATALOG_ENV: "preview" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Fixture fictícia com produtos e WhatsApp, em outro diretório de build.
+      command: start(3102),
+      url: "http://localhost:3102",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-gama.json", NEXT_DIST_DIR: ".next-gama" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
