@@ -300,9 +300,15 @@
 /* celular: contagem e "Limpar filtros" na mesma linha, para a lista subir na tela */
 @media (max-width: 599px) {
   .cc .mt-meta {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
   }
   .cc .mt-count {
+    flex: 1 1 9em;
+    min-width: 0;
+    overflow-wrap: anywhere;
     min-height: 3.1em;
     font-size: 0.9375rem;
   }
