@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
 import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
+import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
@@ -30,9 +30,7 @@ function GenericStorefront({ config }: { config: SiteConfig }) {
       )}
 
       <header className="header">
-        <Link className="brand" href="/">
-          {identity.displayName}
-        </Link>
+        <BrandLink config={config} />
         <NavMenu items={navigation} />
       </header>
 

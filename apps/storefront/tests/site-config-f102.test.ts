@@ -56,6 +56,14 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     expect(raw).not.toContain("PENDENTE");
   });
 
+  it("logoUrl interno é aceito na publicação; logo remota é bloqueada", () => {
+    const c = tenantC();
+    c.theme.logoUrl = "/brand/lena-logo.webp";
+    expect(publishErrors(c)).toEqual([]);
+    c.theme.logoUrl = "https://cdn.example.com/logo.webp";
+    expect(publishErrors(c).join(" ")).toContain("theme.logoUrl");
+  });
+
   it("rejeita família, layout e cores inválidos", () => {
     const bad = (mut: (c: ReturnType<typeof caixaInput>) => void) => {
       const c = caixaInput();

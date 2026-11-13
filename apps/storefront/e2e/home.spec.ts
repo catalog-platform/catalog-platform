@@ -58,13 +58,38 @@ test("cardápio demo mostra rótulos pendentes nos quatro layouts, sem preço in
 test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto continua pendente", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Lena/);
-  await expect(page.locator(".brand")).toHaveText("Lena");
+  await expect(page.getByRole("link", { name: "Lena" }).first()).toHaveAttribute("href", "/");
   await expect(page.locator("#contato")).toContainText("Lena");
   await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
   for (const nome of ["Limão", "Maracujá", "Morango"]) {
     await expect(page.locator("#cardapio .talao.curto").getByRole("heading", { name: nome })).toBeVisible();
   }
   await expect(page.locator("#cardapio .talao.curto li")).toHaveCount(3);
+});
+
+test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const logo = page.locator(".brand-img");
+  await expect(logo).toHaveAttribute("alt", "Lena");
+  expect(await logo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  const box = (await logo.boundingBox())!;
+  expect(box.width).toBe(64);
+  expect(box.height).toBe(64);
+  await expect(page.locator('link[rel~="icon"]').first()).toHaveAttribute("href", "/brand/lena-logo.webp");
+  expect((await page.request.get("/brand/lena-logo.webp")).status()).toBe(200);
+  const headerFits = await page.evaluate(() => {
+    const h = document.querySelector("header.header")!;
+    return h.scrollWidth <= h.clientWidth;
+  });
+  expect(headerFits).toBe(true);
+});
+
+test("com a logo, o foco do teclado chega ao link da marca e o skip-link continua primeiro", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Ir para o conteúdo" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("a.brand-logo")).toBeFocused();
 });
 
 test("skip-link leva o foco ao conteúdo principal", async ({ page }) => {

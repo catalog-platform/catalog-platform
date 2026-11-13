@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BrandLink } from "@/components/BrandLink";
 import { Storefront } from "@/components/Storefront";
 import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
 import { Tray } from "@/components/caixa-carimbo/illustration";
@@ -171,6 +172,23 @@ describe("contraste", () => {
     expect(pickTextColor("#4A4424", opts).color).toBe("#EBD7B0");
     expect(pickTextColor("#F1B52E", opts).color).toBe("#1C1511");
     expect(pickTextColor("#4A4424", opts).ratio).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("BrandLink", () => {
+  it("sem logo mostra o nome em texto", () => {
+    const o = renderToStaticMarkup(<BrandLink config={tenantC()} />);
+    expect(o).toContain("Forneria Gama Teste");
+    expect(o).not.toContain("<img");
+  });
+  it("com logo usa alt = nome, dimensões explícitas e link para /", () => {
+    const c = tenantC();
+    c.theme.logoUrl = "/brand/x.webp";
+    const o = renderToStaticMarkup(<BrandLink config={c} />);
+    expect(o).toContain('alt="Forneria Gama Teste"');
+    expect(o).toContain('width="64"');
+    expect(o).toContain('height="64"');
+    expect(o).toContain('href="/"');
   });
 });
 

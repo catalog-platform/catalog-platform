@@ -104,6 +104,15 @@
   background: color-mix(in srgb, var(--papel) 55%, transparent);
   min-width: 0;
 }
+.cc .brand.brand-logo {
+  border: 0;
+  padding: 0;
+  background: none;
+  letter-spacing: 0;
+}
+.cc .brand-img {
+  box-shadow: 0 3px 0 rgba(28, 21, 17, 0.3);
+}
 .cc .header nav a {
   font-size: 1rem;
   font-weight: 700;

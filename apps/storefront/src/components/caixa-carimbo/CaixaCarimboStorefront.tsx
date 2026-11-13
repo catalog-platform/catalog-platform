@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
+import { BrandLink } from "../BrandLink";
 import { NavMenu } from "../NavMenu";
 import { IllustrationDefs } from "./illustration";
 import { BoxSizes, ContactLabel, Hero, Menu, Order } from "./sections";
@@ -21,9 +21,7 @@ export function CaixaCarimboStorefront({ config }: { config: SiteConfig }) {
         </p>
       )}
       <header className="header">
-        <Link className="brand" href="/">
-          {identity.displayName}
-        </Link>
+        <BrandLink config={config} />
         <NavMenu items={navigation} />
       </header>
       <main id="conteudo" tabIndex={-1}>

@@ -25,6 +25,7 @@ export function generateMetadata(): Metadata {
     title: config.isDemo ? `[Demonstração] ${config.seo.title}` : config.seo.title,
     description: config.seo.description,
     robots: isIndexable(config) ? { index: true, follow: true } : { index: false, follow: false },
+    icons: config.theme.logoUrl ? { icon: config.theme.logoUrl } : undefined,
     alternates: config.seo.canonicalUrl ? { canonical: config.seo.canonicalUrl } : undefined,
   };
 }
