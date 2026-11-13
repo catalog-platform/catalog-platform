@@ -11,8 +11,8 @@ export const MAX_NOTES = 280;
 export const MAX_NAME = 80;
 export const MAX_ADDRESS = 200;
 export const MAX_ADDRESS_NOTE = 120;
-/** Caracteres úteis (letras e números) mínimos de um endereço em texto livre; um CEP de 8 dígitos também vale. */
-export const MIN_ADDRESS_CHARS = 8;
+/** Mínimo de caracteres úteis (letras e números) de um endereço em texto livre, com ao menos 1 letra; CEP de 8 dígitos também vale. */
+export const MIN_ADDRESS_CHARS = 6;
 
 /** Marcadores aceitos em order.messageTemplate. */
 export const MESSAGE_MARKERS = [
@@ -91,9 +91,24 @@ export function toDateInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Primeira data aceita: a data de (agora + antecedência mínima), no relógio local. */
-export function minOrderDate(config: SiteConfig, now: Date): string {
+/** Data de (agora + antecedência mínima), no relógio local, sem olhar os horários. */
+function leadDate(config: SiteConfig, now: Date): string {
   return toDateInput(new Date(now.getTime() + config.order.minLeadHours * 3_600_000));
+}
+
+/**
+ * Primeira data aceita: a de (agora + antecedência); se nesse dia não sobra horário (noite, ou antecedência que
+ * consome o dia), avança para o próximo dia em que há pelo menos um horário.
+ */
+export function minOrderDate(config: SiteConfig, now: Date): string {
+  const first = leadDate(config, now);
+  const p = parseDateInput(first);
+  if (!p) return first;
+  for (let i = 0; i < 14; i++) {
+    const day = toDateInput(new Date(p.y, p.m - 1, p.d + i));
+    if (availableTimeSlots(config, day, now).length > 0) return day;
+  }
+  return first;
 }
 
 /** Produtos do montador: publicados, em categorias ativas, na ordem do cardápio, sem repetir. */
@@ -159,7 +174,9 @@ function fillTemplate(template: string, values: Record<string, string>): string 
 }
 
 /** Texto do pedido em pt-BR. Pura: mesma entrada, mesma saída. */
-export function buildOrderMessage(config: SiteConfig, state: OrderState): string {
+export function buildOrderMessage(config: SiteConfig, rawState: OrderState, now?: Date): string {
+  // Com "agora", um horário que já não está disponível não entra na mensagem.
+  const state = now ? normalizeOrderState(config, rawState, now) : rawState;
   const lines = orderLines(config, state);
   const { totalCents } = orderTotals(config, state);
   const date = formatOrderDate(state.date);
@@ -221,6 +238,11 @@ export function availableTimeSlots(config: SiteConfig, date: string, now: Date |
   });
 }
 
+/** Se o horário escolhido deixou de estar disponível (o relógio avançou, a data mudou), ele volta a vazio. */
+export function normalizeOrderState(config: SiteConfig, state: OrderState, now: Date): OrderState {
+  return availableTimeSlots(config, state.date, now).includes(state.time) ? state : { ...state, time: "" };
+}
+
 export const NO_SLOTS_TODAY_TEXT = "Sem horários disponíveis hoje, escolha outra data.";
 /** Data futura sem horário por causa da antecedência mínima. */
 export const NO_SLOTS_DATE_TEXT = "Sem horários disponíveis nesta data, escolha outra data.";
@@ -274,7 +296,9 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
     errors.date =
       minLeadHours > 0
         ? `Precisamos de ao menos ${minLeadHours} h de antecedência. Escolha a partir de ${min}.`
-        : `Essa data já passou. Escolha a partir de ${min}.`;
+        : state.date < leadDate(config, now)
+          ? `Essa data já passou. Escolha a partir de ${min}.`
+          : `Sem horários disponíveis nessa data. Escolha a partir de ${min}.`;
   } else if (blockedWeekdays.includes(date.weekday)) {
     errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
   }
@@ -298,9 +322,10 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   if (addressRequired(config, state)) {
     const text = state.address.trim();
     const useful = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+    const letters = (text.match(/\p{L}/gu) ?? []).length;
     if (!text) errors.address = "Informe o endereço de entrega ou o CEP.";
     else if (text.length > MAX_ADDRESS) errors.address = `O endereço pode ter até ${MAX_ADDRESS} caracteres.`;
-    else if (!parseCep(text) && useful < MIN_ADDRESS_CHARS) {
+    else if (!parseCep(text) && (useful < MIN_ADDRESS_CHARS || letters < 1)) {
       errors.address = "Esse endereço está muito curto: informe rua e número ou o CEP.";
     }
     if (state.addressNote.length > MAX_ADDRESS_NOTE) {

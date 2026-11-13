@@ -14,6 +14,7 @@ import {
   parseDateInput,
   pluralUnits,
   validateOrder,
+  normalizeOrderState,
   parseCep,
   formatAddress,
   availableTimeSlots,
@@ -47,7 +48,8 @@ describe("datas sem bug de fuso", () => {
   it("min do input date usa o relógio local mais a antecedência", () => {
     expect(minOrderDate(cfg(), NOW)).toBe("2026-11-13");
     expect(minOrderDate(cfg({ minLeadHours: 48 }), NOW)).toBe("2026-11-15");
-    expect(minOrderDate(cfg({ minLeadHours: 24 }), new Date(2026, 10, 13, 23, 30))).toBe("2026-11-14");
+    // 23:30 + 24 h = 14/11 23:30: nesse dia não sobra horário, então a primeira data é 15/11.
+    expect(minOrderDate(cfg({ minLeadHours: 24 }), new Date(2026, 10, 13, 23, 30))).toBe("2026-11-15");
   });
 });
 
@@ -281,7 +283,9 @@ describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)"
   it("23:30 com antecedência de 1 h já é o dia seguinte, em qualquer fuso", () => {
     const now = new Date(2026, 10, 13, 23, 30);
     expect(minOrderDate(cfg({ minLeadHours: 1 }), now)).toBe("2026-11-14");
-    expect(minOrderDate(cfg({ minLeadHours: 0 }), now)).toBe("2026-11-13");
+    // sem antecedência, mas depois das 20:00 já não há horário hoje: avança para amanhã
+    expect(minOrderDate(cfg({ minLeadHours: 0 }), now)).toBe("2026-11-14");
+    expect(minOrderDate(cfg({ minLeadHours: 0 }), new Date(2026, 10, 13, 19, 50))).toBe("2026-11-13");
   });
   it("a data escolhida é a data de calendário: 20/11 é sexta em qualquer fuso", () => {
     expect(formatOrderDate("2026-11-20")).toBe("sex, 20/11");
@@ -291,10 +295,13 @@ describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)"
   });
   it("antecedência considera data e hora locais", () => {
     const c = cfg({ minLeadHours: 24 });
-    const now = new Date(2026, 10, 13, 23, 58);
-    const ok = state({ date: "2026-11-14", time: "15:00", quantities: { "trad-1": 1 } });
+    const now = new Date(2026, 10, 13, 10, 0);
+    // 14/11 às 09:00 está antes de agora + 24 h (14/11 10:00), embora a data 14/11 seja aceita
+    const ok = state({ date: "2026-11-14", time: "09:00", quantities: { "trad-1": 1 } });
     expect(validateOrder(c, ok, now).time).toMatch(/24 h/);
-    expect(validateOrder(c, { ...ok, date: "2026-11-15" }, now).time).toBeUndefined();
+    expect(validateOrder(c, { ...ok, time: "10:30" }, now).time).toBeUndefined();
+    // 23:58: 14/11 inteiro fica antes de agora + 24 h, então a data nem é aceita
+    expect(validateOrder(c, { ...ok, time: "15:00" }, new Date(2026, 10, 13, 23, 58)).date).toMatch(/24 h de antecedência/);
   });
 });
 
@@ -412,6 +419,9 @@ describe("endereço de entrega (texto ou CEP)", () => {
     expect(validateOrder(c, base({ address: "   " }), now).address).toBe("Informe o endereço de entrega ou o CEP.");
     expect(validateOrder(c, base({ address: "Rua 1" }), now).address).toBe("Esse endereço está muito curto: informe rua e número ou o CEP.");
     expect(validateOrder(c, base({ address: "12345" }), now).address).toMatch(/muito curto/);
+    expect(validateOrder(c, base({ address: "123456789" }), now).address).toMatch(/muito curto/); // sem letra
+    expect(validateOrder(c, base({ address: "Rua A, 12" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "Rua A 1" }), now).address).toMatch(/muito curto/); // 5 úteis
     expect(validateOrder(c, base({ address: "89010-000" }), now).address).toBeUndefined();
     expect(validateOrder(c, base({ address: "Rua das Flores, 123" }), now).address).toBeUndefined();
     expect(validateOrder(c, base({ address: "x".repeat(201) }), now).address).toMatch(/200/);
@@ -442,5 +452,28 @@ describe("endereço de entrega (texto ou CEP)", () => {
   });
   it("campo novo é opcional com default false", () => {
     expect(cfg({ fulfillmentOptions: [{ key: "a", label: "A" }] }).order.fulfillmentOptions[0]!.requiresAddress).toBe(false);
+  });
+});
+
+describe("horário que deixa de estar disponível (relógio avança)", () => {
+  const c = () => cfg();
+  const s = state({ date: "2026-11-13", time: "14:00", quantities: { "trad-1": 1 } });
+  it("com 'agora', horário passado sai da mensagem; sem 'agora', fica", () => {
+    expect(buildOrderMessage(c(), s, new Date(2026, 10, 13, 13, 50))).toContain("Para o dia sex, 13/11 às 14:00");
+    const later = buildOrderMessage(c(), s, new Date(2026, 10, 13, 14, 10));
+    expect(later).not.toContain("14:00");
+    expect(later).toContain("Para o dia sex, 13/11\n");
+  });
+  it("normalizeOrderState zera o horário indisponível e mantém o resto", () => {
+    const n = normalizeOrderState(c(), s, new Date(2026, 10, 13, 14, 10));
+    expect(n.time).toBe("");
+    expect(n.quantities).toEqual(s.quantities);
+    expect(normalizeOrderState(c(), s, new Date(2026, 10, 13, 13, 0))).toBe(s);
+    expect(normalizeOrderState(c(), { ...s, date: "2026-11-14" }, new Date(2026, 10, 13, 23, 0)).time).toBe("14:00");
+  });
+  it("mensagem de data sem horários e de data passada", () => {
+    const night = new Date(2026, 10, 13, 21, 0);
+    expect(validateOrder(c(), { ...s, time: "" , date: "2026-11-13" }, night).date).toMatch(/Sem horários disponíveis nessa data\. Escolha a partir de sáb, 14\/11\./);
+    expect(validateOrder(c(), { ...s, time: "", date: "2026-11-12" }, night).date).toMatch(/já passou/);
   });
 });

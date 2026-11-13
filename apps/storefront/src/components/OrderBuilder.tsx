@@ -15,6 +15,7 @@ import {
   WA_TOO_LONG_TEXT,
   addressRequired,
   availableTimeSlots,
+  normalizeOrderState,
   buildOrderMessage,
   clampQuantity,
   emptyOrderState,
@@ -62,10 +63,12 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   const sumRef = useRef<HTMLDivElement>(null);
 
   const sections = menuSections(config);
-  const message = buildOrderMessage(config, state);
-  const totals = orderTotals(config, state);
   const now = minute > 0 ? new Date(minute * 60_000) : null;
-  const errors: OrderErrors = submitted && now ? validateOrder(config, state, now) : {};
+  // Horário que deixou de estar disponível (relógio avançou) não vale mais: select, prévia e validação o tratam como vazio.
+  const eff = now ? normalizeOrderState(config, state, now) : state;
+  const message = buildOrderMessage(config, eff);
+  const totals = orderTotals(config, eff);
+  const errors: OrderErrors = submitted && now ? validateOrder(config, eff, now) : {};
   const minDate = now ? minOrderDate(config, now) : undefined;
   const e164 = contact.whatsappE164;
   const waHref = e164 ? whatsappLink(e164, message) : null;
@@ -109,7 +112,8 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
 
   /** Valida no momento da ação; mostra erros, leva o foco ao primeiro e devolve se está tudo certo. */
   function check(): boolean {
-    const found = validateOrder(config, state, new Date());
+    const at = new Date();
+    const found = validateOrder(config, normalizeOrderState(config, state, at), at);
     const first = firstErrorField(found);
     setSubmitted(true);
     if (first) {
@@ -183,7 +187,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   // Horários do dia escolhido: para hoje (ou dentro da antecedência) os que já passaram saem da lista.
   const slots = availableTimeSlots(config, state.date, now);
   const noSlots = !!state.date && !!now && slots.length === 0;
-  const needsAddress = addressRequired(config, state);
+  const needsAddress = addressRequired(config, eff);
   const flat = sections.flatMap((s) => s.products);
   const targetKey = target || flat[0]?.key || "";
 
@@ -247,7 +251,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                 ref={(el) => {
                   refs.current.time = el;
                 }}
-                value={slots.includes(state.time) ? state.time : ""}
+                value={eff.time}
                 onChange={(e) => set({ time: e.target.value })}
                 aria-invalid={err("time") ? true : undefined}
                 aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
@@ -287,6 +291,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                     ref={(el) => {
                       if (i === 0) refs.current.fulfillment = el;
                     }}
+                    aria-controls={needsAddress && o.requiresAddress ? "ob-address-block" : undefined}
                     checked={state.fulfillment === o.key}
                     onChange={() => set({ fulfillment: o.key })}
                   />
@@ -295,8 +300,12 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
               ))}
             </div>
             {errEl("fulfillment")}
+            {/* Avisa leitores de tela que o campo apareceu; o foco não se move. */}
+            <p className="visually-hidden" role="status">
+              {needsAddress ? "Campo de endereço exibido." : ""}
+            </p>
             {needsAddress && (
-              <div className="ob-address" data-testid="ob-address">
+              <div className="ob-address" id="ob-address-block" data-testid="ob-address">
                 <div className="ob-field">
                   <label htmlFor="ob-address">Endereço ou CEP</label>
                   <textarea
@@ -304,7 +313,6 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                     rows={2}
                     maxLength={MAX_ADDRESS}
                     autoComplete="street-address"
-                    inputMode="text"
                     ref={(el) => {
                       refs.current.address = el;
                     }}

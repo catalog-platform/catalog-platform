@@ -132,8 +132,8 @@ describe("format (F1-02)", () => {
     expect(formatPhone("5511999998888")).toBe("(11) 99999-8888");
     expect(formatPhone("551133334444")).toBe("(11) 3333-4444");
     expect(formatPhone("14155550123")).toBe("+14155550123");
-    expect(formatPhone("5547988202888")).toBe("(47) 98820-2888");
-    expect(formatPhone("5547988202888")).not.toContain("+");
+    expect(formatPhone("5511987654321")).toBe("(11) 98765-4321");
+    expect(formatPhone("5511987654321")).not.toContain("+");
   });
 
   it("divide títulos em linhas e usa o nome quando não há linhas", () => {
@@ -162,7 +162,8 @@ describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
     expect(names).toEqual(expect.arrayContaining(["Frango", "Camarão", "Mini ervas", "Limão", "Maracujá", "Morango"]));
     expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
     expect(r.config.categories.map((c) => c.name)).toEqual(["Tradicionais", "Especiais", "Mini", "Doces"]);
-    expect(r.config.contact.whatsappE164).toBe("5547988202888");
+    expect(r.config.contact.whatsappE164).toMatch(/^55\d{10,11}$/); // número do demo, lido do config (sem literal no teste)
+    expect(formatPhone(r.config.contact.whatsappE164!)).toMatch(/^\(\d{2}\) \d{4,5}-\d{4}$/);
     expect(r.config.isDemo && !r.config.publishable).toBe(true);
     expect(publishErrors(r.config).length).toBeGreaterThan(0); // produção continua bloqueada
   });
