@@ -61,6 +61,10 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
       - name: Unit tests em outros fusos
         run: npm run test:tz -w apps/storefront
+      - name: Garantir que o build normal não foi contaminado pelo export (basePath)
+        run: npm run check:normal-build -w apps/storefront
+        env:
+          CATALOG_ENV: preview
       - name: E2E (mobile e desktop, axe)
         run: npm run test:e2e
       - name: Upload de evidencias do E2E em falha
