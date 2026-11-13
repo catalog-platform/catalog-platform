@@ -2,10 +2,10 @@
 
 > **Status: PROPOSTA, não aprovada.** Nome, logo, cores finais, fotos, preços, WhatsApp e história continuam **PENDENTES** (`docs/17-briefing-empadas.md`). Os protótipos usam rótulos `[... — PENDENTE]`, preços `R$ —` e blocos "foto real a enviar". Nada aqui é conteúdo do cliente. A escolha final é do proprietário/cliente, não do Art Director nem do agente.
 
-Protótipos estáticos (HTML+CSS inline, sem JS, sem CDN, fontes do sistema com fallback):
+Protótipos estáticos (HTML+CSS inline, sem CDN e sem JS externo, fontes do sistema com fallback; único JS: 1 linha inline na A que fecha o menu mobile):
 - `direcao-a/index.html` — "Massa aberta" (editorial fotográfico)
 - `direcao-b/index.html` — "Lousa de balcão" (vitrine / cardápio tipográfico)
-- `screenshots/direcao-{a,b}-{390,1440}.png` — capturas reais (Chromium/Playwright, página inteira, movimento reduzido)
+- `screenshots/direcao-{a,b}-{390,1440}.png` — capturas reais (Chromium/Playwright, página inteira, movimento reduzido; o botão flutuante mobile é ocultado só nas capturas de página inteira para não aparecer no meio da página)
 
 ## Três atributos de partida e diferenciação
 O briefing ainda não traz atributos verificados da marca. Usamos hipóteses a **confirmar com o casal**: (1) produto de comer com a mão, em porções individuais; (2) pedido combinado por conversa (`orderMethod = WHATSAPP_CONTACT_ONLY`); (3) preço e sabor como informação central de decisão. Diferenciação comercial verificável: nenhuma ainda (pendente). Nenhuma alegação de "artesanal", "caseiro" ou "tradicional" foi usada.
@@ -18,7 +18,7 @@ O briefing ainda não traz atributos verificados da marca. Usamos hipóteses a *
 - **Foto:** crop editorial 4:5 e 3:2, close do recheio, luz lateral. Legenda em tarja creme sobre a foto.
 - **Texto:** frases inteiras, ritmo calmo, verbo claro ("Escolha o recheio. A gente confirma pelo WhatsApp.").
 - **Como pedir:** faixa escura, numerais serifados em itálico (vertical no mobile, 3 colunas no desktop).
-- **Mobile:** menu em `<details>` (sem JS), botão WhatsApp fixo largo, rodapé com respiro para não ser coberto.
+- **Mobile:** menu em `<details>` que fecha ao escolher um link (JS inline mínimo), botão WhatsApp fixo largo, rodapé com respiro para não ser coberto.
 - **Por que não poderia ser outra marca (6 frases):** o hero só funciona com uma fotografia real de empada aberta; o itálico serifado e o terracota fazem a página parecer um caderno de receitas, não um catálogo; o cardápio é lido como capítulos com foto, o que só faz sentido com poucas categorias; o texto fala em primeira pessoa do plural, voz de quem atende; a faixa de forno escuro fecha a página como a boca de um forno; trocar de produto (um serviço) quebraria a premissa de foto grande por categoria.
 
 ## Direção B — "Lousa de balcão" (vitrine / cardápio tipográfico)
@@ -107,7 +107,7 @@ Hoje existem `Hero`, `CategoryNav`, `ProductGrid`, `ProductCard` etc. (docs/08).
 | Fonte do sistema difere por dispositivo (Iowan/Palatino/Georgia; Bahnschrift/Arial Narrow) | Médio | **Médio-alto**: condensada cai em fonte mais larga e quebra o título gigante em telas pequenas |
 | Tom pode destoar do casal | Pode soar "sofisticado" demais | Pode soar "popular/atacado" demais |
 | Esforço de plataforma | Maior (novo componente de categoria com foto) | Médio (lista e índice) |
-| Acessibilidade | Menu `<details>` precisa fechar ao escolher link (exige pequeno JS ou drawer) | Chips rolam horizontalmente: validar teclado e leitores de tela |
+| Acessibilidade | Menu `<details>` agora fecha ao escolher link (JS inline mínimo, testado); falta validar teclado/foco e leitor de tela | Chips rolam horizontalmente: validar teclado e leitores de tela |
 | Texto não verificado | Placeholders ocupam o hero; texto final pode mudar a quebra de linha | Idem, e o H1 gigante é sensível ao comprimento |
 
 ## Quadro comparativo
@@ -129,7 +129,13 @@ Hoje existem `Hero`, `CategoryNav`, `ProductGrid`, `ProductCard` etc. (docs/08).
 Possível **mistura** (a decidir pelo cliente): estrutura/lista de B com foto de hero e tipografia de A.
 
 ## Verificações feitas
-Chromium via Playwright em 390×844 e 1440×900: sem overflow horizontal e sem mensagens de console/falhas de rede nas duas páginas. Contraste calculado por script. **Não verificado:** teclado real e leitor de tela, Safari/Firefox, fontes em macOS/Android (fallbacks), contraste medido sobre as hachuras do placeholder, nota de QA visual independente.
+- Chromium via Playwright, sem overflow horizontal e sem mensagens de console/falhas de rede nas duas páginas em 360, 390, 768, 959, 960, 999, 1000, 1024, 1099, 1100, 1440 e 1920 px.
+- **Histórico:** a primeira rodada testou só 390 e 1440. Na revisão independente, 1024 px revelou overflow horizontal na B (scrollWidth 1061), causado por H1 fixo em 150 px na grade 7fr/5fr. Corrigido com `clamp(80px,11vw,150px)`, `min-width:0` nos filhos da grade e `overflow-wrap`; todos os breakpoints acima foram retestados.
+- Menu da A: testado em 390 px que o `<details>` abre e fecha ao clicar em um link.
+- Contraste calculado por script (tabelas acima). Par adicional: **tomato `#B3261A` sobre mostarda `#E3A82B` = 3,09:1** — abaixo de 4,5:1, aceito só para UI/foco (mínimo 3:1), **nunca para texto**; nos protótipos o texto sobre mostarda usa tinta `#14281E` (7,32:1).
+- Textos que prometiam recurso inexistente (mensagem pré-preenchida no WhatsApp) foram reescritos no condicional ("no site final, ... abrirá").
+- `scroll-padding-bottom` nas duas para o botão flutuante mobile não cobrir o elemento focado/ancorado.
+- **Não verificado:** teclado real e leitor de tela, Safari/Firefox, fontes em macOS/Android (fallbacks), contraste medido sobre as hachuras do placeholder, nota de QA visual independente.
 
 ## Aprovação
 A escolha é **do proprietário/cliente**. Nenhum agente pode preencher esta seção em nome dele.
