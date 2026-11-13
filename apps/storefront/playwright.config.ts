@@ -29,6 +29,14 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // Fixture fictícia SEM WhatsApp: cobre o estado desabilitado e o "Copiar mensagem" como botão primário.
+      command: start(3103),
+      url: "http://localhost:3103",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-sem-whatsapp.json", NEXT_DIST_DIR: ".next-sem-zap" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

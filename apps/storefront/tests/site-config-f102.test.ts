@@ -99,9 +99,9 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     if (!r.ok) throw new Error(r.errors.join("; "));
     expect(r.config.identity.displayName).toBe("Lena");
     expect(r.config.seo.title).toBe("Lena");
-    const doces = r.config.products.filter((p) => p.categoryKeys.includes("categoria-d"));
+    const doces = r.config.products.filter((p) => p.categoryKeys.includes("doces"));
     expect(doces.map((p) => p.name)).toEqual(["Limão", "Maracujá", "Morango"]);
-    expect(r.config.sections.menu.note).toContain("Valores de exemplo");
+    expect(r.config.sections.menu.note).toContain("valores de exemplo");
     expect(publishErrors(r.config).join(" ")).toContain("isDemo=true");
     expect(doces.every((p) => p.status === "PUBLISHED" && p.priceCents !== null && p.fillingColor)).toBe(true);
   });
@@ -129,9 +129,11 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
 
 describe("format (F1-02)", () => {
   it("formata telefone brasileiro e internacional", () => {
-    expect(formatPhone("5511999998888")).toBe("+55 11 99999-8888");
-    expect(formatPhone("551133334444")).toBe("+55 11 3333-4444");
+    expect(formatPhone("5511999998888")).toBe("(11) 99999-8888");
+    expect(formatPhone("551133334444")).toBe("(11) 3333-4444");
     expect(formatPhone("14155550123")).toBe("+14155550123");
+    expect(formatPhone("5547988202888")).toBe("(47) 98820-2888");
+    expect(formatPhone("5547988202888")).not.toContain("+");
   });
 
   it("divide títulos em linhas e usa o nome quando não há linhas", () => {
@@ -149,5 +151,19 @@ describe("format (F1-02)", () => {
     expect(dotsGrid(6)).toMatchObject({ cols: 3, rows: 2, small: false });
     expect(dotsGrid(12)).toMatchObject({ cols: 4, rows: 3 });
     expect(dotsGrid(100)).toMatchObject({ cols: 10, rows: 10, small: true });
+  });
+});
+
+describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
+  it("sem placeholders de produto, com sabores de exemplo e o WhatsApp real no formato do schema", () => {
+    const r = validateSiteConfig(example());
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    const names = r.config.products.map((p) => p.name);
+    expect(names).toEqual(expect.arrayContaining(["Frango", "Camarão", "Mini ervas", "Limão", "Maracujá", "Morango"]));
+    expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
+    expect(r.config.categories.map((c) => c.name)).toEqual(["Tradicionais", "Especiais", "Mini", "Doces"]);
+    expect(r.config.contact.whatsappE164).toBe("5547988202888");
+    expect(r.config.isDemo && !r.config.publishable).toBe(true);
+    expect(publishErrors(r.config).length).toBeGreaterThan(0); // produção continua bloqueada
   });
 });

@@ -66,7 +66,7 @@ test("tamanhos de caixa (cardápio), comanda e remetente (contato) vêm da confi
   await expect(page.locator("#caixas circle")).toHaveCount(6 + 12 + 100);
   await page.goto("/contato");
   await expect(page.locator(".comanda li")).toHaveCount(4);
-  await expect(page.locator("#contato")).toContainText("+55 11 92222-3333");
+  await expect(page.locator("#contato")).toContainText("(11) 92222-3333");
   await expect(page.locator("#contato")).toContainText("Retirada na loja (fictício)");
   await expect(page.locator("#contato")).toContainText("não reserva produtos");
 });

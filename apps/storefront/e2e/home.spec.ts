@@ -50,13 +50,19 @@ test("fontes são auto-hospedadas: sem requisição externa, famílias carregada
   expect(woff2.every((f) => f.status === 200)).toBe(true);
 });
 
-test("WhatsApp desabilitado com rótulo visível quando não há número (contato)", async ({ page }) => {
+test("WhatsApp real da Lena no demo: número legível no contato e link wa.me com texto codificado (sem abrir)", async ({ page }) => {
+  const toWa: string[] = [];
+  page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
   await page.goto("/contato");
-  const btn = page.locator("#contato .etiqueta-btn");
-  await expect(btn).toHaveAttribute("aria-disabled", "true");
-  await expect(btn).toContainText("ativa quando o número for aprovado");
-  expect(await btn.evaluate((el) => el.tagName === "BUTTON" && !el.hasAttribute("href"))).toBe(true);
-  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(page.locator("#contato")).toContainText("(47) 98820-2888");
+  await expect(page.locator("#contato")).not.toContainText("+55");
+  const btn = page.locator("#contato").getByRole("link", { name: "Chamar no WhatsApp" });
+  const href = (await btn.getAttribute("href"))!;
+  expect(href.startsWith("https://wa.me/5547988202888?text=")).toBe(true);
+  expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Olá! Quero encomendar empadas.");
+  await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
+  await expect(page.locator("#contato")).not.toContainText("ativa quando o número for aprovado");
+  expect(toWa).toEqual([]); // o teste nunca abre nem envia nada ao wa.me
 });
 
 test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", async ({ page }) => {
