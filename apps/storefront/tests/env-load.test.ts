@@ -62,6 +62,15 @@ describe("regras de publicação adicionais", () => {
     expect(isIndexable({ ...tenantA(), publishable: false })).toBe(false);
   });
 
+  it.each(["//evil.example/x.jpg", "/\\evil.example/x.jpg", "https://evil.example/x.jpg"])(
+    "rejeita imagem que não é arquivo interno: %s",
+    (url) => {
+      const c = tenantA();
+      c.products[0]!.imageUrl = url;
+      expect(publishErrors(c).join("\n")).toContain("hosts remotos");
+    },
+  );
+
   it("rejeita imagem remota e produto sem categoria ativa", () => {
     const c = tenantA();
     c.products[0]!.imageUrl = "https://cdn.outro.example/foto.jpg";

@@ -6,6 +6,11 @@ export type ValidationResult =
 
 const PLACEHOLDER = /\[[^\]]+\]/;
 
+/** Arquivo interno: começa com "/" mas não é URL protocol-relative ("//host") nem contém barra invertida. */
+function isInternalPath(url: string): boolean {
+  return url.startsWith("/") && !url.startsWith("//") && !url.includes("\\");
+}
+
 function duplicates(values: string[]): string[] {
   return values.filter((v, i) => values.indexOf(v) !== i);
 }
@@ -63,7 +68,7 @@ export function publishErrors(config: SiteConfig): string[] {
   for (const p of published) {
     if (p.priceCents === null) errors.push(`products.${p.key}: priceCents obrigatório quando PUBLISHED.`);
     if (!p.imageUrl) errors.push(`products.${p.key}: foto autorizada obrigatória.`);
-    else if (!p.imageUrl.startsWith("/")) {
+    else if (!isInternalPath(p.imageUrl)) {
       errors.push(`products.${p.key}: imagem deve ser arquivo interno (/...); hosts remotos não são autorizados.`);
     }
     const visible = p.categoryKeys.some((ck) => config.categories.some((c) => c.key === ck && c.active));
@@ -73,7 +78,7 @@ export function publishErrors(config: SiteConfig): string[] {
     ["theme.logoUrl", config.theme.logoUrl],
     ["theme.heroImageUrl", config.theme.heroImageUrl],
   ] as const) {
-    if (url && !url.startsWith("/")) errors.push(`${field}: deve ser arquivo interno (/...).`);
+    if (url && !isInternalPath(url)) errors.push(`${field}: deve ser arquivo interno (/...).`);
   }
   return errors;
 }
