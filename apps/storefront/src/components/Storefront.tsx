@@ -9,7 +9,8 @@ import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
-import { BoxSizes, BuilderHeading, ContactLabel, Hero, Highlights, Menu, Order } from "./caixa-carimbo/sections";
+import { BuilderHeading, ContactLabel, Hero, Highlights, Order } from "./caixa-carimbo/sections";
+import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
 
 /** Páginas do site. Rotas estáveis: / , /cardapio , /encomendar , /contato (docs/25). */
@@ -72,12 +73,7 @@ function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: Storefro
         </>
       );
     case "menu":
-      return (
-        <>
-          <Menu config={config} as="h1" />
-          <BoxSizes config={config} />
-        </>
-      );
+      return <MenuBrowser config={config} />;
     case "order":
       return (
         <>

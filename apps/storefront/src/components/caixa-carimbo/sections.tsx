@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ElementType } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { dotsGrid, formatPhone, formatPrice, heroTitleLines, menuSections, orderMessageText, splitLines } from "@/site-config/format";
-import { DEFAULT_FILLINGS, effectiveFillings, textOptions } from "@/site-config/theme";
-import { EmptyState } from "../feedback";
-import { ProductCardCaixa, type CaixaVariant } from "./ProductCardCaixa";
+import { dotsGrid, formatPhone, formatPrice, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import { DEFAULT_FILLINGS, effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
 import { WhatsAppButton } from "./WhatsAppButton";
 
 /** Título em várias linhas ("\n" no texto vira quebra). */
-function Lines({ text }: { text: string }) {
+export function Lines({ text }: { text: string }) {
   return (
     <>
       {splitLines(text).map((l, i) => (
@@ -74,75 +72,6 @@ export function Hero({ config }: { config: SiteConfig }) {
           />
           {hero.illustrationCaption && <p className="legenda">{hero.illustrationCaption}</p>}
         </div>
-      )}
-    </section>
-  );
-}
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-export function Menu({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
-  const sections = menuSections(config);
-  const { heading, intro, note } = config.sections.menu;
-  const pricePending = config.isDemo ? "R$ —" : null;
-  return (
-    <section className="forno on-dark" id="cardapio" aria-labelledby="menu-title">
-      <div className="cab-sec">
-        <H className="display" id="menu-title">
-          <Lines text={heading} />
-        </H>
-        {intro && <p>{intro}</p>}
-      </div>
-      {note && <p className="nota-menu">{note}</p>}
-      {sections.length === 0 ? (
-        <EmptyState title="O cardápio ainda está sendo preparado.">
-          Volte em breve ou fale com a gente para saber o que está disponível.
-        </EmptyState>
-      ) : (
-        sections.map(({ category, products }, i) => {
-          const layout = category.layout;
-          const variant: CaixaVariant =
-            layout === "etiquetas" ? "etiqueta" : layout === "bandeja" ? "bandeja" : "talao";
-          const cards = products.map((p, j) => (
-            <ProductCardCaixa
-              key={p.key}
-              product={p}
-              variant={variant}
-              pricePending={pricePending}
-              index={j}
-              textOptions={textOptions(config)}
-            />
-          ));
-          return (
-            <div key={category.key} className={`cat cat-${layout}`}>
-              <div className="cat-h">
-                <span className="n" aria-hidden="true">
-                  {pad(i + 1)}
-                </span>
-                <h2 className="display">{category.name}</h2>
-                {category.description && <p>{category.description}</p>}
-              </div>
-              {layout === "etiquetas" ? (
-                <ul className="tags">{cards}</ul>
-              ) : layout === "bandeja" ? (
-                <div className="mini">
-                  <ul className="fila" style={{ "--n": Math.min(products.length, 6) } as CSSProperties}>
-                    {cards}
-                  </ul>
-                </div>
-              ) : (
-                <div className={layout === "prosa" ? "talao curto" : "talao"}>
-                  <ul>{cards}</ul>
-                </div>
-              )}
-              <p className="cat-cta">
-                <Link href="/encomendar" aria-label={`Encomendar estes sabores: ${category.name}`}>
-                  Encomendar estes sabores
-                </Link>
-              </p>
-            </div>
-          );
-        })
       )}
     </section>
   );

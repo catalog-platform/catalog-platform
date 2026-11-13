@@ -1,0 +1,215 @@
+/*
+ * Busca e filtro do cardápio (/cardapio, direção A). Mesma linguagem dos campos do montador: papel, borda de tinta,
+ * raio 0, sombra seca, fonte do corpo. Fica sobre o forno escuro, sem sticky (nunca cobre foco nem âncoras).
+ */
+.cc [hidden] {
+  display: none !important;
+}
+.cc .mt {
+  --mt-field: color-mix(in srgb, var(--papel) 76%, white);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 28px;
+  margin: 0 0 clamp(20px, 4vw, 40px);
+}
+/* sem JavaScript a barra não funciona: reserva o espaço até hidratar e some sem scripts */
+.cc .mt[data-ready="false"] {
+  visibility: hidden;
+}
+@media (scripting: none) {
+  .cc .mt {
+    display: none;
+  }
+}
+.cc .mt-busca {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.cc .mt-busca label {
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--papel);
+}
+.cc .mt-campo {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.cc .mt-campo input {
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 1.0625rem;
+  color: var(--ink);
+  background-color: var(--mt-field);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--brasa);
+  min-height: 48px;
+  padding: 8px 52px 8px 14px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light;
+}
+.cc .mt-campo input::-webkit-search-cancel-button,
+.cc .mt-campo input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cc .mt-campo input::placeholder {
+  color: color-mix(in srgb, var(--ink) 68%, var(--mt-field));
+  opacity: 1;
+}
+.cc .mt-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 100%;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-left: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cc .mt-x:hover {
+  background: var(--queijo);
+}
+.cc .mt-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  min-width: 0;
+}
+.cc .mt-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 48px;
+  padding: 6px 16px;
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--mt-field);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--brasa);
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+}
+.cc .mt-ficha .mt-n {
+  font-weight: 400;
+}
+.cc .mt-ficha.zero {
+  background: color-mix(in srgb, var(--papel) 55%, var(--forno));
+}
+/* marcada: fundo de destaque, contorno extra e visto (não só cor) */
+.cc .mt-ficha[aria-pressed="true"] {
+  background: var(--queijo);
+  box-shadow: 0 0 0 2px var(--forno), 0 0 0 4px var(--papel), 3px 3px 0 4px var(--brasa);
+}
+.cc .mt-ficha[aria-pressed="true"]::before {
+  content: "✓";
+  font-weight: 900;
+}
+.cc .mt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  min-height: 44px;
+}
+.cc .mt-count {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--papel);
+}
+.cc .mt-limpar,
+.cc .mt-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--queijo);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid var(--brasa);
+  border-radius: 0;
+  cursor: pointer;
+}
+.cc .mt-btn {
+  padding: 6px 16px;
+  color: var(--ink);
+  background: var(--queijo);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--brasa);
+}
+.cc .mt-vazio {
+  max-width: 34rem;
+  padding: 18px 20px;
+  border: 2px dashed var(--queijo);
+  color: var(--papel);
+}
+.cc .mt-vazio p {
+  margin: 0 0 8px;
+}
+.cc .mt-vazio .state-title {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--queijo);
+  overflow-wrap: anywhere;
+}
+.cc .mt-vazio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+/* termo achado */
+.cc mark {
+  background: var(--queijo);
+  color: var(--ink);
+  padding: 0 0.08em;
+  border-radius: 0;
+  box-shadow: 0 -1px 0 var(--queijo), 0 1px 0 var(--queijo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cc .mt-ficha,
+  .cc .mt-x {
+    transition: background-color 120ms linear;
+  }
+}
+/* tablet: campo em uma linha e fichas abaixo, em linhas que quebram */
+@media (min-width: 768px) {
+  .cc .mt-busca {
+    max-width: 32rem;
+  }
+}
+/* desktop: campo à esquerda e fichas à direita, contagem sob as duas colunas */
+@media (min-width: 1100px) {
+  .cc .mt {
+    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+    align-items: end;
+  }
+  .cc .mt-fichas {
+    justify-content: flex-end;
+  }
+  .cc .mt-meta {
+    grid-column: 1 / -1;
+  }
+}
