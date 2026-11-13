@@ -145,18 +145,24 @@ for (const width of WIDTHS) {
       await fillOrderStates(page);
       const bar = page.getByTestId("ob-bar");
       await expect(bar).toBeHidden();
-      await page.getByRole("button", { name: "Aumentar Limão" }).click();
+      await page.getByRole("button", { name: "Aumentar Frango", exact: true }).click();
+      await page.evaluate(() => window.scrollTo(0, 0)); // longe do resumo (que esconde a barra por conta própria)
       await expect(bar).toBeVisible();
       // campo de texto em foco = teclado aberto: a barra sai da frente
-      await page.locator("#ob-name").focus();
+      await page.locator("#ob-date").focus();
       await expect(bar).toBeHidden();
-      await page.locator("#ob-name").blur();
+      await page.locator("#ob-date").blur();
+      await page.evaluate(() => window.scrollTo(0, 0));
       await expect(bar).toBeVisible();
       // foco por teclado em controles perto do rodapé não fica sob a barra
       for (const radio of await page.getByRole("radio").all()) {
         await radio.focus();
-        const [r, b] = await Promise.all([radio.boundingBox(), bar.boundingBox()]);
-        if (bar && b && r) expect(r.y + r.height).toBeLessThanOrEqual(b.y + 1);
+        await expect
+          .poll(async () => {
+            const [r, b] = await Promise.all([radio.boundingBox(), bar.boundingBox()]);
+            return !b || !r || r.y + r.height <= b.y + 1; // sem barra visível, nada a cobrir
+          })
+          .toBe(true);
       }
     });
 

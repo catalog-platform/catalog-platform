@@ -80,6 +80,21 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
   const previewRef = useRef<HTMLPreElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const sumRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  /** Controle focado (teclado) que ficaria sob a barra fixa: rola a página para ele ficar acima da barra. */
+  function keepClearOfBar(target: EventTarget) {
+    if (!(target instanceof HTMLElement)) return;
+    requestAnimationFrame(() => {
+      const bar = barRef.current;
+      if (!bar || getComputedStyle(bar).display === "none") return;
+      const b = bar.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      if (t.bottom > b.top - 8 && t.top < b.bottom) {
+        window.scrollBy({ top: t.bottom - b.top + 16, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+    });
+  }
 
   const sections = menuSections(config);
   const now = minute > 0 ? new Date(minute * 60_000) : null;
@@ -240,7 +255,10 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
         onSubmit={(e) => e.preventDefault()}
         aria-label="Montar encomenda"
         // Com o teclado aberto (campo de texto em foco) a barra fixa sai da frente.
-        onFocusCapture={(e) => setEditing(isTextField(e.target))}
+        onFocusCapture={(e) => {
+          setEditing(isTextField(e.target));
+          keepClearOfBar(e.target);
+        }}
         onBlurCapture={() => setEditing(false)}
       >
         <fieldset className="ob-box">
@@ -572,7 +590,7 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
         </p>
       </div>
 
-      <div className="ob-bar" data-hidden={sumVisible || editing || totals.units === 0} data-testid="ob-bar">
+      <div className="ob-bar" ref={barRef} data-hidden={sumVisible || editing || totals.units === 0} data-testid="ob-bar">
         <p>
           <strong>{pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && <> · {formatPrice(totals.totalCents)} (estimado)</>}
