@@ -80,7 +80,7 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 | `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
 | `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado) |
 | `order.timeSlots[]` ("15:00") | `[]` | se houver, o horário vira `select`; senão, `input time` |
-| `order.fulfillmentOptions[{key,label}]` | `[]` | rádios retirada/entrega; vazio = não pergunta |
+| `order.fulfillmentOptions[{key,label,messageLabel}]` | `[]` | rádios retirada/entrega; vazio = não pergunta. `label` é o texto da tela (pode ter "(exemplo)"); `messageLabel` é o que entra na mensagem (padrão: `label`). A linha da mensagem é "Retirada/entrega: ..." |
 | `order.messageTemplate` | `null` (modelo padrão) | marcadores `{marca} {itens} {quando} {data} {hora} {entrega} {nome} {observacoes} {total}`; linha cujos marcadores ficam vazios é omitida |
 | `order.unitNoun {singular,plural,oneText}` | empada/empadas/"uma empada" | substantivo em totais e validação |
 | `order.whatsappLabel` | "Enviar pelo WhatsApp" | rótulo do botão do montador |
@@ -97,4 +97,6 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 
 ## Exportação estática (GitHub Pages)
 `npm run build:static` (em `apps/storefront`) gera `apps/storefront/out` com `output: "export"`, `trailingSlash`, `images.unoptimized` e `basePath` vindo de `NEXT_PUBLIC_BASE_PATH` (padrão `/empadas-previews/lena`; sem barra final). Também lê `CATALOG_ENV` (padrão `preview`, então a demo exporta noindex e rotulada) e `SITE_CONFIG_PATH`. `CATALOG_ENV=production` continua falhando com a demo. Links (`next/link`), scripts, fontes `.woff2`, logo e ícone respeitam o `basePath` (arquivos de `public/` usados fora de `next/link` passam por `publicUrl()` em `src/site-config/base-path.ts`). O build normal (`npm run build`) não muda. Publicar o conteúdo de `out/` na pasta `empadas-previews/lena` do site de GitHub Pages.
-Limitação conhecida: o Next 16 pede, no prefetch, arquivos `__next.<rota>.__PAGE__.txt` que o export grava como `__next.<rota>/__PAGE__.txt`; o prefetch dá 404 no console e a navegação cai em carregamento completo da página (funciona, sem prefetch).
+O script também duplica `__next.<rota>/__PAGE__.txt` como `__next.<rota>.__PAGE__.txt` (nome que o prefetch do Next 16 pede), evitando 404 em hospedagem estática. `npm run check:static` confere os arquivos, o basePath e a navegação sem 404 nem erro de console.
+
+Link do WhatsApp acima de 1800 caracteres (`WA_LINK_MAX`): o botão fica desabilitado com "Pedido muito grande, use Copiar mensagem."; a mensagem continua completa para copiar. No mobile há barra fixa com o resumo e "Ver mensagem"; o resumo para leitor de tela é um `role=status` curto, atualizado após 800 ms sem mudanças.
