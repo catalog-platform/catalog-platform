@@ -32,7 +32,8 @@ Revisar quando atingir 10+ tenants, exigências regulatórias específicas, cust
 
 - **Status:** proposta para aprovação humana
 - **Data:** 2026-11-13
-- **Autor:** Claude (Tech Lead), revisão técnica independente pendente
+- **Autor:** Claude (Tech Lead)
+- **Revisor técnico:** agente de segurança independente, commit revisado 10a75a7; achados respondidos em docs/34, seção Revisão técnica
 - **Aprovador:** pendente (humano)
 
 ## Contexto
@@ -42,9 +43,9 @@ Uma base de código atende várias lojas e domínios. O maior risco é servir ou
 1. O tenant da requisição pública é resolvido **somente** por hostname normalizado que exista como `TenantDomain` com status `Verified`. Não há tenant padrão: host desconhecido, pendente ou suspenso recebe 404/503 seguro.
 2. O hostname é normalizado (minúsculas, sem porta, sem ponto final, punycode) antes da resolução e antes de qualquer chave de cache. Cabeçalhos de encaminhamento só são aceitos quando vierem da camada confiável do provedor.
 3. Em operações autenticadas, o tenant vem da membership do usuário; um `tenantId` no corpo ou na URL nunca define o escopo. Todo acesso por ID inclui o tenant na consulta.
-4. Toda chave de cache inclui `TenantId`, hostname e versão de publicação.
+4. Toda chave de cache de consulta inclui `TenantId`, hostname e versão de publicação, e páginas por tenant nunca são estáticas/ISR sem o tenant na rota (o `proxy.ts` reescreve o host verificado para um segmento por tenant), para que o cache de rota e o da CDN fiquem por tenant. A resolução de host usa cache de TTL máximo de 60 s, com purge ativo ao suspender ou remover um domínio.
 5. Domínio só passa a `Verified` após prova de controle, rota e HTTPS. Na F1 isso é feito manualmente por operador da plataforma, com registro de quem, quando e como reverter.
-6. No storefront de F1 (sem API), a mesma regra de falha fechado já vale para a configuração: `CATALOG_ENV` explícito e `publishErrors` no build de produção (implementado no F0-01).
+6. **Estado em F1:** não há resolução por Host no código. A falha fechado cobre apenas a configuração (`CATALOG_ENV` explícito, `isDemo`/`publishable`, placeholders e imagens internas, implementado no F0-01). A ausência de fallback entre lojas é estrutural: um deploy atende uma loja, e o projeto Vercel só tem os domínios aprovados; `*.vercel.app` e previews ficam protegidos ou `noindex` e fora do go-live. As decisões 1 a 5 são requisitos de F2 em diante.
 
 ## Alternativas analisadas
 - **Fallback para a loja padrão em host desconhecido:** simples, mas serve dados da loja errada e esconde erros de DNS. Rejeitada.
