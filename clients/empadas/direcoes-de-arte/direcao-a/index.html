@@ -15,7 +15,7 @@
   --gutter:20px; --max:1280px;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:72px;scroll-padding-bottom:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
 img,svg{max-width:100%}
 a{color:inherit}
@@ -176,7 +176,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 96px;font:13px/1.5 var(--
   <h2>Como pedir</h2>
   <ol class="steps">
    <li><b>Escolha os sabores</b><span>Anote os nomes e as quantidades do cardápio.</span></li>
-   <li><b>Chame no WhatsApp</b><span>Número: [WHATSAPP — PENDENTE]. A mensagem já vai com o produto escolhido.</span></li>
+   <li><b>Chame no WhatsApp</b><span>Número: [WHATSAPP — PENDENTE]. No site final, o botão de cada sabor abrirá a conversa já com o nome do produto.</span></li>
    <li><b>Combine retirada ou entrega</b><span>[PRAZO, RETIRADA E ENTREGA — PENDENTE]. O site não registra pedido: a conversa confirma tudo.</span></li>
   </ol>
   <p style="margin-top:12px"><a class="btn" href="#contato">Falar no WhatsApp (número pendente)</a></p>
@@ -194,5 +194,6 @@ footer{border-top:1px solid var(--line);padding:24px 0 96px;font:13px/1.5 var(--
 </main>
 <footer><div class="wrap">[NOME DA MARCA — PENDENTE] · [DADOS COMERCIAIS — PENDENTE] · Protótipo A, não é o site final.</div></footer>
 <a class="fab" href="#como-pedir">Pedir no WhatsApp</a>
+<script>/* mínimo: fecha o menu mobile ao escolher um link */document.querySelectorAll("details.m a").forEach(function(a){a.addEventListener("click",function(){a.closest("details").removeAttribute("open")})});</script>
 </body>
 </html>
