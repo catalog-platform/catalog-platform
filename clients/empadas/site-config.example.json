@@ -27,15 +27,11 @@
     },
     {
       "label": "Cardápio",
-      "href": "/cardapio"
-    },
-    {
-      "label": "Nossa história",
-      "href": "/sobre"
+      "href": "/#cardapio"
     },
     {
       "label": "Contato",
-      "href": "/contato"
+      "href": "/#contato"
     }
   ],
   "contact": {
