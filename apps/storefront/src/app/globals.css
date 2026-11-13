@@ -139,7 +139,7 @@ section {
   margin-top: 2.5rem;
 }
 
-.category h3 {
+.category h2 {
   font-size: 1.5rem;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid var(--c-secondary);
@@ -170,7 +170,7 @@ section {
   gap: 1rem;
 }
 
-.product-head h4 {
+.product-head h3 {
   font-size: 1.125rem;
 }
 

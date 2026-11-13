@@ -120,7 +120,7 @@ export function Menu({ config, as: H = "h2" }: { config: SiteConfig; as?: Elemen
                 <span className="n" aria-hidden="true">
                   {pad(i + 1)}
                 </span>
-                <h3 className="display">{category.name}</h3>
+                <h2 className="display">{category.name}</h2>
                 {category.description && <p>{category.description}</p>}
               </div>
               {layout === "etiquetas" ? (

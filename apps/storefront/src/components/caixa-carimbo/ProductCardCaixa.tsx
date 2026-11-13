@@ -36,7 +36,7 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
       <li className="product" style={{ "--c": fill } as CSSProperties}>
         <span className="sw" aria-hidden="true" />
         <div className="nm">
-          <h4>{product.name}</h4>
+          <h3>{product.name}</h3>
           <span className="lead" aria-hidden="true" />
         </div>
         {price && <span className="pr">{price}</span>}
@@ -56,7 +56,7 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
     const color = pickTextColor(bg, textOptions).color;
     return (
       <li className={`product tag t${(index % 4) + 1}`} style={{ "--c": bg, color } as CSSProperties}>
-        <h4>{product.name}</h4>
+        <h3>{product.name}</h3>
         {product.description && <p>{product.description}</p>}
         {price && <span className="pr">{price}</span>}
         {whatsappE164 && (
@@ -72,7 +72,7 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
   return (
     <li className="product">
       <Empada color={fill} />
-      <h4>{product.name}</h4>
+      <h3>{product.name}</h3>
       {price && <span className="pr">{price}</span>}
       {whatsappE164 && (
         <span className="act">

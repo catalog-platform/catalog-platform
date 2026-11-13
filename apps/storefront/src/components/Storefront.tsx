@@ -28,9 +28,11 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
         Ir para o conteúdo
       </a>
       {config.isDemo && (
-        <p className="demo-banner" role="note">
-          <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
-        </p>
+        <aside aria-label="Aviso de demonstração">
+          <p className="demo-banner" role="note">
+            <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+          </p>
+        </aside>
       )}
       <header className="header">
         <BrandLink config={config} />
