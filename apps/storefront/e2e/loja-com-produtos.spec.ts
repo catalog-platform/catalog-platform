@@ -37,7 +37,7 @@ test("cardápio: 'Pedir' por item leva ao montador com 1 unidade e há um CTA po
     await expect(link).toHaveAttribute("href", /^\/encomendar\?sabor=/);
   }
   await page.getByRole("link", { name: "Pedir Produto Talão 1 Gama", exact: true }).click();
-  await expect(page).toHaveURL(/\/encomendar\?sabor=produto-a-1$/);
+  await expect(page).toHaveURL(/\/encomendar\/?$/); // o ?sabor= é consumido e sai da URL
   await page.locator(".ob[data-ready=true]").waitFor();
   await expect(page.getByRole("textbox", { name: "Quantidade de Produto Talão 1 Gama" })).toHaveValue("1");
   await expect(page.locator(".ob-pre")).toContainText("Produto Talão 1 Gama adicionado ao pedido");

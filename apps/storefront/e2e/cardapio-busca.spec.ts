@@ -87,7 +87,7 @@ test("filtra por categoria, combina com a busca e mantém as fichas coerentes", 
   await expect(page.getByRole("status")).toHaveText('1 sabor em Mini para "fran"');
   // 'Pedir' continua levando ao montador com o sabor
   await page.getByRole("link", { name: "Pedir Mini frango" }).click();
-  await expect(page).toHaveURL(/\/encomendar\?sabor=mini-frango$/);
+  await expect(page).toHaveURL(/\/encomendar\/?$/); // o ?sabor= é consumido e sai da URL
 });
 
 test("sem resultado: mensagem, orientação, limpar busca devolve o foco ao campo", async ({ page }) => {
@@ -143,7 +143,7 @@ test("link compartilhável: ?q= e ?cat= abertos direto, e Voltar do navegador", 
   await expect.poll(() => names(page)).toEqual(["Frango com requeijão"]);
   await expect(ficha(page, /^Especiais/)).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "Pedir Frango com requeijão" }).click();
-  await expect(page).toHaveURL(/\/encomendar\?sabor=frango-requeijao$/);
+  await expect(page).toHaveURL(/\/encomendar\/?$/); // o ?sabor= é consumido e sai da URL
   await page.goBack();
   await expect(page).toHaveURL(/\/cardapio\?q=fran&cat=especiais$/);
   await ready(page);

@@ -64,10 +64,17 @@ const prefersReducedMotion = () =>
 export function OrderBuilder({ config }: { config: SiteConfig }) {
   // Lido uma vez por montagem, no cliente (sem Suspense, funciona no export estático): no servidor e na hidratação
   // vale "vazio" e, depois dela, a troca da chave remonta o montador já com o pedido guardado e/ou o ?sabor=.
+  // Lido DEPOIS de montar: numa navegação do Next a página renderiza antes de a URL mudar, então ler no
+  // render pegaria a URL anterior.
+  // O subscribe roda ao montar (depois do commit): lê uma vez e avisa; o snapshot fica estável pela vida do componente.
   const bootRef = useRef<Boot | null>(null);
   const boot = useSyncExternalStore(
-    noopSubscribe,
-    () => (bootRef.current ??= readBoot(config)),
+    (notify) => {
+      bootRef.current ??= readBoot(config);
+      notify();
+      return () => {};
+    },
+    () => bootRef.current ?? SERVER_BOOT,
     () => SERVER_BOOT,
   );
   return <OrderBuilderInner key={boot.id} config={config} boot={boot} />;
@@ -103,7 +110,6 @@ function readBoot(config: SiteConfig): Boot {
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
   return { id: "c", saved, flavor, flavorOk: !!flavor && orderableProducts(config).some((p) => p.key === flavor) };
 }
-const noopSubscribe = () => () => {};
 const pluralWord = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const flatName = (config: SiteConfig, key: string) => orderableProducts(config).find((p) => p.key === key)?.name ?? "";
 const isTextField = (t: EventTarget) =>

@@ -129,6 +129,40 @@ for (const width of WIDTHS) {
       expect(await axe(page)).toEqual([]);
     });
 
+    test("/encomendar: avisos de limite, pedido restaurado, confirmação de limpar e sabor inexistente", async ({ page }) => {
+      await page.goto("/encomendar?sabor=nao-existe");
+      await page.locator(".ob[data-ready=true]").waitFor();
+      await expect(page.locator(".ob-pre-warn")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("textbox", { name: "Quantidade de Palmito", exact: true }).fill("400");
+      await page.getByRole("textbox", { name: "Quantidade de Frango", exact: true }).fill("1200");
+      await page.locator("#ob-notes").fill("n".repeat(400));
+      for (const t of ["Máximo de 999 por sabor", "Texto cortado em 280 caracteres", "Pedido grande: combine prazo e entrega na conversa"]) {
+        await expect(page.getByText(t)).toBeVisible();
+      }
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await whiteFields(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("button", { name: "Limpar pedido" }).click();
+      await expect(page.getByRole("button", { name: "Sim, limpar" })).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("button", { name: "Manter" }).click();
+      await page.getByRole("button", { name: "Copiar mensagem" }).click();
+      await expect(page.locator(".ob-errsum")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.reload();
+      await page.locator(".ob[data-ready=true]").waitFor();
+      await expect(page.locator(".ob-restored")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+    });
+
     test("atalhos de caixa: colunas iguais, mesma altura e rótulo curto", async ({ page }) => {
       await fillOrderStates(page);
       const boxes = await page.locator(".ob-chips button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
