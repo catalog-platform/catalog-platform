@@ -1,0 +1,78 @@
+{
+  "$comment": "Exemplo estrutural ficticio. NUNCA publicar como dados reais; substituir apos aprovacao do cliente.",
+  "schemaVersion": 1,
+  "isDemo": true,
+  "publishable": false,
+  "tenantKey": "empadas-exemplo",
+  "identity": {
+    "displayName": "[NOME DA MARCA — PENDENTE]",
+    "tagline": "[TEXTO APROVADO — PENDENTE]"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#8A4C35",
+      "secondary": "#D6A77A",
+      "background": "#FFF8F0",
+      "text": "#30251F"
+    },
+    "logoUrl": null,
+    "heroImageUrl": null,
+    "fontHeading": "system-ui",
+    "fontBody": "system-ui"
+  },
+  "navigation": [
+    {
+      "label": "Início",
+      "href": "/"
+    },
+    {
+      "label": "Cardápio",
+      "href": "/cardapio"
+    },
+    {
+      "label": "Nossa história",
+      "href": "/sobre"
+    },
+    {
+      "label": "Contato",
+      "href": "/contato"
+    }
+  ],
+  "contact": {
+    "whatsappE164": null,
+    "instagramUrl": null,
+    "publicAddress": null,
+    "hours": null,
+    "orderMethod": "WHATSAPP_CONTACT_ONLY"
+  },
+  "categories": [
+    {
+      "key": "categoria-exemplo",
+      "name": "[NOME DA CATEGORIA]",
+      "sortOrder": 10,
+      "active": false
+    }
+  ],
+  "products": [
+    {
+      "key": "produto-exemplo",
+      "name": "[NOME DO PRODUTO]",
+      "slug": "produto-exemplo",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "categoryKeys": [
+        "categoria-exemplo"
+      ],
+      "status": "DRAFT",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    }
+  ],
+  "seo": {
+    "title": "[TÍTULO APROVADO]",
+    "description": "[DESCRIÇÃO APROVADA]",
+    "canonicalUrl": null
+  }
+}

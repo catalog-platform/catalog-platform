@@ -1,0 +1,7 @@
+# Exemplo NÃO ativo. Renomeie para CODEOWNERS SOMENTE depois de definir
+# handles reais de revisores GitHub, ajustar permissões e testar PR.
+#
+# *                @ORGANIZACAO/time-techlead
+# /apps/storefront/ @ORGANIZACAO/time-frontend
+# /apps/api/        @ORGANIZACAO/time-backend
+# /.github/         @ORGANIZACAO/time-devsecops

@@ -1,0 +1,23 @@
+name: Repository docs and backlog checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate backlog
+        run: python scripts/validate_backlog.py
+      - name: Validate Claude kit structure
+        run: python scripts/validate_kit.py

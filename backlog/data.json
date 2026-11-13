@@ -1,0 +1,715 @@
+{
+  "project": "Plataforma de Sites e Catálogos",
+  "subtitle": "Primeiro projeto · Loja de empadas",
+  "lastReview": "2026-11-13",
+  "phases": [
+    {
+      "id": "F0",
+      "name": "Fundação",
+      "subtitle": "Estrutura, UI autoral e automação"
+    },
+    {
+      "id": "F1",
+      "name": "Site de empadas",
+      "subtitle": "Primeiro lançamento de conteúdo fixo"
+    },
+    {
+      "id": "F2",
+      "name": "Catálogo administrável",
+      "subtitle": "Categorias, produtos e conteúdo"
+    },
+    {
+      "id": "F3",
+      "name": "Estoque",
+      "subtitle": "Disponibilidade e auditoria"
+    },
+    {
+      "id": "F4",
+      "name": "Expansão",
+      "subtitle": "Mais clientes e domínios"
+    }
+  ],
+  "items": [
+    {
+      "id": "F0-01",
+      "phase": "F0",
+      "title": "Bootstrap do monorepo, documentação, skills e storefront mínimo",
+      "description": "Inicializar apenas o que é necessário para F0/F1. Não criar API, banco ou admin executáveis antes de F2. Confirmar remote catalog-platform/catalog-platform e evidências do Git.",
+      "status": "ready",
+      "priority": "high",
+      "owner": "Plataforma",
+      "dependsOn": [],
+      "acceptance": [
+        "CLAUDE.md, skills e agentes versionados",
+        "storefront mínimo buildável ou split em PR menor se necessário",
+        "documentação local e check inicial do CI",
+        "sem API/banco/admin implementados prematuramente"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-02",
+      "phase": "F0",
+      "title": "Contrato `SiteConfig` validado por schema e fixture de 2 tenants",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F0-01"
+      ],
+      "acceptance": [
+        "snapshots não misturam marcas"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-03",
+      "phase": "F0",
+      "title": "Tokens/componentes base, layout e feedback",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F0-01"
+      ],
+      "acceptance": [
+        "visual mobile/desktop"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-04",
+      "phase": "F0",
+      "title": "CI: lint, testes, build e preview",
+      "description": "Adicionar checks reais de lint, types, build e testes à medida que os apps existirem; o pipeline documental inicial não substitui CI de aplicação.",
+      "status": "todo",
+      "priority": "high",
+      "owner": "DevSecOps",
+      "dependsOn": [
+        "F0-01"
+      ],
+      "acceptance": [
+        "bloqueia PR com erro"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-05",
+      "phase": "F0",
+      "title": "ADR + threat model tenancy/domínios",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Arquiteto",
+      "dependsOn": [
+        "F0-02"
+      ],
+      "acceptance": [
+        "revisão técnica registrada"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-06",
+      "phase": "F0",
+      "title": "Backlog visual, publicação GitHub Pages e validação dos estados",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "DevSecOps",
+      "dependsOn": [
+        "F0-01"
+      ],
+      "acceptance": [
+        "Painel online filtra cartões e status reflete JSON após merge"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-07",
+      "phase": "F0",
+      "title": "Duas direções de arte autorais para o primeiro site",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Art Director",
+      "dependsOn": [
+        "F0-03"
+      ],
+      "acceptance": [
+        "Duas propostas realmente diferentes, mobile/desktop e aprovação documentada"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F0-08",
+      "phase": "F0",
+      "title": "Fluxo Git por história, proteção main, CI e evidências de push",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Tech Lead",
+      "dependsOn": [
+        "F0-01"
+      ],
+      "acceptance": [
+        "PR obrigatório, gates verdes, commit rastreável e push verificado"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-01",
+      "phase": "F1",
+      "title": "Receber briefing, marca e imagens reais aprovadas",
+      "description": "",
+      "status": "blocked",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [],
+      "acceptance": [
+        "aceite comercial"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": "Aguardando briefing, nome, logo e fotos aprovadas pelo cliente."
+    },
+    {
+      "id": "F1-02",
+      "phase": "F1",
+      "title": "Home e hero originais com CTA contato",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F0-03",
+        "F1-01"
+      ],
+      "acceptance": [
+        "mobile, desktop, a11y"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-03",
+      "phase": "F1",
+      "title": "Cardápio por categorias com busca e cards",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F0-02",
+        "F1-01"
+      ],
+      "acceptance": [
+        "categorias/filtro/páginas E2E"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-04",
+      "phase": "F1",
+      "title": "Sobre, FAQ e Contato",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F1-01"
+      ],
+      "acceptance": [
+        "canais/horários verificados"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-05",
+      "phase": "F1",
+      "title": "SEO, meta compartilhamento, sitemap, robots e canonical",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F1-02"
+      ],
+      "acceptance": [
+        "URLs públicas e prévias"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-06",
+      "phase": "F1",
+      "title": "Teste completo, preview de aprovação e go-live",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "QA",
+      "dependsOn": [],
+      "acceptance": [
+        "checklist de F1 assinado"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-07",
+      "phase": "F1",
+      "title": "QA visual anti-template genérico e revisão de conteúdo real",
+      "description": "",
+      "status": "todo",
+      "priority": "high",
+      "owner": "Visual Critic",
+      "dependsOn": [
+        "F1-02",
+        "F1-03",
+        "F1-04"
+      ],
+      "acceptance": [
+        "Rubrica >=13/16, sem zeros, prints mobile/desktop e aceite do cliente"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-01",
+      "phase": "F2",
+      "title": "Tenant, membership, auth e middleware de autorização",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F0-05"
+      ],
+      "acceptance": [
+        "casos cross-tenant"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-02",
+      "phase": "F2",
+      "title": "PostgreSQL, migrations, constraints, seeds de teste",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-01"
+      ],
+      "acceptance": [
+        "Testcontainers/rollback"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-03",
+      "phase": "F2",
+      "title": "CRUD de categorias com validação e audit trail",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-02"
+      ],
+      "acceptance": [
+        "unit+integration+UI"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-04",
+      "phase": "F2",
+      "title": "CRUD produtos/relacionamento N:N/preço",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-03"
+      ],
+      "acceptance": [
+        "isolamento e preço"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-05",
+      "phase": "F2",
+      "title": "Upload/asset e branding/conteúdo editáveis",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-01"
+      ],
+      "acceptance": [
+        "upload seguro, preview"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-06",
+      "phase": "F2",
+      "title": "Migrar arquivo fixo para DB e habilitar por flag",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-03"
+      ],
+      "acceptance": [
+        "reconciliação e rollback"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F2-07",
+      "phase": "F2",
+      "title": "QA de gerenciamento e publicação",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "QA",
+      "dependsOn": [],
+      "acceptance": [
+        "regressão F1 + F2"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F3-01",
+      "phase": "F3",
+      "title": "Balance/movimentos e migração aditiva",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F2-04"
+      ],
+      "acceptance": [
+        "constraints, integração"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F3-02",
+      "phase": "F3",
+      "title": "Ajuste atômico/idempotente + motivo e auditoria",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F3-01"
+      ],
+      "acceptance": [
+        "concorrência, saldo não negativo"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F3-03",
+      "phase": "F3",
+      "title": "UI de estoque, estados/erros, histórico",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F3-02"
+      ],
+      "acceptance": [
+        "QA desktop/mobile"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F3-04",
+      "phase": "F3",
+      "title": "Vitrine 'Esgotado' / 'Sob encomenda' e cache",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Backend",
+      "dependsOn": [
+        "F3-02"
+      ],
+      "acceptance": [
+        "refresh e degradação segura"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F3-05",
+      "phase": "F3",
+      "title": "Restore drill e release seguro",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "DevSecOps",
+      "dependsOn": [
+        "F3-01"
+      ],
+      "acceptance": [
+        "checklist F3"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F4-01",
+      "phase": "F4",
+      "title": "Onboarding de segundo tenant sem fork",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F2-07"
+      ],
+      "acceptance": [
+        "teste fim a fim"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F4-02",
+      "phase": "F4",
+      "title": "Workflow de domínio e HTTPS com verificação",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F4-01"
+      ],
+      "acceptance": [
+        "domínio conhecido/desconhecido"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F4-03",
+      "phase": "F4",
+      "title": "Telemetria e suporte por tenant",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F4-01"
+      ],
+      "acceptance": [
+        "incidente simulado"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
+      "id": "F4-04",
+      "phase": "F4",
+      "title": "Criar kit replicável de implantação/briefing",
+      "description": "",
+      "status": "todo",
+      "priority": "medium",
+      "owner": "Plataforma",
+      "dependsOn": [
+        "F4-01"
+      ],
+      "acceptance": [
+        "segundo cliente piloto"
+      ],
+      "branch": null,
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    }
+  ]
+}
