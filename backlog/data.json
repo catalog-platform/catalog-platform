@@ -168,7 +168,7 @@
       "phase": "F0",
       "title": "Duas direções de arte autorais para o primeiro site",
       "description": "",
-      "status": "in_review",
+      "status": "done",
       "priority": "high",
       "owner": "Art Director",
       "dependsOn": [
@@ -181,8 +181,8 @@
       "commit": "c09bc3faa2dde3a6b834db32f00684c867987e08",
       "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/8",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": ["PR 8 mergeado: clients/empadas/direcoes-v2 (pesquisa, 2 direcoes A e B, screenshots 390/1440, README); CI verde","v1 reprovada pelo proprietario (cara de IA) e descartada; v2 critica independente: A 11/16, B 7/16, achados aplicados; formato confirmado: empada de forminha","Pendente: escolha do proprietario/casal (A, B ou mistura) e aprovacao documentada; sem foto real nenhuma direcao atinge 13/16"],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR 8 mergeado: clients/empadas/direcoes-v2 (pesquisa, 2 direcoes A e B, screenshots 390/1440, README); CI verde","v1 reprovada pelo proprietario (cara de IA) e descartada; v2 critica independente: A 11/16, B 7/16, achados aplicados; formato confirmado: empada de forminha","Direcao A aprovada pelo proprietario no chat em 2026-11-13 (apos ajustes de legibilidade PR 10 e sem stencil PR 11); registrado no README da pasta","Ressalva: gate de 13/16 so com foto real autorizada; reavaliar no F1-07. Aprovacao do casal (cliente) ainda nao registrada"],
       "blockedReason": null
     },
     {

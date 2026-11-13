@@ -135,12 +135,12 @@ Regras: placeholders `[...]` e `R$ —` continuam bloqueando build de produção
 - Não verificado: leitor de tela, Safari/Firefox, teclado completo no mobile, desempenho medido.
 
 ### (e) Aprovação (decisão do proprietário)
-- [ ] Aprovo a **Direção A — Caixa e carimbo**
+- [x] Aprovo a **Direção A — Caixa e carimbo** (confirmado pelo proprietário no chat da sessão em 2026-11-13, já com os ajustes de legibilidade e sem stencil)
 - [ ] Aprovo a **Direção B — Corte e placa de balcão**
 - [ ] Peço ajustes (descrever): ______
 - [ ] Nenhuma serve; refazer a partir de: ______
 
-Revisão Art Director independente: [ ] · Revisão QA visual independente: [ ] · Data: ______
+Revisão Art Director independente: [x] · Revisão QA visual independente: [x] (crítica visual da v2) · Data: 2026-11-13. Ressalva: o gate de 13/16 exige foto real autorizada e será reavaliado no F1-07 com conteúdo real.
 
 ## Ajuste de legibilidade da direção A (feedback do proprietário, 2026-11-13)
 O texto corrido em Courier Prime era difícil de ler sobre o papel pardo. Passou a usar **Bitter** (serifa de leitura confortável) em corpo maior (1,125 rem) e os textos pequenos subiram cerca de 1 passo (mínimo ~0,8 rem em rótulos e 1 rem em descrições). O stencil (Big Shoulders Display) ficou só nos títulos grandes; nomes de sabor nos talões usam Bitter 800. Sem overflow de 360 a 1920 px; fonte ainda via Google Fonts (auto-hospedar antes de produção).
