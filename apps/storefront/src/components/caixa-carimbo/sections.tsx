@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ElementType } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { dotsGrid, formatPhone, formatPrice, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
-import { DEFAULT_FILLINGS, effectiveFillings } from "@/site-config/theme";
+import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
 import { WhatsAppButton } from "./WhatsAppButton";
 
@@ -206,40 +206,6 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
           </dd>
         </div>
       </dl>
-    </section>
-  );
-}
-
-/** Destaques curtos da home: produtos escolhidos em home.highlightKeys, com cor do sabor e preço (se houver). */
-export function Highlights({ config }: { config: SiteConfig }) {
-  const keys = config.home.highlightKeys;
-  const items = keys
-    .map((k) => config.products.find((p) => p.key === k && p.status === "PUBLISHED"))
-    .filter((p): p is NonNullable<typeof p> => !!p);
-  if (items.length === 0) return null;
-  return (
-    <section className="destaques" aria-labelledby="highlights-title">
-      <h2 className="display" id="highlights-title">
-        {config.home.highlightHeading}
-      </h2>
-      <ul>
-        {items.map((p, i) => (
-          <li key={p.key} style={{ "--c": p.fillingColor ?? DEFAULT_FILLINGS[i % DEFAULT_FILLINGS.length] } as CSSProperties}>
-            <span className="sw" aria-hidden="true" />
-            <strong>{p.name}</strong>
-            {p.priceCents !== null && (
-              <span className="pr">
-                {formatPrice(p.priceCents)} / {p.unitLabel}
-                {config.isDemo && " (exemplo)"}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mais">
-        <Link href="/cardapio">Ver cardápio completo</Link>
-        <Link href="/encomendar">Encomendar</Link>
-      </p>
     </section>
   );
 }

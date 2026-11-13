@@ -50,7 +50,6 @@ async function smallTargets(page: Page): Promise<string[]> {
       ".cat-cta a",
       ".act .link",
       ".link-sub",
-      ".destaques .mais a",
       ".nav-toggle",
       ".brand",
       'nav[aria-label="Principal"] a',

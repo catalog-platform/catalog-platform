@@ -496,12 +496,5 @@
       "label": "cento",
       "count": 100
     }
-  ],
-  "home": {
-    "highlightHeading": "Para começar gama",
-    "highlightKeys": [
-      "produto-a-1",
-      "produto-b-1"
-    ]
-  }
+  ]
 }

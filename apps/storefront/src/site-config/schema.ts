@@ -179,13 +179,6 @@ export const siteConfigSchema = z.object({
       messageTemplate: z.string().min(1).max(1200).nullable().default(null),
     })
     .prefault({}),
-  /** Página inicial. highlightKeys: até 4 chaves de produto exibidas como destaques curtos. */
-  home: z
-    .object({
-      highlightHeading: z.string().min(1).default("Para começar"),
-      highlightKeys: z.array(key).max(4).default([]),
-    })
-    .prefault({}),
   boxSizes: z
     .array(z.object({ key, label: z.string().min(1), count: z.number().int().min(1).max(500) }))
     .max(6)

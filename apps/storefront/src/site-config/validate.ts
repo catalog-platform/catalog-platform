@@ -67,10 +67,6 @@ export function validateSiteConfig(input: unknown): ValidationResult {
   (config.order.messageTemplate?.match(/\{[^}]*\}/g) ?? [])
     .filter((m) => !MESSAGE_MARKERS.includes(m.slice(1, -1)))
     .forEach((m) => errors.push(`order.messageTemplate: marcador desconhecido ${m}.`));
-  const productKeys = new Set(config.products.map((p) => p.key));
-  config.home.highlightKeys.forEach((k) => {
-    if (!productKeys.has(k)) errors.push(`home.highlightKeys: produto inexistente "${k}".`);
-  });
 
   const categoryKeys = new Set(config.categories.map((c) => c.key));
   for (const p of config.products) {

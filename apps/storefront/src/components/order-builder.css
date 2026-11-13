@@ -600,3 +600,96 @@
     padding-right: 14px;
   }
 }
+
+/* ===== avisos, resumo de erros, limpar pedido e sem JavaScript ===== */
+.ob-top {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+.ob-top:empty {
+  display: none;
+}
+.ob-pre-warn {
+  border-left-color: var(--ob-stamp);
+}
+/* aviso curto de um campo (texto cortado, máximo por sabor, pedido grande): a região viva vazia não ocupa espaço */
+.ob-warn {
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.ob-warn:empty {
+  display: none;
+}
+.ob-warn:not(:empty)::before {
+  content: "Aviso: ";
+}
+.ob-errsum {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 6px solid var(--ob-hi);
+  background: color-mix(in srgb, var(--ob-hi) 14%, transparent);
+  font-weight: 700;
+}
+.ob-errsum a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.ob-clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 4px;
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 3px solid var(--ob-brasa);
+  border-radius: 0;
+  cursor: pointer;
+}
+.ob-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.ob-confirm p {
+  margin: 0;
+  font-weight: 700;
+  flex: 1 1 100%;
+}
+.ob-noscript {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border: 3px solid var(--ob-ink);
+  border-left-width: 8px;
+  border-left-color: var(--ob-stamp);
+  background: var(--ob-field);
+  font-weight: 700;
+}
+.ob-noscript a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+}
+/* sem JavaScript o formulário não funcionaria: fica só o aviso */
+@media (scripting: none) {
+  .ob .ob-form,
+  .ob .ob-sum,
+  .ob .ob-bar {
+    display: none;
+  }
+}

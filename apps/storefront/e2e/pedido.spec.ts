@@ -50,7 +50,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     expect(text).toContain("6 × Produto Talão 1 Gama");
     expect(text).toContain("1 × Produto Etiqueta 1 Gama");
     expect(text).toContain("Para o dia sex, 20/11 às 15:00");
-    expect(text).toContain("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nNome:");
+    expect(text).toContain("Como receber: Entrega\nEndereço: Rua das Flores, 123, Centro\nNome:");
     expect(text).toContain("Nome: Ana Souza");
     expect(text).toContain("Obs.: Sem cebola & com carinho");
     expect(text).toContain("Total estimado: R$ 37,00"); // 6 x 5,00 + 1 x 7,00
@@ -385,7 +385,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
     await expect(page.getByText("O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.")).toBeVisible();
     await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
     await page.locator("#ob-address-note").fill("Portão azul");
-    await expect(preview(page)).toContainText("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nComplemento: Portão azul");
+    await expect(preview(page)).toContainText("Como receber: Entrega\nEndereço: Rua das Flores, 123, Centro\nComplemento: Portão azul");
     await page.getByRole("radio", { name: "Retirada na loja" }).check();
     await expect(page.locator("#ob-address")).toHaveCount(0);
     await expect(preview(page)).not.toContainText("Endereço");
@@ -486,7 +486,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
     const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(clip).toContain("Olá! Quero encomendar na Lena:");
-    expect(clip).toContain("Retirada/entrega: Retirada\n");
+    expect(clip).toContain("Como receber: Retirada\n");
     expect(clip).not.toContain("exemplo)");
     expect(clip).toContain("2 × Limão");
     expect(clip).toContain("1 × Frango\n");
