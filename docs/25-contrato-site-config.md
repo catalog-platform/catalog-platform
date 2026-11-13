@@ -20,3 +20,10 @@
 
 ## Migração F2
 Importar com upsert por `tenantKey + product.key/category.key`, comparar preços/ordens/imagens e URLs, habilitar leitura via API por feature flag. Não permitir duas fontes de escrita ativas sem estratégia. Resultado de importação deve conter contagens, alterações, erros e checksum.
+
+
+## Ambientes do storefront (implementado no F0-01)
+- `CATALOG_ENV` deve ser `production` ou `preview` em build/execução de produção do Next; ausente ou desconhecido derruba o build (falha fechado). Em `next dev`/testes assume `preview`.
+- `production` roda `publishErrors` e bloqueia demo, placeholders `[...]`, imagens remotas, produtos sem categoria ativa e campos públicos ausentes. `preview` aceita demonstração, rotulada e `noindex`.
+- `SITE_CONFIG_PATH` aponta o arquivo; padrão: `clients/empadas/site-config.example.json`.
+- Débito conhecido: imagens (logo/hero/produto) ainda não são renderizadas; entram no F1 com fotos autorizadas.
