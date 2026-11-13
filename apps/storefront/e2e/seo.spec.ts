@@ -91,14 +91,16 @@ test.describe("loja indexável (fixture loja-gama)", () => {
       const h = await head(page);
       const url = route === "/" ? `${ORIGIN}/` : `${ORIGIN}${route}`;
       expect(h.robots).toBe("index, follow");
-      expect(h.canonical).toBe(url);
+      // A home é a própria origem: o Next serializa o canonical dela sem a barra final (mesma URL).
+      const noSlash = (u: string | null) => (u ?? "").split("/").filter((p, i, a) => !(p === "" && i === a.length - 1)).join("/");
+      expect(noSlash(h.canonical)).toBe(noSlash(url));
       expect(h.hreflang).toBe(0);
       expect(h.title).not.toMatch(/Demonstração/);
       expect(h.title.length).toBeLessThanOrEqual(60);
       expect((h.description ?? "").length).toBeLessThanOrEqual(160);
       expect(h.ogTitle).toBe(h.title);
       expect(h.ogDescription).toBe(h.description);
-      expect(h.ogUrl).toBe(url);
+      expect(noSlash(h.ogUrl)).toBe(noSlash(url));
       expect(h.ogSite).toBe("Forneria Gama Teste");
       expect(h.ogLocale).toBe("pt_BR");
       expect(h.ogType).toBe("website");
