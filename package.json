@@ -7,6 +7,7 @@
     "typecheck": "npm run typecheck -w apps/storefront",
     "lint": "npm run lint -w apps/storefront",
     "test": "npm run test -w apps/storefront",
+    "test:e2e": "npm run test:e2e -w apps/storefront",
     "build": "npm run build -w apps/storefront"
   }
 }

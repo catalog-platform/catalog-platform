@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/feedback";
 
 export default function NotFound() {
   return (
-    <main style={{ padding: "4rem 1rem", maxWidth: "40rem", margin: "0 auto", fontFamily: "system-ui, sans-serif" }}>
+    <main className="fallback">
       <h1>Página não encontrada</h1>
-      <p>O endereço pode ter mudado ou estar incorreto.</p>
+      <EmptyState title="O endereço pode ter mudado ou estar incorreto.">
+        Volte para o início e procure pelo que precisa.
+      </EmptyState>
       <p>
         <Link href="/">Voltar para o início</Link>
       </p>

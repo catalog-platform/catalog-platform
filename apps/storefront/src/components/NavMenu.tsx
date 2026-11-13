@@ -1,0 +1,42 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import type { SiteConfig } from "@/site-config/schema";
+
+/** Menu: lista inline no desktop; botão com disclosure acessível no mobile. */
+export function NavMenu({ items }: { items: SiteConfig["navigation"] }) {
+  const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape" && open) {
+      setOpen(false);
+      toggleRef.current?.focus();
+    }
+  }
+
+  return (
+    <nav aria-label="Principal" className="nav" onKeyDown={onKeyDown}>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="nav-toggle"
+        aria-expanded={open}
+        aria-controls="nav-list"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Menu
+      </button>
+      <ul id="nav-list" data-open={open}>
+        {items.map((item) => (
+          <li key={`${item.href}|${item.label}`}>
+            <a href={item.href} onClick={() => setOpen(false)}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

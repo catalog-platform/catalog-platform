@@ -42,9 +42,21 @@ jobs:
         run: npm run build
         env:
           CATALOG_ENV: preview
-      - name: Build de produção deve falhar com dados de demonstração
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/storefront
+      - name: E2E (mobile e desktop, axe)
+        run: npm run test:e2e
+      - name: Upload de evidencias do E2E em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: apps/storefront/e2e/results
+          if-no-files-found: ignore
+      - name: Build de producao deve falhar com dados de demonstracao
         shell: bash
         run: |
           if CATALOG_ENV=production npm run build; then
-            echo 'ERRO: build de produção aceitou configuração de demonstração'; exit 1
+            echo 'ERRO: build de producao aceitou configuracao de demonstracao'; exit 1
           fi
