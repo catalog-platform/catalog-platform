@@ -29,11 +29,12 @@ describe("feedback", () => {
 describe("ProductCard", () => {
   const product = tenantA().products[0]!;
 
-  it("mostra preço, unidade e link de WhatsApp", () => {
+  it("mostra preço, unidade e link Pedir para o montador", () => {
     const out = renderToStaticMarkup(<ProductCard product={product} whatsappE164="5511911111111" />);
     expect(out).toContain("Item Alfa Um");
     expect(out).toContain("/ unidade");
-    expect(out).toContain("wa.me/5511911111111");
+    expect(out).toContain('href="/encomendar?sabor=item-1"');
+    expect(out).not.toContain("wa.me");
   });
 
   it("omite preço nulo e WhatsApp ausente sem quebrar", () => {

@@ -2,14 +2,15 @@ import type { CSSProperties } from "react";
 import type { Product } from "@/site-config/schema";
 import { formatPrice } from "@/site-config/format";
 import { DEFAULT_FILLINGS, pickTextColor } from "@/site-config/theme";
-import { WhatsAppLink } from "../ProductCard";
+import { OrderLink } from "../ProductCard";
 import { Empada } from "./illustration";
 
 export type CaixaVariant = "talao" | "etiqueta" | "bandeja";
 
 interface Props {
   product: Product;
-  whatsappE164: string | null;
+  /** Sem uso: o link por item agora leva ao montador (/encomendar?sabor=). Mantido para compatibilidade. */
+  whatsappE164?: string | null;
   variant: CaixaVariant;
   /** Texto no lugar do preço quando ele ainda não existe (demonstração). Nulo = omitir. */
   pricePending?: string | null;
@@ -27,7 +28,7 @@ function priceText(product: Product, pending: string | null): string | null {
 }
 
 /** Variantes de item da família caixa-carimbo: talão, etiqueta de caixa e bandeja de minis. */
-export function ProductCardCaixa({ product, whatsappE164, variant, pricePending = null, index = 0, textOptions }: Props) {
+export function ProductCardCaixa({ product, variant, pricePending = null, index = 0, textOptions }: Props) {
   const fill = product.fillingColor ?? DEFAULT_FILLINGS[index % DEFAULT_FILLINGS.length]!;
   const price = priceText(product, pricePending);
 
@@ -41,11 +42,9 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
         </div>
         {price && <span className="pr">{price}</span>}
         {product.description && <span className="d">{product.description}</span>}
-        {whatsappE164 && (
-          <span className="act">
-            <WhatsAppLink product={product} e164={whatsappE164} />
-          </span>
-        )}
+        <span className="act">
+          <OrderLink product={product} />
+        </span>
       </li>
     );
   }
@@ -59,11 +58,9 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
         <h3>{product.name}</h3>
         {product.description && <p>{product.description}</p>}
         {price && <span className="pr">{price}</span>}
-        {whatsappE164 && (
-          <span className="act">
-            <WhatsAppLink product={product} e164={whatsappE164} />
-          </span>
-        )}
+        <span className="act">
+          <OrderLink product={product} />
+        </span>
       </li>
     );
   }
@@ -73,12 +70,17 @@ export function ProductCardCaixa({ product, whatsappE164, variant, pricePending 
     <li className="product">
       <Empada color={fill} />
       <h3>{product.name}</h3>
-      {price && <span className="pr">{price}</span>}
-      {whatsappE164 && (
-        <span className="act">
-          <WhatsAppLink product={product} e164={whatsappE164} label="WhatsApp" />
+      {product.priceCents !== null ? (
+        <span className="pr">
+          {formatPrice(product.priceCents)}
+          <small>/ {product.unitLabel}</small>
         </span>
+      ) : (
+        price && <span className="pr">{price}</span>
       )}
+      <span className="act">
+        <OrderLink product={product} />
+      </span>
     </li>
   );
 }

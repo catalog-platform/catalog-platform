@@ -107,7 +107,6 @@ export function Menu({ config, as: H = "h2" }: { config: SiteConfig; as?: Elemen
             <ProductCardCaixa
               key={p.key}
               product={p}
-              whatsappE164={config.contact.whatsappE164}
               variant={variant}
               pricePending={pricePending}
               index={j}
@@ -136,6 +135,11 @@ export function Menu({ config, as: H = "h2" }: { config: SiteConfig; as?: Elemen
                   <ul>{cards}</ul>
                 </div>
               )}
+              <p className="cat-cta">
+                <Link href="/encomendar" aria-label={`Encomendar estes sabores: ${category.name}`}>
+                  Encomendar estes sabores
+                </Link>
+              </p>
             </div>
           );
         })

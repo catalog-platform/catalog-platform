@@ -1098,3 +1098,95 @@
     font-size: clamp(2.4rem, 4.4vw, 4rem);
   }
 }
+
+/* ===== AJUSTES MOBILE (revisão de UX) ===== */
+.cc .cat-cta {
+  margin: 14px 0 0;
+}
+.cc .cat-cta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.9375rem;
+  color: var(--queijo);
+  border-bottom: 3px solid var(--brasa);
+}
+.cc .product .act .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration-thickness: 2px;
+}
+.cc .mini .fila .pr {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+.cc .mini .fila .pr small {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.cc .mini .fila .act {
+  margin-top: 2px;
+}
+@media (max-width: 479px) {
+  /* Mini em 2 colunas: nome, preço e link sem quebrar no meio */
+  .cc .mini .fila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
+  }
+  .cc .mini .fila h3 {
+    font-size: 0.8125rem;
+    overflow-wrap: normal;
+    hyphens: auto;
+  }
+}
+@media (min-width: 480px) and (max-width: 699px) {
+  .cc .mini .fila {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .cc .cat-cta {
+    grid-column: 2;
+  }
+}
+/* Home mobile/tablet: o carimbo fica DENTRO do canto da caixa, menor; a legenda ocupa a largura toda */
+@media (max-width: 999px) {
+  .cc .carimbo {
+    right: 30px;
+    bottom: 34px;
+    width: clamp(62px, 18vw, 100px);
+  }
+  .cc .legenda {
+    padding-right: 0;
+    min-height: 0;
+  }
+}
+/* etiqueta de CTA: o selo ("ZAP", "PEDIDO") nunca quebra e o botão não passa da largura da tela */
+.cc .etiqueta-btn {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.cc .etiqueta-btn i {
+  white-space: nowrap;
+}
+.cc .etiqueta-btn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 700px) and (max-width: 999px) {
+  /* tablet: 6 minis em uma fileira ficam espremidos; 3 por linha mantém nome, preço e link em uma leitura */
+  .cc .mini .fila {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
