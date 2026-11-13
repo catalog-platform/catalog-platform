@@ -1324,3 +1324,8 @@
     font-size: 3.4rem;
   }
 }
+.cc .link-sub {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
