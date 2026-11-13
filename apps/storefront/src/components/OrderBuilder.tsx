@@ -5,11 +5,14 @@ import type { ChangeEvent, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPrice, menuSections, whatsappLink } from "@/site-config/format";
 import {
+  MAX_ADDRESS,
+  MAX_ADDRESS_NOTE,
   MAX_NAME,
   MAX_NOTES,
   MAX_QUANTITY,
   NO_SLOTS_TODAY_TEXT,
   WA_TOO_LONG_TEXT,
+  addressRequired,
   availableTimeSlots,
   buildOrderMessage,
   clampQuantity,
@@ -178,6 +181,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   // Horários do dia escolhido: para hoje (ou dentro da antecedência) os que já passaram saem da lista.
   const slots = availableTimeSlots(config, state.date, now);
   const noSlots = !!state.date && !!now && slots.length === 0;
+  const needsAddress = addressRequired(config, state);
   const flat = sections.flatMap((s) => s.products);
   const targetKey = target || flat[0]?.key || "";
 
@@ -289,6 +293,51 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
               ))}
             </div>
             {errEl("fulfillment")}
+            {needsAddress && (
+              <div className="ob-address" data-testid="ob-address">
+                <div className="ob-field">
+                  <label htmlFor="ob-address">Endereço ou CEP</label>
+                  <textarea
+                    id="ob-address"
+                    rows={2}
+                    maxLength={MAX_ADDRESS}
+                    autoComplete="street-address"
+                    inputMode="text"
+                    ref={(el) => {
+                      refs.current.address = el;
+                    }}
+                    value={state.address}
+                    onChange={(e) => set({ address: e.target.value })}
+                    aria-invalid={err("address") ? true : undefined}
+                    aria-describedby={describe("address", "hint-address")}
+                  />
+                  <p className="ob-hint" id="hint-address">
+                    Ex.: Rua das Flores, 123, Centro ou 89010-000
+                  </p>
+                  {errEl("address")}
+                </div>
+                <div className="ob-field">
+                  <label htmlFor="ob-address-note">
+                    Complemento / ponto de referência <span className="ob-opt">(opcional)</span>
+                  </label>
+                  <input
+                    id="ob-address-note"
+                    type="text"
+                    maxLength={MAX_ADDRESS_NOTE}
+                    autoComplete="address-line2"
+                    ref={(el) => {
+                      refs.current.addressNote = el;
+                    }}
+                    value={state.addressNote}
+                    onChange={(e) => set({ addressNote: e.target.value })}
+                    aria-invalid={err("addressNote") ? true : undefined}
+                    aria-describedby={describe("addressNote")}
+                  />
+                  {errEl("addressNote")}
+                </div>
+                <p className="ob-hint">O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.</p>
+              </div>
+            )}
           </fieldset>
         )}
 

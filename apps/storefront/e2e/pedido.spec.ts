@@ -325,6 +325,96 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
   });
 });
 
+test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
+  test.use({ baseURL: "http://localhost:3102" });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+  });
+
+  async function base(page: Page) {
+    await page.goto("/encomendar");
+    await page.locator("#ob-date").fill("2026-11-20");
+    await page.locator("#ob-time").selectOption("15:00");
+    await qty(page, "Produto Talão 1 Gama").fill("2");
+  }
+
+  test("escolher Entrega mostra o campo; Retirada esconde e remove da mensagem", async ({ page }) => {
+    await base(page);
+    await expect(page.locator("#ob-address")).toHaveCount(0);
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    await expect(page.locator("#ob-address")).toBeVisible();
+    await expect(page.getByLabel("Endereço ou CEP")).toHaveAttribute("autocomplete", "street-address");
+    await expect(page.locator("#ob-address")).toHaveAttribute("rows", "2");
+    await expect(page.locator("#hint-address")).toHaveText("Ex.: Rua das Flores, 123, Centro ou 89010-000");
+    await expect(page.getByLabel(/Complemento \/ ponto de referência/)).toHaveAttribute("maxlength", "120");
+    await expect(page.getByText("O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.")).toBeVisible();
+    await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
+    await page.locator("#ob-address-note").fill("Portão azul");
+    await expect(preview(page)).toContainText("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nComplemento: Portão azul");
+    await page.getByRole("radio", { name: "Retirada na loja" }).check();
+    await expect(page.locator("#ob-address")).toHaveCount(0);
+    await expect(preview(page)).not.toContainText("Endereço");
+    await expect(preview(page)).not.toContainText("Flores");
+    await expect(preview(page)).not.toContainText("Portão");
+    // Voltar para entrega preserva o que foi digitado.
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    await expect(page.locator("#ob-address")).toHaveValue("Rua das Flores, 123, Centro");
+    await expect(preview(page)).toContainText("Endereço: Rua das Flores, 123, Centro");
+  });
+
+  test("sem endereço: erro pt-BR ligado por aria-describedby, foco no campo e prévia continua", async ({ page }) => {
+    await base(page);
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#err-address")).toHaveText("Informe o endereço de entrega ou o CEP.");
+    await expect(page.locator("#ob-address")).toBeFocused();
+    await expect(page.locator("#ob-address")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#ob-address")).toHaveAttribute("aria-describedby", /err-address.*hint-address/);
+    await expect(preview(page)).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await page.locator("#ob-address").fill("Rua 1");
+    await expect(page.locator("#err-address")).toHaveText("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    await page.locator("#ob-address").fill("Rua das Flores, 123");
+    await expect(page.locator("#err-address")).toHaveCount(0);
+  });
+
+  test("CEP é formatado na mensagem (com ou sem hífen) e o pedido pode ser copiado", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3102" });
+    await base(page);
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    await page.locator("#ob-address").fill("89010000");
+    await expect(preview(page)).toContainText("Endereço: CEP 89010-000");
+    await page.locator("#ob-address").fill("89010-000");
+    await expect(preview(page)).toContainText("Endereço: CEP 89010-000");
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
+    const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
+    expect(clip).toContain("Endereço: CEP 89010-000");
+    // O link do WhatsApp leva o endereço codificado (acentos, vírgulas, quebras).
+    await page.locator("#ob-address").fill("Av. São João & Cia, 45\nÁguas Claras");
+    const href = (await page.getByRole("link", { name: "Enviar pelo WhatsApp" }).getAttribute("href"))!;
+    expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Endereço: Av. São João & Cia, 45, Águas Claras");
+  });
+
+  test("campo novo: layout sem overflow, alvos de 44px e axe limpo com o endereço aberto", async ({ page }) => {
+    await base(page);
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    await page.locator("#ob-address").fill("Rua das Flores, 123");
+    expect(await noOverflow(page)).toBe(true);
+    const h = await page.locator("#ob-address-note").evaluate((e) => e.getBoundingClientRect().height);
+    expect(h).toBeGreaterThanOrEqual(44);
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test("sem animação quando o usuário prefere menos movimento", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await base(page);
+    await page.getByRole("radio", { name: "Entrega" }).check();
+    expect(await page.locator("#ob-address").evaluate((e) => getComputedStyle(e.closest(".ob-address")!).animationName)).toBe("none");
+  });
+});
+
 test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
   test.use({ baseURL: "http://localhost:3101" });
   test.beforeEach(async ({ page }) => {

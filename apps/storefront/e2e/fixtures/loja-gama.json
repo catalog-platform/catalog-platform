@@ -462,7 +462,8 @@
       },
       {
         "key": "entrega",
-        "label": "Entrega"
+        "label": "Entrega",
+        "requiresAddress": true
       }
     ],
     "timeSlots": [

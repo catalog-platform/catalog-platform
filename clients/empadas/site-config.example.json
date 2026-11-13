@@ -465,7 +465,8 @@
       {
         "key": "entrega",
         "label": "Entrega (opção de exemplo)",
-        "messageLabel": "Entrega"
+        "messageLabel": "Entrega",
+        "requiresAddress": true
       }
     ],
     "timeStepMinutes": 30,

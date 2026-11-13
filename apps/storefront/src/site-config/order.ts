@@ -9,15 +9,33 @@ import { formatPrice, menuSections } from "./format";
 export const MAX_QUANTITY = 999;
 export const MAX_NOTES = 280;
 export const MAX_NAME = 80;
+export const MAX_ADDRESS = 200;
+export const MAX_ADDRESS_NOTE = 120;
+/** Caracteres úteis (letras e números) mínimos de um endereço em texto livre; um CEP de 8 dígitos também vale. */
+export const MIN_ADDRESS_CHARS = 8;
 
 /** Marcadores aceitos em order.messageTemplate. */
-export const MESSAGE_MARKERS = ["marca", "itens", "quando", "data", "hora", "entrega", "nome", "observacoes", "total"];
+export const MESSAGE_MARKERS = [
+  "marca",
+  "itens",
+  "quando",
+  "data",
+  "hora",
+  "entrega",
+  "endereco",
+  "complemento",
+  "nome",
+  "observacoes",
+  "total",
+];
 
 export const DEFAULT_MESSAGE_TEMPLATE = [
   "Olá! Quero encomendar na {marca}:",
   "{itens}",
   "{quando}",
   "Retirada/entrega: {entrega}",
+  "Endereço: {endereco}",
+  "Complemento: {complemento}",
   "Nome: {nome}",
   "Obs.: {observacoes}",
   "Total estimado: {total}",
@@ -31,6 +49,10 @@ export interface OrderState {
   time: string;
   /** Chave de order.fulfillmentOptions ou "". */
   fulfillment: string;
+  /** Endereço de entrega (texto livre ou CEP). Só entra na mensagem se a opção escolhida exigir endereço. */
+  address: string;
+  /** Complemento / ponto de referência (opcional). */
+  addressNote: string;
   /** Quantidade por chave de produto. */
   quantities: Record<string, number>;
   name: string;
@@ -38,7 +60,7 @@ export interface OrderState {
 }
 
 export function emptyOrderState(): OrderState {
-  return { date: "", time: "", fulfillment: "", quantities: {}, name: "", notes: "" };
+  return { date: "", time: "", fulfillment: "", address: "", addressNote: "", quantities: {}, name: "", notes: "" };
 }
 
 const WEEKDAYS_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -151,6 +173,9 @@ export function buildOrderMessage(config: SiteConfig, state: OrderState): string
     data: date,
     hora: time,
     entrega: fulfillment ? (fulfillment.messageLabel ?? fulfillment.label) : "",
+    // Endereço só vai na mensagem quando a opção escolhida é de entrega (o texto digitado fica no estado, mas não sai).
+    endereco: fulfillment?.requiresAddress ? formatAddress(state.address) : "",
+    complemento: fulfillment?.requiresAddress ? state.addressNote.trim().replace(/\s+/g, " ") : "",
     nome: state.name.trim().replace(/\s+/g, " "),
     observacoes: state.notes.trim().replace(/\s*\n\s*/g, " "),
     total: totalCents === null ? "" : formatPrice(totalCents).replace(/ /g, " "),
@@ -198,11 +223,37 @@ export function availableTimeSlots(config: SiteConfig, date: string, now: Date |
 
 export const NO_SLOTS_TODAY_TEXT = "Sem horários disponíveis hoje, escolha outra data.";
 
-export type OrderField = "date" | "time" | "fulfillment" | "items" | "name" | "notes";
+/** "89010-000", "89010000" ou "89 010.000" (só dígitos e separadores) -> "89010-000"; senão null. */
+export function parseCep(text: string): string | null {
+  if (!/^[\d\s.-]+$/.test(text)) return null;
+  const digits = text.replace(/\D/g, "");
+  return digits.length === 8 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : null;
+}
+
+/** Endereço pronto para a mensagem: CEP vira "CEP 89010-000"; texto livre tem espaços e quebras unificados. */
+export function formatAddress(text: string): string {
+  const cep = parseCep(text.trim());
+  if (cep) return `CEP ${cep}`;
+  return text
+    .trim()
+    .replace(/\s*\n\s*/g, ", ")
+    .replace(/\s+/g, " ");
+}
+
+/** A opção de retirada/entrega escolhida, se existir. */
+export function selectedFulfillment(config: SiteConfig, state: OrderState) {
+  return config.order.fulfillmentOptions.find((o) => o.key === state.fulfillment);
+}
+
+export function addressRequired(config: SiteConfig, state: OrderState): boolean {
+  return selectedFulfillment(config, state)?.requiresAddress === true;
+}
+
+export type OrderField = "date" | "time" | "fulfillment" | "address" | "addressNote" | "items" | "name" | "notes";
 export type OrderErrors = Partial<Record<OrderField, string>>;
 
 /** Ordem em que os campos aparecem na página: o foco vai ao primeiro com erro. */
-export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "items", "name", "notes"];
+export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "address", "addressNote", "items", "name", "notes"];
 
 export function firstErrorField(errors: OrderErrors): OrderField | null {
   return FIELD_ORDER.find((f) => errors[f]) ?? null;
@@ -240,6 +291,19 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
 
   if (fulfillmentOptions.length > 0 && !fulfillmentOptions.some((o) => o.key === state.fulfillment)) {
     errors.fulfillment = "Escolha retirada ou entrega.";
+  }
+
+  if (addressRequired(config, state)) {
+    const text = state.address.trim();
+    const useful = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+    if (!text) errors.address = "Informe o endereço de entrega ou o CEP.";
+    else if (text.length > MAX_ADDRESS) errors.address = `O endereço pode ter até ${MAX_ADDRESS} caracteres.`;
+    else if (!parseCep(text) && useful < MIN_ADDRESS_CHARS) {
+      errors.address = "Esse endereço está muito curto: informe rua e número ou o CEP.";
+    }
+    if (state.addressNote.length > MAX_ADDRESS_NOTE) {
+      errors.addressNote = `O complemento pode ter até ${MAX_ADDRESS_NOTE} caracteres.`;
+    }
   }
 
   if (orderLines(config, state).length === 0) {

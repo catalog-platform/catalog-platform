@@ -145,6 +145,8 @@ export const siteConfigSchema = z.object({
             label: z.string().min(1),
             /** Texto que entra na mensagem; sem ele, usa label. */
             messageLabel: optText,
+            /** Entrega: ao escolher esta opção o montador pede endereço (texto ou CEP). Padrão: não pede. */
+            requiresAddress: z.boolean().default(false),
           }),
         )
         .max(4)

@@ -14,6 +14,8 @@ import {
   parseDateInput,
   pluralUnits,
   validateOrder,
+  parseCep,
+  formatAddress,
   availableTimeSlots,
   timeSlotsFor,
   waLinkTooLong,
@@ -351,5 +353,94 @@ describe("horários de 30 em 30 minutos", () => {
     expect(bad({ timeRange: { start: "8:00", end: "20:00" } })).toMatchObject({ ok: false });
     expect(cfg().order.timeStepMinutes).toBe(30);
     expect(cfg().order.timeRange).toEqual({ start: "08:00", end: "20:00" });
+  });
+});
+
+describe("endereço de entrega (texto ou CEP)", () => {
+  const entrega = () =>
+    cfg({
+      fulfillmentOptions: [
+        { key: "retirada", label: "Retirada" },
+        { key: "entrega", label: "Entrega", requiresAddress: true },
+      ],
+    });
+  const base = (over: Partial<OrderState> = {}) =>
+    state({ date: "2026-11-20", time: "15:00", fulfillment: "entrega", quantities: { "trad-1": 1 }, ...over });
+  const now = new Date(2026, 10, 13, 10, 0);
+
+  it("detecta e formata CEP com ou sem hífen/espaços/pontos", () => {
+    expect(parseCep("89010000")).toBe("89010-000");
+    expect(parseCep("89010-000")).toBe("89010-000");
+    expect(parseCep(" 89 010 - 000 ")).toBe("89010-000");
+    expect(parseCep("89.010-000")).toBe("89010-000");
+    expect(parseCep("8901000")).toBeNull();
+    expect(parseCep("890100000")).toBeNull();
+    expect(parseCep("Rua 89010000")).toBeNull();
+    expect(parseCep("")).toBeNull();
+    expect(formatAddress("89010000")).toBe("CEP 89010-000");
+    expect(formatAddress("  Rua das Flores,   123 \n Centro ")).toBe("Rua das Flores, 123, Centro");
+  });
+  it("mensagem: linhas Endereço/Complemento logo após Retirada/entrega, só na entrega", () => {
+    const c = entrega();
+    const out = buildOrderMessage(c, base({ address: "Rua das Flores, 123, Centro", addressNote: "Portão azul" }));
+    const lines = out.split("\n");
+    const i = lines.indexOf("Retirada/entrega: Entrega");
+    expect(lines[i + 1]).toBe("Endereço: Rua das Flores, 123, Centro");
+    expect(lines[i + 2]).toBe("Complemento: Portão azul");
+    expect(buildOrderMessage(c, base({ address: "89010-000" }))).toContain("Endereço: CEP 89010-000");
+    expect(buildOrderMessage(c, base({ address: "89010000" }))).not.toContain("Complemento:");
+  });
+  it("retirada: o endereço digitado não entra na mensagem (mas continua no estado)", () => {
+    const c = entrega();
+    const s = base({ fulfillment: "retirada", address: "Rua das Flores, 123", addressNote: "Portão azul" });
+    const out = buildOrderMessage(c, s);
+    expect(out).toContain("Retirada/entrega: Retirada");
+    expect(out).not.toContain("Endereço");
+    expect(out).not.toContain("Flores");
+    expect(out).not.toContain("Portão");
+    expect(s.address).toBe("Rua das Flores, 123");
+  });
+  it("sem opção que exija endereço, nada muda (retrocompatível)", () => {
+    const c = cfg({ fulfillmentOptions: [{ key: "entrega", label: "Entrega" }] });
+    const s = base({ address: "Rua X, 1" });
+    expect(buildOrderMessage(c, s)).not.toContain("Endereço");
+    expect(validateOrder(c, s, now).address).toBeUndefined();
+  });
+  it("validação pt-BR: obrigatório, curto, CEP válido, limites", () => {
+    const c = entrega();
+    expect(validateOrder(c, base(), now).address).toBe("Informe o endereço de entrega ou o CEP.");
+    expect(validateOrder(c, base({ address: "   " }), now).address).toBe("Informe o endereço de entrega ou o CEP.");
+    expect(validateOrder(c, base({ address: "Rua 1" }), now).address).toBe("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    expect(validateOrder(c, base({ address: "12345" }), now).address).toMatch(/muito curto/);
+    expect(validateOrder(c, base({ address: "89010-000" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "Rua das Flores, 123" }), now).address).toBeUndefined();
+    expect(validateOrder(c, base({ address: "x".repeat(201) }), now).address).toMatch(/200/);
+    expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(121) }), now).addressNote).toMatch(/120/);
+    expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(120) }), now).addressNote).toBeUndefined();
+    // retirada não exige
+    expect(validateOrder(c, base({ fulfillment: "retirada" }), now).address).toBeUndefined();
+  });
+  it("foco: o endereço vem depois da entrega e antes dos itens", () => {
+    const errs = validateOrder(entrega(), state({ date: "2026-11-20", time: "15:00", fulfillment: "entrega" }), now);
+    expect(firstErrorField(errs)).toBe("address");
+  });
+  it("acentos, quebras e caracteres especiais ficam codificados no link e voltam intactos", () => {
+    const c = entrega();
+    const msg = buildOrderMessage(c, base({ address: "Av. São João & Cia, nº 45 #2\nBairro: Ágüas Claras", addressNote: "Ao lado da padaria 100%" }));
+    expect(msg).toContain("Endereço: Av. São João & Cia, nº 45 #2, Bairro: Ágüas Claras");
+    const link = whatsappLink("5511922223333", msg);
+    expect(link).not.toMatch(/[\s&#](?!.*text=)/);
+    expect(decodeURIComponent(link.split("?text=")[1]!)).toBe(msg);
+  });
+  it("template configurável com {endereco} e {complemento}", () => {
+    const c = cfg({
+      fulfillmentOptions: [{ key: "entrega", label: "Entrega", requiresAddress: true }],
+      messageTemplate: "{itens}\nLevar em: {endereco}\nRef.: {complemento}",
+    });
+    expect(buildOrderMessage(c, base({ address: "89010-000" }))).toBe("1 × Produto trad 1 Gama\nLevar em: CEP 89010-000");
+    expect(validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, messageTemplate: "{enderco}" } })).toMatchObject({ ok: false });
+  });
+  it("campo novo é opcional com default false", () => {
+    expect(cfg({ fulfillmentOptions: [{ key: "a", label: "A" }] }).order.fulfillmentOptions[0]!.requiresAddress).toBe(false);
   });
 });
