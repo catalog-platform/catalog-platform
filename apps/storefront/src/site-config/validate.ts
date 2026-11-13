@@ -1,5 +1,6 @@
 import { effectiveFillings, MIN_TEXT_CONTRAST, pickTextColor, textOptions } from "./theme";
 import { MESSAGE_MARKERS } from "./order";
+import { seoIssues } from "./seo";
 import { siteConfigSchema, type SiteConfig } from "./schema";
 
 export type ValidationResult =
@@ -95,6 +96,9 @@ export function publishErrors(config: SiteConfig): string[] {
   if (!config.contact.whatsappE164) errors.push("contact.whatsappE164 obrigatório para publicação.");
   if (!config.identity.tagline) errors.push("identity.tagline obrigatório para publicação.");
   if (!config.seo.canonicalUrl) errors.push("seo.canonicalUrl obrigatório para publicação.");
+  const share = config.seo.shareImageUrl;
+  if (share && !isInternalPath(share)) errors.push("seo.shareImageUrl: deve ser arquivo interno (/...).");
+  errors.push(...seoIssues(config));
 
   const published = config.products.filter((p) => p.status === "PUBLISHED");
   if (published.length === 0) errors.push("Nenhum produto PUBLISHED.");
@@ -116,6 +120,4 @@ export function publishErrors(config: SiteConfig): string[] {
   return errors;
 }
 
-export function isIndexable(config: SiteConfig): boolean {
-  return !config.isDemo && config.publishable;
-}
+export { isIndexable } from "./indexable";

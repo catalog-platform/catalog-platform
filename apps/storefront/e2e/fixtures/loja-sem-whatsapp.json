@@ -51,7 +51,7 @@
   ],
   "contact": {
     "whatsappE164": null,
-    "instagramUrl": null,
+    "instagramUrl": "https://www.instagram.com/gama.teste",
     "publicAddress": null,
     "hours": "Ter a sáb, 9h às 17h",
     "deliveryInfo": "Retirada na loja (fictício)",
@@ -368,7 +368,9 @@
   "seo": {
     "title": "Forneria Gama",
     "description": "Descrição SEO gama",
-    "canonicalUrl": "https://sem-zap.example.com"
+    "canonicalUrl": "https://sem-zap.example.com",
+    "shareImageUrl": "/brand/lena-logo.webp",
+    "shareImageAlt": "Imagem de compartilhamento de teste"
   },
   "hero": {
     "kicker": "Encomenda por WhatsApp",

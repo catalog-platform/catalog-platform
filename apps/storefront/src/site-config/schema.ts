@@ -207,6 +207,10 @@ export const siteConfigSchema = z.object({
         contato: pageSeo.nullable().default(null),
       })
       .prefault({}),
+    /** Imagem de compartilhamento (Open Graph/Twitter): arquivo interno (/...). Sem ela, usa a logo, se houver. */
+    shareImageUrl: safeHref.nullable().default(null),
+    /** Texto alternativo da imagem de compartilhamento; padrão: nome de exibição. */
+    shareImageAlt: optText,
     canonicalUrl: z
       .string()
       .regex(/^https:\/\/[^\s/]+(\/[^\s]*)?$/, "Canonical deve ser uma URL https:// absoluta.")

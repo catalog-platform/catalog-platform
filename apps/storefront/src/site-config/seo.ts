@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, MetadataRoute } from "next";
 import type { SiteConfig } from "./schema";
-import { isIndexable } from "./validate";
-import { publicUrl } from "./base-path";
+import { isIndexable } from "./indexable";
+import { IS_STATIC_EXPORT, publicUrl } from "./base-path";
 
 export type PageKey = "home" | "cardapio" | "encomendar" | "contato";
 
@@ -12,8 +12,15 @@ export const PAGE_PATHS: Record<PageKey, string> = {
   encomendar: "/encomendar",
   contato: "/contato",
 };
+export const PAGE_KEYS = Object.keys(PAGE_PATHS) as PageKey[];
 
-function defaults(config: SiteConfig, page: PageKey): { title: string; description: string } {
+export const MAX_TITLE = 60;
+export const MAX_DESCRIPTION = 160;
+
+/** Título e descrição de cada página: seo.pages[rota] ou derivados do nome da marca e das seções. */
+export function rawPageTexts(config: SiteConfig, page: PageKey): { title: string; description: string } {
+  const custom = page === "home" ? null : config.seo.pages[page];
+  if (custom) return custom;
   const name = config.identity.displayName;
   switch (page) {
     case "home":
@@ -30,18 +37,150 @@ function defaults(config: SiteConfig, page: PageKey): { title: string; descripti
   }
 }
 
-/** Metadados por página: título/descrição próprios (config.seo.pages) ou derivados; noindex em demo. */
+/** Limites de título (<= 60) e descrição (<= 160) e títulos únicos entre as 4 páginas. */
+export function seoIssues(config: SiteConfig): string[] {
+  const issues: string[] = [];
+  const titles = new Map<string, PageKey>();
+  for (const page of PAGE_KEYS) {
+    const { title, description } = rawPageTexts(config, page);
+    if (title.length > MAX_TITLE) issues.push(`seo: título de "${page}" tem ${title.length} caracteres (máximo ${MAX_TITLE}).`);
+    if (description.length > MAX_DESCRIPTION) {
+      issues.push(`seo: descrição de "${page}" tem ${description.length} caracteres (máximo ${MAX_DESCRIPTION}).`);
+    }
+    const dup = titles.get(title);
+    if (dup) issues.push(`seo: "${page}" e "${dup}" têm o mesmo título.`);
+    else titles.set(title, page);
+  }
+  return issues;
+}
+
+/** Base absoluta do site (canonicalUrl sem barra final). Só existe quando o site é indexável: nada de URL inventada em demo. */
+export function canonicalBase(config: SiteConfig): string | null {
+  if (!isIndexable(config) || !config.seo.canonicalUrl) return null;
+  return config.seo.canonicalUrl.replace(/\/+$/, "");
+}
+
+/** Origem (esquema + host) de canonicalUrl; usada como metadataBase. */
+export function canonicalOrigin(config: SiteConfig): string | null {
+  const base = canonicalBase(config);
+  return base ? new URL(base).origin : null;
+}
+
+/**
+ * URL canônica ABSOLUTA da página: base + rota. No export estático (trailingSlash) toda rota termina em "/", para o
+ * canonical bater com a URL realmente servida; no servidor Node a rota é sem barra final (a home é a própria base + "/").
+ */
+export function pageUrl(config: SiteConfig, page: PageKey, trailingSlash = IS_STATIC_EXPORT): string | null {
+  const base = canonicalBase(config);
+  if (!base) return null;
+  const path = PAGE_PATHS[page];
+  if (path === "/") return `${base}/`;
+  return `${base}${path}${trailingSlash ? "/" : ""}`;
+}
+
+/** Imagem de compartilhamento absoluta: seo.shareImageUrl ou, na falta, a logo. Só em site indexável e com arquivo interno. */
+export function shareImage(config: SiteConfig): { url: string; alt: string } | null {
+  const base = canonicalBase(config);
+  const path = config.seo.shareImageUrl ?? config.theme.logoUrl;
+  if (!base || !path || !path.startsWith("/") || path.startsWith("//")) return null;
+  return { url: `${base}${path}`, alt: config.seo.shareImageAlt ?? config.identity.displayName };
+}
+
+/** Metadados por página: título/descrição próprios, canonical absoluto, Open Graph e Twitter; noindex em demo. */
 export function pageMetadata(config: SiteConfig, page: PageKey): Metadata {
-  const custom = page === "home" ? null : config.seo.pages[page];
-  const { title, description } = custom ?? defaults(config, page);
-  const canonical = config.seo.canonicalUrl
-    ? `${config.seo.canonicalUrl.replace(/\/$/, "")}${PAGE_PATHS[page] === "/" ? "" : PAGE_PATHS[page]}`
-    : undefined;
+  const { title: raw, description } = rawPageTexts(config, page);
+  const indexable = isIndexable(config);
+  const title = config.isDemo ? `[Demonstração] ${raw}` : raw;
+  const icons = config.theme.logoUrl ? { icon: publicUrl(config.theme.logoUrl) } : undefined;
+  const siteName = config.identity.displayName;
+  const base = { title, description, icons };
+
+  if (!indexable) {
+    // Demonstração/rascunho: noindex em todas as páginas, sem canonical, sem imagem e sem URL que sugira loja real.
+    return {
+      ...base,
+      robots: { index: false, follow: false },
+      openGraph: { title, description, siteName, locale: "pt_BR", type: "website" },
+      twitter: { card: "summary", title, description },
+    };
+  }
+
+  const url = pageUrl(config, page);
+  const origin = canonicalOrigin(config);
+  const image = shareImage(config);
   return {
-    title: config.isDemo ? `[Demonstração] ${title}` : title,
-    description,
-    robots: isIndexable(config) ? { index: true, follow: true } : { index: false, follow: false },
-    icons: config.theme.logoUrl ? { icon: publicUrl(config.theme.logoUrl) } : undefined,
-    alternates: canonical ? { canonical } : undefined,
+    ...base,
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
+    robots: { index: true, follow: true },
+    alternates: url ? { canonical: url } : undefined,
+    openGraph: {
+      title,
+      description,
+      siteName,
+      locale: "pt_BR",
+      type: "website",
+      ...(url ? { url } : {}),
+      ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
+    },
   };
+}
+
+/** robots.txt: demonstração/preview bloqueia tudo e não anuncia sitemap; site indexável libera e aponta o sitemap. */
+export function buildRobots(config: SiteConfig): MetadataRoute.Robots {
+  const base = canonicalBase(config);
+  if (!base) return { rules: { userAgent: "*", disallow: "/" } };
+  return { rules: { userAgent: "*", allow: "/" }, sitemap: `${base}/sitemap.xml` };
+}
+
+/**
+ * sitemap.xml: só as páginas públicas, só quando indexável. Sem lastmod (um valor novo a cada build não informaria nada).
+ * Em demonstração o sitemap é um urlset vazio, coerente com o robots (sem Sitemap).
+ */
+export function buildSitemap(config: SiteConfig): MetadataRoute.Sitemap {
+  if (!isIndexable(config)) return [];
+  return PAGE_KEYS.map((page) => ({ url: pageUrl(config, page)! }));
+}
+
+/**
+ * JSON-LD FoodEstablishment só com campos reais do config e só em site indexável. Nunca inventa preço, avaliação,
+ * horário estruturado ou endereço: horário é texto livre no config e por isso não entra.
+ */
+export function buildJsonLd(config: SiteConfig): Record<string, unknown> | null {
+  const base = canonicalBase(config);
+  if (!base) return null;
+  const image = shareImage(config);
+  const logo = config.theme.logoUrl && config.theme.logoUrl.startsWith("/") ? `${base}${config.theme.logoUrl}` : null;
+  const ld: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "FoodEstablishment",
+    name: config.identity.displayName,
+    url: `${base}/`,
+  };
+  if (config.seo.description) ld.description = config.seo.description;
+  if (logo) ld.logo = logo;
+  if (image) ld.image = image.url;
+  if (config.contact.whatsappE164) ld.telephone = `+${config.contact.whatsappE164}`;
+  if (config.contact.instagramUrl?.startsWith("https://")) ld.sameAs = [config.contact.instagramUrl];
+  if (config.contact.publicAddress) {
+    ld.address = { "@type": "PostalAddress", streetAddress: config.contact.publicAddress };
+  }
+  return ld;
+}
+
+/** Serializa JSON para dentro de <script>: escapa "<", ">", "&" e separadores de linha, então "</script>" nunca fecha a tag. */
+export function jsonLdString(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .split(String.fromCharCode(0x2028))
+    .join("\\u2028")
+    .split(String.fromCharCode(0x2029))
+    .join("\\u2029");
 }

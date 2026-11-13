@@ -120,3 +120,23 @@ Tenants que não configuram `order.timeSlots` passavam a ter um `input time` liv
 
 ## Pedir um sabor do cardápio (`/encomendar?sabor=<chave>`)
 No cardápio cada item tem um link discreto "Pedir" para `/encomendar?sabor=<chave-do-produto>` e cada categoria tem um único CTA "Encomendar estes sabores" (`/encomendar`); o "Perguntar pelo WhatsApp" repetido por item foi removido (o WhatsApp direto continua no hero e em `/contato`). O montador lê `window.location.search` no cliente com `useSyncExternalStore` (sem `Suspense`, então funciona no export estático): no HTML estático vale a busca vazia e, depois da hidratação, a chave do sabor remonta o montador com 1 unidade pré-selecionada e o aviso "<sabor> já está no seu pedido (1 unidade)". Chave que não é de um produto publicado é ignorada. No export com `trailingSlash` o link vira `/encomendar/?sabor=<chave>`.
+
+## SEO, compartilhamento, robots e sitemap (F1-05)
+Campos de `seo` (todos opcionais com default, `schemaVersion` segue 1):
+
+| Campo | Default | Uso |
+|---|---|---|
+| `seo.title` / `seo.description` | obrigatórios | título e descrição da home |
+| `seo.pages.{cardapio,encomendar,contato}` | `null` | título/descrição próprios; sem eles saem do nome da marca ("Cardápio · {marca}" etc.) |
+| `seo.canonicalUrl` | `null` | URL https absoluta do site (pode ter subcaminho, ex. `https://x.github.io/lena`); base do canonical, do sitemap, do `metadataBase` e das imagens. Obrigatória para publicar |
+| `seo.shareImageUrl` | `null` | imagem de compartilhamento (Open Graph/Twitter), arquivo interno `/...`; sem ela usa `theme.logoUrl`. Em produção precisa ser interna |
+| `seo.shareImageAlt` | `null` | texto alternativo da imagem; padrão: `identity.displayName` |
+
+Regras (`src/site-config/seo.ts`):
+- **Demo ou não publicável** (`isDemo` ou `publishable=false`): `robots` = `noindex, nofollow` em todas as páginas, sem canonical, sem `og:url`, sem imagem, título com `[Demonstração]`, `twitter:card=summary`, `robots.txt` = `Disallow: /` sem linha `Sitemap`, `sitemap.xml` = `urlset` vazio (coerente com o robots), sem JSON-LD.
+- **Indexável**: `index, follow`; canonical **absoluto** `canonicalUrl` + rota; Open Graph (`title`, `description`, `url`, `site_name`=nome de exibição, `locale=pt_BR`, `type=website`, `image` + `image:alt`) e Twitter (`summary_large_image` com imagem, `summary` sem). Um idioma, então sem hreflang.
+- **Barra final**: o canonical segue a URL realmente servida. No export estático (`trailingSlash`) toda rota termina em `/` (`/cardapio/`); no servidor Node a rota não tem barra final. A home é sempre `base/`.
+- **robots.txt / sitemap.xml**: gerados pelo app (`src/app/robots.ts` e `sitemap.ts`, `force-static`), também no export (`out/robots.txt`, `out/sitemap.xml`). Indexável: `Allow: /` + `Sitemap: <base>/sitemap.xml`; sitemap só com `/`, `/cardapio`, `/encomendar`, `/contato` e **sem `lastmod`** (um valor novo a cada build não informaria nada). Em hospedagem em subcaminho (ex. GitHub Pages) o `robots.txt` só vale na raiz do domínio; as previews são noindex de qualquer forma.
+- **JSON-LD** `FoodEstablishment` só na home e só quando indexável, apenas com campos presentes: `name`, `url`, `description`, `logo`, `image`, `telephone` (`+` + `contact.whatsappE164`), `sameAs` (`contact.instagramUrl` https), `address` (`PostalAddress.streetAddress` = `contact.publicAddress`). Nunca preço, avaliação, estoque ou horário (o horário é texto livre). A serialização escapa `<`, `>`, `&` e U+2028/2029, então `</script>` nunca fecha a tag.
+- 404 e erro: `noindex`.
+- `publishErrors` (produção) exige `canonicalUrl`, `shareImageUrl` interno, título <= 60 e descrição <= 160 caracteres e títulos distintos nas 4 páginas. Em preview os mesmos avisos saem no log de build (`[seo] ...`). Demo/placeholders continuam bloqueando produção.

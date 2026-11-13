@@ -65,6 +65,15 @@ jobs:
         run: npm run check:static -w apps/storefront
         env:
           NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
+      - name: Exportação estática da fixture indexável e conferência de robots/sitemap/canonical
+        run: |
+          npm run build:static
+          npm run check:static -w apps/storefront
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: e2e/fixtures/loja-gama.json
+          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
+          EXPECT_INDEXABLE: "1"
       - name: Unit tests em outros fusos
         run: npm run test:tz -w apps/storefront
       - name: Garantir que o build normal não foi contaminado pelo export (basePath)

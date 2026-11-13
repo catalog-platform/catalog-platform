@@ -4,7 +4,9 @@ import path from "node:path";
 import { resolveCatalogEnv } from "./env";
 import { publishErrors, validateSiteConfig } from "./validate";
 import type { SiteConfig } from "./schema";
+import { seoIssues } from "./seo";
 
+let warned = false;
 const DEFAULT_PATH = "../../clients/empadas/site-config.example.json";
 
 /**
@@ -17,6 +19,10 @@ export function loadSiteConfig(): SiteConfig {
   const result = validateSiteConfig(JSON.parse(readFileSync(file, "utf8")));
   if (!result.ok) {
     throw new Error(`SiteConfig inválido (${file}):\n- ${result.errors.join("\n- ")}`);
+  }
+  if (mode !== "production" && !warned) {
+    warned = true;
+    for (const issue of seoIssues(result.config)) console.warn(`[seo] ${issue}`);
   }
   if (mode === "production") {
     const errors = publishErrors(result.config);

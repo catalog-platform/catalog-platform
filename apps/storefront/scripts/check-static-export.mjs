@@ -19,6 +19,34 @@ for (const f of ["index.html", "cardapio/index.html", "encomendar/index.html", "
 if (base && !readFileSync(path.join(out, "index.html"), "utf8").includes(base + "/")) {
   fail(`out/index.html não contém o basePath ${base}`);
 }
+// robots.txt e sitemap.xml gerados no export, coerentes entre si e com o canonical das páginas.
+for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f))) fail(`out/${f} não existe`);
+{
+  const robots = readFileSync(path.join(out, "robots.txt"), "utf8");
+  const sitemap = readFileSync(path.join(out, "sitemap.xml"), "utf8");
+  const locs = Array.from(sitemap.matchAll(new RegExp("<loc>([^<]+)</loc>", "g"))).map((m) => m[1]);
+  const canonicalOf = (file) => readFileSync(path.join(out, file), "utf8").match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null;
+  if (process.env.EXPECT_INDEXABLE === "1") {
+    if (!robots.includes("Allow: /") || robots.includes("Disallow: /")) fail("robots.txt indexável deveria liberar tudo");
+    const sm = robots.match(new RegExp("Sitemap: (\\S+)"))?.[1];
+    if (!sm || !sm.endsWith("/sitemap.xml")) fail("robots.txt sem a linha Sitemap");
+    if (locs.length !== 4) fail(`sitemap deveria ter 4 URLs e tem ${locs.length}`);
+    // trailingSlash no export: toda rota (menos a home) termina em "/", igual ao canonical da página
+    const pages = [["index.html", locs[0]], ["cardapio/index.html", locs[1]], ["encomendar/index.html", locs[2]], ["contato/index.html", locs[3]]];
+    for (const [file, loc] of pages) {
+      if (canonicalOf(file) !== loc) fail(`canonical de out/${file} (${canonicalOf(file)}) difere do sitemap (${loc})`);
+      if (file !== "index.html" && !loc.endsWith("/")) fail(`URL do sitemap sem barra final no export: ${loc}`);
+    }
+  } else {
+    if (!robots.includes("Disallow: /") || /Sitemap:/i.test(robots)) fail("robots.txt de demo deveria bloquear tudo e não ter Sitemap");
+    if (locs.length !== 0) fail("sitemap de demo deveria ser vazio");
+    for (const file of ["index.html", "cardapio/index.html"]) {
+      if (canonicalOf(file)) fail(`demo não pode ter canonical (out/${file})`);
+      if (!/<meta name="robots" content="noindex, nofollow"/.test(readFileSync(path.join(out, file), "utf8"))) fail(`out/${file} sem noindex`);
+    }
+  }
+  console.log("robots.txt e sitemap.xml do export coerentes (" + (process.env.EXPECT_INDEXABLE === "1" ? "indexável" : "demo") + ").");
+}
 console.log("Arquivos do export ok" + (base ? ` (basePath ${base})` : ""));
 if (process.env.SKIP_BROWSER === "1") process.exit(0);
 
