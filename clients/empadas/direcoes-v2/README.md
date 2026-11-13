@@ -1,8 +1,6 @@
 # Direções de arte v2 — Empadas (demonstração)
 
-> **Status das direções após crítica visual independente (A 11/16, B 7/16):** a **Direção A é a candidata**; a **Direção B NÃO deve ser apresentada como está** (ver bloqueador abaixo). Nenhuma das duas foi aprovada; a escolha é do proprietário.
->
-> **BLOQUEADOR (B):** o símbolo **meia-lua** é provavelmente o formato errado. A empada brasileira clássica é redonda em forminha; a meia-lua lembra pastel/empanada. B só pode seguir depois que o proprietário **confirmar o formato do produto**; se for redonda, o símbolo, o hero (corte) e as chamadas anatômicas precisam ser refeitos. Sem fotografia real, B também pontua zero em foto/produto.
+> **Status após crítica visual independente (A 11/16, B 7/16) e confirmação do proprietário:** a **Direção A é a candidata**. O proprietário **confirmou no chat (13/11/2026) que as empadas são de forminha (redondas, forminha canelada)**; a meia-lua da B estava errada e **foi refeita** como empada de forminha em corte lateral (o antigo aviso de bloqueio foi removido). Nenhuma das duas está aprovada; a escolha é do proprietário e ainda não há fotografia real.
 
 Substitui a v1 (reprovada por "cara de IA": caixas bege com X, texto de placeholder, serifa itálica com palavra colorida sobre creme). Nenhum dado comercial real existe: marca, telefone, preços, sabores, formatos e textos são **EXEMPLOS a validar** e estão rotulados na própria página. Marca pendente aparece como `[NOME DA MARCA — PENDENTE]`.
 
@@ -19,7 +17,7 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 | Do produto | Vira, no design |
 |---|---|
 | Formato redondo na forminha canelada | símbolo SVG da empada vista de cima (forminha de alumínio, tampa, corda de repulgue, marca do sabor no topo) — direção A |
-| Meia-lua com borda pinçada (repulgue) | símbolo SVG da meia-lua com contorno de pinças e mordida mostrando o recheio — direção B; a borda também vira o **divisor entre seções** |
+| Forminha canelada cônica, tampa com corda de repulgue, recheio | símbolo SVG em **corte lateral** (metade por fora, metade cortada: forminha, massa, recheio, tampa com furinho e brilho de gema, vapor) — direção B; a borda canelada (pregas) da forminha vira o **divisor entre seções** |
 | Massa dourada, brilho de pincel, esfarelada | cor-âncora e traço de brilho; grão leve de papel |
 | Recheio (palmito, camarão, queijo, carne/azeitona) | paleta: cada cor é um recheio; vira marca de sabor no topo (A) e faixa de seção (B) |
 | Caixa de encomenda, dúzia e cento | A: caixa aberta, fita, carimbo de fornada, etiqueta de caixa, comanda e remetente. B: o "100" gigante e os degraus "do zap à caixa" |
@@ -28,7 +26,7 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 
 ## O que substitui a foto (por direção)
 - **A:** a própria caixa aberta com 11 empadas e 1 casa vazia, desenhada em código, mais fita e carimbo. É a composição do hero, não um espaço reservado.
-- **B:** a empada em corte, em escala de cartaz, com chamadas MASSA / RECHEIO / BORDA PINÇADA.
+- **B:** a empada em corte, em escala de cartaz, com chamadas TAMPA / RECHEIO / MASSA / FORMINHA.
 - Nos dois: uma legenda discreta de uma linha ("a foto real entra depois, quando houver autorização"). Nunca caixa bege com X nem bloco "foto a enviar". Ilustração não é apresentada como produto real.
 
 ---
@@ -62,8 +60,8 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 **Diferenciação comercial:** retirada/entrega combinada pelo WhatsApp com a caixa "ainda morna" (a validar); vende por cento para festa.
 **Tipografia:** Rammetto One (letreiro pintado: peso, curvas de pincel; sombra dura em coral) + Albert Sans (texto).
 **Paleta (tokens):** gema/massa `#F3BE2F`, massa `#D58A25` (+ `#F6C66B`, `#8A4A12`), palmito `#4F5E22`, coral de camarão `#EF7B57`, queijo `#F8D777`, carne `#5A2E1E`, azeitona `#262A12`, tinta `#1F160F`, texto claro `#FFF3D6` (apenas sobre faixas escuras).
-**Hero:** título em 4 linhas enormes sobre amarelo; a empada em corte sobrepõe a última linha, com a mordida mostrando o recheio e chamadas anatômicas.
-**Linguagem gráfica:** letreiro com sombra dura, meia-lua em SVG com contorno pinçado, borda repulgada recortada (máscara CSS) como divisor, hachura de pinças, numeral gigante "100", numerais em degrau.
+**Hero:** título em 4 linhas enormes sobre amarelo; a empada de forminha em corte (metade por fora, metade cortada, com vapor) fica à direita, sem tocar o título, com chamadas anatômicas.
+**Linguagem gráfica:** letreiro com sombra dura, empada de forminha em SVG (forminha canelada, tampa com corda de repulgue), borda canelada em zigue-zague (máscara CSS) como divisor, hachura de pregas, numeral gigante "100", numerais em degrau.
 **Ritmo:** cada faixa é um recheio e muda de cor, alinhamento e forma: palmito (placa com pontilhado) → coral (peça + lousa em texto corrido) → queijo (minis + "100") → carne (doces, alinhado à direita) → massa (degraus) → azeitona (contato com meia-lua cortada pelo rodapé).
 **Microcopy de exemplo:** "Ainda quente quando chega.", "Do zap à caixa", "Chama no WhatsApp". Todas com selo EXEMPLO.
 
@@ -78,22 +76,22 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 ### (a) Por que a tela não poderia ser de outra marca (≤ 6 frases)
 **A.** O herói é uma caixa de empadas aberta, com uma casa vazia ("a que já foi") e um carimbo de fornada numerado, o que só faz sentido para quem vende empada por caixa. O cardápio mostra a marca de sabor que vai no topo de cada empada. As quantidades aparecem como pontos: seis, doze e cem, e o cento é grande de propósito. O pedido é uma comanda e a mensagem de WhatsApp já aparece digitada. O contato é uma etiqueta de remetente. Trocando "empada" por outro produto, nada disso se sustenta.
 
-**B.** O herói é uma empada cortada com mordida e chamadas MASSA / RECHEIO / BORDA PINÇADA, e a borda pinçada é o divisor entre todas as seções. Cada faixa do cardápio tem a cor do recheio que ela vende. A mensagem "ainda quente" é sobre a temperatura de quem retira, não sobre qualquer padaria. O "100" gigante é a venda por cento. O pedido é uma escada "do zap à caixa". Fora do universo da empada, a borda, a mordida e as faixas de recheio perdem o sentido.
+**B.** O herói é uma empada cortada com mordida e chamadas TAMPA / RECHEIO / MASSA / FORMINHA, e a borda canelada da forminha é o divisor entre todas as seções. Cada faixa do cardápio tem a cor do recheio que ela vende. A mensagem "ainda quente" é sobre a temperatura de quem retira, não sobre qualquer padaria. O "100" gigante é a venda por cento. O pedido é uma escada "do zap à caixa". Fora do universo da empada, a borda, a mordida e as faixas de recheio perdem o sentido.
 
 ### (b) 3 decisões específicas do produto e 3 clichês evitados
 
 **A — decisões:** (1) marca de sabor no topo de cada empada como código de leitura da caixa; (2) tamanhos de caixa desenhados como contagem de pontos (6, 12, 100); (3) casa vazia na bandeja para o gesto de já ter pegado uma.
 **A — clichês evitados:** (1) serifa itálica com palavra colorida sobre creme; (2) caixa-placeholder com X no lugar da foto; (3) três cards iguais ou grade de ícones (cada categoria tem forma própria, sem ícones).
 
-**B — decisões:** (1) repulgue como divisor de seção e como contorno do símbolo; (2) cada faixa de cor é um recheio; (3) a mordida revelando o recheio como "gesto de pegar".
+**B — decisões:** (1) corte da empada de forminha (forminha, massa, recheio, tampa) como imagem central; (2) borda canelada da forminha como divisor de seção; (3) cada faixa de cor é um recheio.
 **B — clichês evitados:** (1) paleta creme + terracota; (2) hero com texto central e imagem de stock; (3) gradiente decorativo (não há nenhum; cor sempre chapada).
 
 ### (c) O que ainda parece genérico (sendo duro)
 - **Falta foto real.** Ilustração vetorial limpa tem um "ar de ilustração de banco de vetores" que nenhuma tipografia compensa completamente. O portfólio final precisa de fotografia autêntica; isto é só direção.
 - **A:** papel pardo + stencil + máquina de escrever é, hoje, uma combinação muito em voga para "artesanal"; a pegada é própria pela caixa/carimbo, mas o kit tipográfico é reconhecível. Visto de cima, a empada redonda lembra uma torta pequena; só o contexto (forminha, tamanho, marca de sabor) a identifica. O texto em Courier cansa em parágrafos longos (aqui só há trechos curtos). A seção "Do tamanho da fome" é a mais fraca visualmente.
-- **B:** Rammetto One + amarelo + sombra dura lembra o "retrô divertido" de muitos sites de lanchonete; o diferencial é a empada em corte, não a tipografia. As chamadas anatômicas são um recurso de infográfico, e o divisor de borda recortada se usa muito em sites de padaria. **Risco de produto:** a empada brasileira clássica é redonda (forminha); a meia-lua que desenhei lembra mais pastel/empanada. Se o proprietário vende a empada redonda de forminha, B precisa trocar o símbolo (o sistema aceita). Eu segui "meia-lua/redondo" do pedido, mas não há dado do cliente que decida.
+- **B (reavaliação após refazer o símbolo):** o formato agora está certo (forminha canelada, tampa com corda, recheio) e o corte lateral é reconhecível como empada, não como pastel. Ainda assim eu **não** diria que a B deixou de parecer template: Rammetto One + amarelo-gema + sombra dura em coral é um kit de "lanchonete retrô" muito visto; faixas de cor cheia por seção e chamadas anatômicas (TAMPA/RECHEIO/MASSA) são recursos de infográfico comuns; o divisor em zigue-zague é discreto, mas genérico. O que a distingue é o corte da empada e a lógica de cor por recheio, e isso depende de ilustração vetorial limpa, que é frágil sem foto. A forminha em cinza-prata é o elemento menos convincente (parece copo de papel). Minha nota honesta: a B está acima da primeira versão, mas **abaixo da A** em ponto de vista; é a mais próxima de "template bem feito".
 - **Limitações reais, as duas:** não há fotografia; a ilustração é vetorial feita em código; os slogans são voz **inventada por mim**, a validar com o proprietário; as fontes vêm do Google Fonts por CDN e devem ser auto-hospedadas em WOFF2 (famílias sob OFL); Safari, Firefox e leitor de tela não foram testados.
-- **Os dois:** a voz ("Sai do forno. Entra na caixa.", "Ainda quente quando chega.") é minha e não foi validada; pode soar como slogan. O hero mobile da B tem a ilustração menor do que eu queria. Não foi testado em Safari/Firefox, nem com leitor de tela real. Nada foi validado com o dono nem com usuário.
+- **Os dois:** a voz ("Sai do forno. Entra na caixa.", "Ainda quente quando chega.") é minha e não foi validada; pode soar como slogan. No mobile da B a ilustração aparece logo abaixo dos botões, já na borda da primeira dobra (removi a pílula fixa que a cobria). Não foi testado em Safari/Firefox, nem com leitor de tela real. Nada foi validado com o dono nem com usuário.
 
 ### (d) Tokens, mapeamento para SiteConfig (docs/25) e componentes novos
 
@@ -109,8 +107,8 @@ O `SiteConfig` atual (`theme.colors.{primary,secondary,background,text}`, `fontH
 | `theme.colors.fillings[]` (cor por recheio, também usada como `categories[].color` ou `products[].fillingColor`) | palmito, camarão, queijo, azeitona | palmito, camarão, queijo, carne |
 | `fontHeading` / `fontBody` | Big Shoulders Stencil Display / Courier Prime | Rammetto One / Albert Sans |
 | `theme.hero.variant` | `tampa-bandeja` | `corte-cartaz` |
-| `theme.illustration.shape` | `redonda-forminha` | `meia-lua` (trocável) |
-| `theme.sectionEdge` | `festao-reto` | `repulgue` |
+| `theme.illustration.shape` | `redonda-forminha` (vista de cima) | `redonda-forminha` (corte lateral) |
+| `theme.sectionEdge` | `festao-reto` | `forminha-canelada` |
 | `categories[].layout` | `talao`, `etiquetas`, `bandeja`, `prosa` | `placa`, `lousa`, `cento`, `duo` |
 | `orderSteps[]` (4 passos com texto) e `orderMessageTemplate` | comanda | degraus |
 | `contact.*` (já existe) | rótulo de remetente | bloco de telefone grande |
