@@ -6,6 +6,8 @@ const violations = async (page: Page) => (await axe(page)).violations.map((v) =>
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
+const ROUTES = ["/", "/cardapio", "/encomendar", "/contato"];
+
 // Site demo das empadas (clients/empadas/site-config.example.json), preview.
 test.use({ baseURL: "http://localhost:3101" });
 
@@ -48,17 +50,24 @@ test("fontes são auto-hospedadas: sem requisição externa, famílias carregada
   expect(woff2.every((f) => f.status === 200)).toBe(true);
 });
 
-test("WhatsApp desabilitado com rótulo visível quando não há número", async ({ page }) => {
-  await page.goto("/");
-  const btn = page.locator("#conteudo .tampa .etiqueta-btn");
+test("WhatsApp desabilitado com rótulo visível quando não há número (contato)", async ({ page }) => {
+  await page.goto("/contato");
+  const btn = page.locator("#contato .etiqueta-btn");
   await expect(btn).toHaveAttribute("aria-disabled", "true");
   await expect(btn).toContainText("ativa quando o número for aprovado");
   expect(await btn.evaluate((el) => el.tagName === "BUTTON" && !el.hasAttribute("href"))).toBe(true);
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 });
 
-test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator(".tampa").getByRole("link", { name: /Encomendar/ })).toHaveAttribute("href", "/encomendar");
+  await expect(page.locator(".tampa").getByRole("link", { name: /Ver cardápio/ })).toHaveAttribute("href", "/cardapio");
+  await expect(page.locator("#highlights-title")).toBeVisible();
+});
+
+test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+  await page.goto("/cardapio");
   await expect(page.locator("#cardapio .talao").first()).toBeVisible();
   await expect(page.locator("#cardapio .tags")).toBeVisible();
   await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
@@ -74,8 +83,10 @@ test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto conti
   await page.goto("/");
   await expect(page).toHaveTitle(/Lena/);
   await expect(page.getByRole("link", { name: "Lena" }).first()).toHaveAttribute("href", "/");
-  await expect(page.locator("#contato")).toContainText("Lena");
   await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
+  await page.goto("/contato");
+  await expect(page.locator("#contato")).toContainText("Lena");
+  await page.goto("/cardapio");
   for (const nome of ["Limão", "Maracujá", "Morango"]) {
     await expect(page.locator("#cardapio .talao.curto").getByRole("heading", { name: nome })).toBeVisible();
   }
@@ -135,9 +146,35 @@ test("menu: desktop inline, mobile com disclosure, Escape fecha e devolve o foco
   await expect(toggle).toBeFocused();
 });
 
-test("sem violações automáticas de acessibilidade (axe, WCAG 2.2 AA)", async ({ page }) => {
+for (const route of ROUTES) {
+  test(`sem violações automáticas de acessibilidade em ${route} (axe, WCAG 2.2 AA)`, async ({ page }) => {
+    await page.goto(route);
+    expect(await violations(page)).toEqual([]);
+  });
+}
+
+test("cada página tem h1 único, título próprio, noindex e navegação com página atual", async ({ page }) => {
+  const titles = new Set<string>();
+  for (const [route, label] of [["/", "Início"], ["/cardapio", "Cardápio"], ["/encomendar", "Encomendar"], ["/contato", "Contato"]] as const) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    titles.add(await page.title());
+    await expect(page.locator('nav[aria-label="Principal"] [aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator('nav[aria-label="Principal"] [aria-current="page"]')).toHaveText(label);
+    await expect(page.locator("meta[name=description]")).toHaveAttribute("content", /.+/);
+  }
+  expect(titles.size).toBe(4);
+});
+
+test("navegar pelo menu troca de página e mantém o skip-link", async ({ page, isMobile }) => {
   await page.goto("/");
-  expect(await violations(page)).toEqual([]);
+  for (const [name, url] of [["Cardápio", /cardapio$/], ["Encomendar", /encomendar$/], ["Contato", /contato$/]] as const) {
+    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+    await page.locator('nav[aria-label="Principal"]').getByRole("link", { name }).click();
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("link", { name: "Ir para o conteúdo" })).toBeAttached();
+  }
 });
 
 test("prefers-reduced-motion desliga a animação do carimbo", async ({ page }) => {
@@ -147,11 +184,13 @@ test("prefers-reduced-motion desliga a animação do carimbo", async ({ page }) 
   expect(name).toBe("none");
 });
 
-test("sem overflow horizontal de 360 a 1920", async ({ page }) => {
-  for (const width of [360, 390, 768, 1280, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    expect(await noOverflow(page), `overflow em ${width}px`).toBe(true);
+test("sem overflow horizontal de 360 a 1920 em todas as páginas", async ({ page }) => {
+  for (const route of ROUTES) {
+    for (const width of [360, 390, 768, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(route);
+      expect(await noOverflow(page), `overflow em ${route} a ${width}px`).toBe(true);
+    }
   }
 });
 

@@ -57,3 +57,44 @@ E2E: `e2e/fixtures/loja-gama.json` (marca fictícia, produtos e WhatsApp) é bui
 - **Ilustração:** todas as empadas são fechadas (forminha de papel branca plissada e tampa dourada lisa); sabores se distinguem só pela marca de cor (`fillingColor`).
 - **Logo:** `theme.logoUrl` é um arquivo estático interno em `apps/storefront/public/` (ex.: `/brand/lena-logo.webp`, servido em `/brand/lena-logo.webp`). Aparece no cabeçalho (`next/image`, 64x64 fixos, `alt` = `identity.displayName`, link para `/`) e vira o ícone do site; com `null` o nome fica em texto. URL `https://` é aceita em preview, mas `publishErrors` bloqueia logo remota em produção.
 - **Nota do cardápio:** `sections.menu.note` é um aviso curto exibido sob o título do cardápio (usado no demo: "Valores de exemplo, só para visualizar..."). Preços de exemplo no demo não afrouxam `publishErrors`: `isDemo`, `publishable` e placeholders continuam bloqueando produção.
+
+## Extensão F1-03: páginas e montador de pedido
+`schemaVersion` continua `1`; tudo abaixo é opcional com default (configs antigas seguem válidas).
+
+### Rotas estáveis
+| Rota | Conteúdo | `<title>` / description |
+|---|---|---|
+| `/` | hero com bandeja, destaques curtos (`home.highlightKeys`), CTAs "Encomendar" (`hero.ctaLabel`, vai a `/encomendar`) e "Ver cardápio" (`hero.secondaryLabel`) | `seo.title` / `seo.description` |
+| `/cardapio` | categorias (talão, etiquetas, bandeja, prosa) e tamanhos de caixa | `seo.pages.cardapio` ou "Cardápio · {marca}" |
+| `/encomendar` | montador de pedido (client component, ver abaixo) | `seo.pages.encomendar` ou "Encomendar · {marca}" |
+| `/contato` | remetente, horário, retirada/entrega, WhatsApp e "como encomendar" (comanda) | `seo.pages.contato` ou "Contato · {marca}" |
+
+Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Demonstração]` no título) e `canonical` = `seo.canonicalUrl` + rota quando existe. `navigation[].href` deve apontar para essas rotas; o item da página atual recebe `aria-current="page"` (comparação sem barra final e sem hash). A família `generic` usa as mesmas rotas com marcação simples.
+
+### Novos campos
+| Campo | Default | Uso |
+|---|---|---|
+| `home.highlightKeys[]` (até 4), `home.highlightHeading` | `[]` / "Para começar" | produtos exibidos como destaques na home (chaves precisam existir) |
+| `sections.builder {heading,intro}` | "Monte sua\nencomenda" | título (h1) e introdução de `/encomendar` |
+| `seo.pages.{cardapio,encomendar,contato} {title,description}` | `null` | SEO por página |
+| `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
+| `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado) |
+| `order.timeSlots[]` ("15:00") | `[]` | se houver, o horário vira `select`; senão, `input time` |
+| `order.fulfillmentOptions[{key,label}]` | `[]` | rádios retirada/entrega; vazio = não pergunta |
+| `order.messageTemplate` | `null` (modelo padrão) | marcadores `{marca} {itens} {quando} {data} {hora} {entrega} {nome} {observacoes} {total}`; linha cujos marcadores ficam vazios é omitida |
+| `order.unitNoun {singular,plural,oneText}` | empada/empadas/"uma empada" | substantivo em totais e validação |
+| `order.whatsappLabel` | "Enviar pelo WhatsApp" | rótulo do botão do montador |
+
+`hero.ctaLabel` agora é o rótulo do CTA principal (link interno para `/encomendar`; default "Encomendar"). O WhatsApp direto ficou em `/contato` e no montador. Validações novas: marcador desconhecido no template, horários e chaves de entrega duplicados, `highlightKeys` inexistentes. `publishErrors` não mudou.
+
+### Montador de pedido (`/encomendar`)
+- Estado só no navegador. Nada é enviado nem guardado (sem servidor, `localStorage`, estoque, reserva, carrinho persistente ou pagamento). Texto fixo: "O pedido não reserva produtos: a disponibilidade é confirmada na conversa."
+- Itens: todos os produtos `PUBLISHED` de categorias ativas (0 a 999 por produto). Total em R$ só quando todos os itens escolhidos têm preço, sempre rotulado "estimado".
+- Atalhos de caixa (`boxSizes`) apenas somam `count` ao sabor escolhido; não há regra de preço ou de mistura.
+- Mensagem: `buildOrderMessage(config, state)` em `src/site-config/order.ts` (função pura). Datas são tratadas como data local de calendário (sem conversão de fuso), formato "sex, 20/11".
+- Validação ao enviar/copiar (`validateOrder`): "Escolha a data.", "Escolha o horário.", "Escolha retirada ou entrega.", "Escolha ao menos uma empada." etc.; mensagens ligadas por `aria-describedby`, foco no primeiro erro; a pré-visualização nunca é bloqueada.
+- "Enviar pelo WhatsApp" é link `wa.me` com texto codificado; sem `contact.whatsappE164` vira botão `aria-disabled` com a nota `hero.ctaDisabledNote`. "Copiar mensagem" usa a Clipboard API e cai para cópia por seleção.
+
+## Exportação estática (GitHub Pages)
+`npm run build:static` (em `apps/storefront`) gera `apps/storefront/out` com `output: "export"`, `trailingSlash`, `images.unoptimized` e `basePath` vindo de `NEXT_PUBLIC_BASE_PATH` (padrão `/empadas-previews/lena`; sem barra final). Também lê `CATALOG_ENV` (padrão `preview`, então a demo exporta noindex e rotulada) e `SITE_CONFIG_PATH`. `CATALOG_ENV=production` continua falhando com a demo. Links (`next/link`), scripts, fontes `.woff2`, logo e ícone respeitam o `basePath` (arquivos de `public/` usados fora de `next/link` passam por `publicUrl()` em `src/site-config/base-path.ts`). O build normal (`npm run build`) não muda. Publicar o conteúdo de `out/` na pasta `empadas-previews/lena` do site de GitHub Pages.
+Limitação conhecida: o Next 16 pede, no prefetch, arquivos `__next.<rota>.__PAGE__.txt` que o export grava como `__next.<rota>/__PAGE__.txt`; o prefetch dá 404 no console e a navegação cai em carregamento completo da página (funciona, sem prefetch).

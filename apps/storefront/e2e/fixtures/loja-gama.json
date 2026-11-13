@@ -33,20 +33,20 @@
   },
   "navigation": [
     {
-      "label": "Cardápio",
-      "href": "/#cardapio"
+      "label": "Início",
+      "href": "/"
     },
     {
-      "label": "Caixas",
-      "href": "/#caixas"
+      "label": "Cardápio",
+      "href": "/cardapio"
     },
     {
       "label": "Encomendar",
-      "href": "/#encomendar"
+      "href": "/encomendar"
     },
     {
       "label": "Contato",
-      "href": "/#contato"
+      "href": "/contato"
     }
   ],
   "contact": {
@@ -421,6 +421,10 @@
     },
     "contact": {
       "heading": "Remetente"
+    },
+    "builder": {
+      "heading": "Monte sua\nencomenda gama",
+      "intro": "Intro montador gama."
     }
   },
   "order": {
@@ -450,7 +454,25 @@
       "Sabores: __________",
       "Para o dia: _____ · retirada ou entrega?"
     ],
-    "caption": "Uma caixa montada: é isso que a comanda ao lado vira."
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
+    "fulfillmentOptions": [
+      {
+        "key": "retirada",
+        "label": "Retirada na loja"
+      },
+      {
+        "key": "entrega",
+        "label": "Entrega"
+      }
+    ],
+    "timeSlots": [
+      "09:00",
+      "12:00",
+      "15:00"
+    ],
+    "blockedWeekdays": [
+      0
+    ]
   },
   "boxSizes": [
     {
@@ -468,5 +490,12 @@
       "label": "cento",
       "count": 100
     }
-  ]
+  ],
+  "home": {
+    "highlightHeading": "Para começar gama",
+    "highlightKeys": [
+      "produto-a-1",
+      "produto-b-1"
+    ]
+  }
 }
