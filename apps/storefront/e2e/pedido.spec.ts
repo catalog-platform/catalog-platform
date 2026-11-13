@@ -137,8 +137,8 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await openOrder(page);
     await expect(page.getByLabel("Somar caixa a:")).toBeVisible();
     await page.locator("#ob-target").selectOption({ label: "Produto Etiqueta 1 Gama" });
-    await page.getByRole("button", { name: /\+ meia dúzia \(6\)/ }).click();
-    await page.getByRole("button", { name: /\+ meia dúzia \(6\)/ }).click();
+    await page.getByRole("button", { name: /\+6\s+meia dúzia/ }).click();
+    await page.getByRole("button", { name: /\+6\s+meia dúzia/ }).click();
     await expect(qty(page, "Produto Etiqueta 1 Gama")).toHaveValue("12");
     await page.getByRole("button", { name: "Aumentar Produto Talão 1 Gama" }).click();
     const minus = page.getByRole("button", { name: "Diminuir Produto Talão 1 Gama" });
@@ -195,7 +195,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   test("resumo para leitor de tela: curto, atrasado e sem spam", async ({ page }) => {
     await openOrder(page);
     const live = page.getByTestId("ob-summary-status");
-    await expect(live).toHaveText("0 empadas.");
+    await expect(live).toHaveText("Escolha os sabores.");
     // Observa quantas vezes o texto do anúncio muda enquanto se clica rápido.
     await page.evaluate(() => {
       const el = document.querySelector('[data-testid="ob-summary-status"]')!;
@@ -265,8 +265,10 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
       await expect(bar).toBeHidden();
       return;
     }
-    await expect(bar).toBeVisible();
+    await expect(bar).toBeHidden(); // sem itens a barra não aparece (não cobre as opções da primeira dobra)
+    await expect(page.locator(".ob-totals")).toHaveText("Escolha os sabores");
     await page.getByRole("button", { name: "Aumentar Produto Talão 1 Gama" }).click();
+    await expect(bar).toBeVisible();
     await expect(bar).toContainText("1 empada");
     await expect(bar).toContainText("R$ 5,00");
     const box = (await bar.boundingBox())!;

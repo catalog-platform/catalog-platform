@@ -4,7 +4,11 @@
  */
 .ob {
   --ob-ink: var(--c-primary);
-  --ob-paper: var(--c-paper, #fff);
+  --ob-paper: var(--c-paper, color-mix(in srgb, var(--c-bg) 82%, white));
+  /* Fundo dos campos: um tom de papel mais claro que o cartão, nunca branco puro. */
+  --ob-field: color-mix(in srgb, var(--ob-paper) 76%, white);
+  --ob-brasa: var(--c-secondary);
+  --ob-shadow: color-mix(in srgb, var(--ob-ink) 38%, transparent);
   --ob-stamp: var(--c-accent, var(--c-primary));
   --ob-hi: var(--c-highlight, var(--c-secondary));
   display: grid;
@@ -57,14 +61,26 @@
 }
 .ob-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 16px;
+  align-items: start;
 }
 .ob-field {
   display: grid;
   gap: 6px;
   margin-top: 8px;
   min-width: 0;
+  align-content: start;
+}
+.ob .ob-field input[type="date"],
+.ob .ob-field select {
+  height: 48px;
+}
+.ob input[type="date"]::-webkit-date-and-time-value {
+  min-height: 1.5em;
+}
+.nowrap {
+  white-space: nowrap;
 }
 .ob-field label,
 .ob-shortcuts label {
@@ -79,29 +95,91 @@
 .ob input[type="text"],
 .ob select,
 .ob textarea {
-  font: inherit;
+  font-family: var(--f-body), Georgia, serif;
   font-size: 1.0625rem;
   color: var(--ob-ink);
-  background: #fff;
+  background-color: var(--ob-field);
   border: 2px solid var(--ob-ink);
   border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ob-shadow);
   min-height: 48px;
   padding: 8px 12px;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  color-scheme: light;
+  accent-color: var(--ob-ink);
 }
+.ob ::placeholder {
+  color: color-mix(in srgb, var(--ob-ink) 68%, var(--ob-field));
+  opacity: 1;
+}
+/* select sem a seta nativa: chevron desenhado com a tinta do tema */
+.ob select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ob-ink) 50%),
+    linear-gradient(135deg, var(--ob-ink) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 55%, calc(100% - 15px) 55%;
+  background-size: 7px 7px, 7px 7px;
+  background-repeat: no-repeat;
+}
+.ob select option {
+  background: var(--ob-field);
+  color: var(--ob-ink);
+  font-family: var(--f-body), Georgia, serif;
+}
+.ob select:disabled,
+.ob input:disabled,
+.ob textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* ícone do calendário/relógio como alvo de toque, na cor da tinta */
+.ob input[type="date"]::-webkit-calendar-picker-indicator,
+.ob input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: 8px;
+  margin-right: -6px;
+  opacity: 0.95;
+}
+.ob input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* bloco pautado do textarea, como caderno de comanda */
 .ob textarea {
   resize: vertical;
+  line-height: 1.6;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.6em - 1px),
+    color-mix(in srgb, var(--ob-ink) 16%, transparent) calc(1.6em - 1px),
+    color-mix(in srgb, var(--ob-ink) 16%, transparent) 1.6em
+  );
+  background-attachment: local;
+  background-position: 0 8px;
 }
-.ob :focus-visible {
+.ob :focus-visible,
+.ob input:focus-visible,
+.ob select:focus-visible,
+.ob textarea:focus-visible {
   outline: 3px solid var(--ob-ink);
-  outline-offset: 3px;
+  outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--ob-hi);
 }
+/* erro: borda e barra lateral de carimbo, além do texto "Atenção" (não só cor) */
 .ob [aria-invalid="true"] {
   border-color: var(--ob-stamp);
   border-width: 3px;
+  box-shadow: inset 7px 0 0 var(--ob-stamp), 3px 3px 0 var(--ob-shadow);
+  padding-left: 18px;
+}
+.ob [aria-invalid="true"]:focus-visible {
+  box-shadow: inset 7px 0 0 var(--ob-stamp), 0 0 0 6px var(--ob-hi);
 }
 .ob-address {
   margin-top: 14px;
@@ -136,31 +214,46 @@
 .ob-err::before {
   content: "Atenção: ";
 }
+/* fichas de largura igual em qualquer tela */
 .ob-radios {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 10px 14px;
   margin-top: 10px;
 }
 .ob-radio {
-  display: inline-flex;
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 48px;
   padding: 6px 16px 6px 12px;
   border: 2px solid var(--ob-ink);
-  background: #fff;
+  background: var(--ob-field);
+  box-shadow: 3px 3px 0 var(--ob-shadow);
   cursor: pointer;
   font-weight: 700;
+  box-sizing: border-box;
 }
+/* ficha: círculo de tinta com miolo de brasa quando marcada */
 .ob-radio input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--ob-ink);
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 26px;
+  height: 26px;
   margin: 0;
+  border: 2px solid var(--ob-ink);
+  border-radius: 50%;
+  background: var(--ob-field);
+  cursor: pointer;
+}
+.ob-radio input:checked {
+  background: radial-gradient(circle, var(--ob-brasa) 0 44%, var(--ob-ink) 48% 62%, var(--ob-field) 66%);
 }
 .ob-radio:has(input:checked) {
   background: var(--ob-hi);
+  box-shadow: 0 0 0 2px var(--ob-ink), 3px 3px 0 2px var(--ob-ink);
 }
 .ob-radio:has(input:focus-visible) {
   outline: 3px solid var(--ob-ink);
@@ -173,12 +266,45 @@
   margin: 12px 0 6px;
   padding: 12px;
   border: 2px solid var(--ob-ink);
-  background: color-mix(in srgb, var(--ob-hi) 35%, #fff);
+  background: color-mix(in srgb, var(--ob-hi) 30%, var(--ob-paper));
 }
+/* atalhos de caixa: colunas iguais, mesma altura, rótulo curto + legenda */
 .ob-chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.9rem), 1fr));
   gap: 8px;
+}
+.ob-chips button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 58px;
+  line-height: 1.1;
+  box-shadow: 3px 3px 0 var(--ob-shadow);
+}
+.ob-chips button strong {
+  font-family: var(--f-heading), "Arial Narrow", Impact, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.ob-chips button small {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+.ob-chips button {
+  min-width: 0;
+}
+.ob-pre {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 6px solid var(--ob-brasa);
+  background: color-mix(in srgb, var(--ob-hi) 30%, var(--ob-paper));
+  font-weight: 700;
 }
 .ob-chips button,
 .ob-btn {
@@ -197,9 +323,12 @@
   text-align: center;
   box-sizing: border-box;
 }
-.ob-chips button:hover,
-.ob-btn:hover {
-  background: var(--ob-hi);
+/* hover só onde existe ponteiro: no toque o estado "grudava" (+12 amarelo, dois botões amarelos) */
+@media (hover: hover) {
+  .ob-chips button:hover,
+  .ob-btn:hover {
+    background: var(--ob-hi);
+  }
 }
 .ob-cat h2 {
   margin: 18px 0 4px;
@@ -215,6 +344,11 @@
   margin: 0;
   padding: 0;
 }
+.ob-item[data-picked="true"] {
+  background: color-mix(in srgb, var(--ob-hi) 35%, transparent);
+  box-shadow: inset 6px 0 0 var(--ob-brasa);
+  padding-left: 12px;
+}
 .ob-item {
   display: flex;
   flex-wrap: wrap;
@@ -224,10 +358,13 @@
   padding: 10px 0;
   border-bottom: 1px dashed color-mix(in srgb, var(--ob-ink) 50%, transparent);
 }
+.ob-item {
+  scroll-margin-block: 96px;
+}
 .ob-name {
   display: grid;
   min-width: 0;
-  flex: 1 1 11rem;
+  flex: 1 1 8rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -236,6 +373,7 @@
   font-size: 0.9375rem;
 }
 .ob-step {
+  flex: none;
   display: inline-flex;
   align-items: stretch;
 }
@@ -299,15 +437,17 @@
   font-size: 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 22rem;
-  overflow: auto;
   border: 2px solid var(--ob-paper);
 }
 .ob-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 14px;
+}
+.ob-actions .ob-btn {
+  width: 100%;
+  min-height: 54px;
 }
 .ob-sum .ob-btn {
   border-color: var(--ob-paper);
@@ -318,10 +458,8 @@
 .ob .ob-primary {
   background: var(--ob-hi);
   color: #1c1511;
-  flex: 1 1 14rem;
 }
 .ob .ob-btn.is-off {
-  flex: 1 1 14rem;
   flex-direction: column;
   background: transparent;
   border-style: dashed;
@@ -333,9 +471,12 @@
   font-size: 0.9375rem;
 }
 .ob-status {
-  min-height: 1.5em;
   margin: 10px 0 0;
   font-weight: 700;
+}
+/* região viva vazia não ocupa espaço (continua no DOM para anunciar) */
+.ob-status:empty {
+  margin: 0;
 }
 .ob-status.is-error {
   color: var(--ob-hi);
@@ -352,7 +493,8 @@
 }
 .site .monte h1 {
   margin: 0 0 8px;
-  font-size: clamp(2.6rem, 9vw, 5.2rem);
+  font-size: min(clamp(2.6rem, 9vw, 5.2rem), 15vw);
+  overflow-wrap: anywhere;
   color: var(--c-primary);
 }
 .site .monte p {
@@ -389,10 +531,32 @@
   color: var(--ob-paper);
   border-top: 3px solid var(--ob-hi);
 }
-.ob-bar p {
+/* barra de 2 linhas fixas: "N empadas" e "R$ x est."; sem separador que quebre */
+.ob-bar-info {
+  display: grid;
   margin: 0;
-  font-size: 1rem;
   min-width: 0;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+.ob-bar-info span,
+.ob-bar-info strong {
+  white-space: nowrap;
+}
+.ob-bar-info small {
+  font-size: 0.75rem;
+}
+.ob-bar {
+  padding-top: 7px;
+  padding-bottom: max(7px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.ob .ob-bar a.ob-btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  white-space: normal;
 }
 .ob-bar[data-hidden="true"] {
   display: none;
@@ -404,8 +568,11 @@
   flex: none;
 }
 @media (max-width: 959px) {
-  /* Espaço para a barra não cobrir o fim do formulário nem o foco. */
+  /* Espaço para a barra não cobrir o fim do formulário nem o foco (a barra só aparece com itens no pedido). */
   .ob {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .ob:has(.ob-bar:not([data-hidden="true"])) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   html:has(.ob-bar) {
@@ -415,5 +582,21 @@
 @media (min-width: 960px) {
   .ob-bar {
     display: none;
+  }
+}
+
+/* telas estreitas: o contador encolhe (alvos seguem com 44 px) e o nome do sabor ganha largura */
+@media (max-width: 400px) {
+  .ob-step button {
+    width: 44px;
+    min-height: 44px;
+  }
+  .ob .ob-step input {
+    width: 3rem;
+    min-height: 44px;
+  }
+  .ob-box {
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }

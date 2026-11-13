@@ -29,15 +29,18 @@ describe("Storefront família caixa-carimbo", () => {
     expect(o).not.toContain(">exemplo<");
   });
 
-  it("aplica os layouts de categoria com links reais de WhatsApp", () => {
+  it("aplica os layouts de categoria com 'Pedir' por item e um CTA por categoria", () => {
     const o = out();
     expect(o).toContain("cat-talao");
     expect(o).toContain("cat-etiquetas");
     expect(o).toContain("cat-bandeja");
     expect(o).toContain("talao curto");
     expect(o).toContain("Produto trad 1 Gama");
-    expect(o).toContain("https://wa.me/5511922223333?text=Ol%C3%A1!%20Gostaria");
-    expect(o).toContain('aria-label="Perguntar pelo WhatsApp sobre Produto esp 1 Gama"');
+    expect(o).toContain('href="/encomendar?sabor=esp-1"');
+    expect(o).toContain('aria-label="Pedir Produto esp 1 Gama"');
+    expect(o).not.toContain("Perguntar pelo WhatsApp");
+    expect((o.match(/Encomendar estes sabores<\/a>/g) ?? []).length).toBe(4); // uma por categoria
+    expect(o).toContain("https://wa.me/5511922223333?text="); // o WhatsApp direto continua no contato
     expect(o).not.toContain("Rascunho Gama");
   });
 
@@ -110,8 +113,9 @@ describe("ProductCard variantes (caixa-carimbo)", () => {
     const out = render(v);
     expect(out).toContain("Item Alfa Um");
     expect(out).toContain("/ unidade");
-    expect(out).toContain("wa.me/5511911111111");
-    expect(out).toContain('aria-label="Perguntar pelo WhatsApp sobre Item Alfa Um"');
+    expect(out).toContain('href="/encomendar?sabor=item-1"');
+    expect(out).toContain('aria-label="Pedir Item Alfa Um"');
+    expect(out).not.toContain("wa.me");
   });
 
   it("usa texto pendente quando não há preço e omite link sem número", () => {
@@ -136,7 +140,8 @@ describe("ProductCard variantes (caixa-carimbo)", () => {
   it("bandeja usa legenda curta, sem descrição, com link acessível", () => {
     const out = render("bandeja");
     expect(out).not.toContain("Descrição alfa");
-    expect(out).toContain(">WhatsApp<");
+    expect(out).toContain(">Pedir<");
+    expect(out).toContain("<small>/ unidade</small>"); // preço em uma linha, unidade pequena
   });
 
   it("bandeja desenha a marca do sabor com a cor do produto", () => {

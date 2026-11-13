@@ -27,15 +27,22 @@ test("CTA do hero leva ao montador; o contato abre conversa real no WhatsApp com
   await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
 });
 
-test("ProductCard: preço, descrição e link de WhatsApp por produto em cada layout", async ({ page }) => {
+test("cardápio: 'Pedir' por item leva ao montador com 1 unidade e há um CTA por categoria", async ({ page }) => {
   await page.goto("/cardapio");
+  await expect(page.getByText("Perguntar pelo WhatsApp")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Encomendar estes sabores/ })).toHaveCount(4);
   for (const name of ["Produto Talão 1 Gama", "Produto Etiqueta 1 Gama", "Produto Bandeja 1 Gama", "Produto Prosa 1 Gama"]) {
-    const link = page.getByRole("link", { name: `Perguntar pelo WhatsApp sobre ${name}` });
+    const link = page.getByRole("link", { name: `Pedir ${name}`, exact: true });
     await expect(link).toBeVisible();
-    const href = (await link.getAttribute("href"))!;
-    expect(href).toMatch(/^https:\/\/wa\.me\/5511922223333\?text=/);
-    expect(decodeURIComponent(href)).toContain(name);
+    await expect(link).toHaveAttribute("href", /^\/encomendar\?sabor=/);
   }
+  await page.getByRole("link", { name: "Pedir Produto Talão 1 Gama", exact: true }).click();
+  await expect(page).toHaveURL(/\/encomendar\?sabor=produto-a-1$/);
+  await page.locator(".ob[data-ready=true]").waitFor();
+  await expect(page.getByRole("textbox", { name: "Quantidade de Produto Talão 1 Gama" })).toHaveValue("1");
+  await expect(page.locator(".ob-pre")).toContainText("Produto Talão 1 Gama adicionado ao pedido");
+  await expect(page.locator("#item-produto-a-1")).toHaveAttribute("data-picked", "true");
+  await page.goto("/cardapio");
   await expect(page.locator("#cardapio").getByText("R$ 5,00 / unidade")).toBeVisible();
   await expect(page.locator("#cardapio").getByText("Descrição do produto produto-a-1 gama.")).toBeVisible();
 });

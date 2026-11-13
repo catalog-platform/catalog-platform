@@ -214,7 +214,19 @@ test("sem overflow horizontal de 360 a 1920 em todas as páginas", async ({ page
 test("404 usa o tema do site, tem feedback, caminho de volta e passa no axe", async ({ page }) => {
   const res = await page.goto("/nao-existe");
   expect(res?.status()).toBe(404);
-  await expect(page.getByRole("link", { name: "Voltar para o início" })).toBeVisible();
+  const back = page.getByRole("link", { name: "Voltar ao início" });
+  await expect(back).toBeVisible();
+  const box = (await back.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(48);
+  expect(box.width).toBeGreaterThanOrEqual(120);
+  // dentro do tema: cabeçalho com logo e menu, faixa de demonstração, rodapé e fonte do site
+  await expect(page.locator("header.header .brand-img")).toBeVisible();
+  await expect(page.locator("nav[aria-label=Principal]")).toBeVisible();
+  await expect(page.locator(".demo-banner")).toBeVisible();
+  await expect(page.locator("footer.footer")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Essa caixa");
+  await expect(page.getByRole("link", { name: "Ver cardápio" }).last()).toBeVisible();
+  expect(await page.locator("main h1").evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/Big Shoulders|big_shoulders|bigShoulders/i);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).not.toBe("rgb(255, 255, 255)");
   expect(await violations(page)).toEqual([]);
