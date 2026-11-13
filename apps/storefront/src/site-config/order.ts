@@ -222,6 +222,8 @@ export function availableTimeSlots(config: SiteConfig, date: string, now: Date |
 }
 
 export const NO_SLOTS_TODAY_TEXT = "Sem horários disponíveis hoje, escolha outra data.";
+/** Data futura sem horário por causa da antecedência mínima. */
+export const NO_SLOTS_DATE_TEXT = "Sem horários disponíveis nesta data, escolha outra data.";
 
 /** "89010-000", "89010000" ou "89 010.000" (só dígitos e separadores) -> "89010-000"; senão null. */
 export function parseCep(text: string): string | null {

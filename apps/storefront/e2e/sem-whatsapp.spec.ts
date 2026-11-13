@@ -33,6 +33,7 @@ test("montador: Copiar mensagem é o botão primário e o WhatsApp fica desabili
   await page.locator("#ob-date").fill("2026-11-20");
   await page.locator("#ob-time").selectOption("15:00");
   await page.getByRole("radio", { name: "Entrega" }).check();
+  await page.locator("#ob-address").fill("89010-000");
   await page.getByRole("button", { name: "Aumentar Produto Talão 1 Gama" }).click();
   await page.getByRole("button", { name: "Copiar mensagem" }).click();
   await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");

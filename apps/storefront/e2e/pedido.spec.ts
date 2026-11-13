@@ -25,6 +25,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await page.locator("#ob-date").fill("2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await page.getByRole("radio", { name: "Entrega" }).check();
+    await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
     await qty(page, "Produto Talão 1 Gama").fill("6");
     await page.getByRole("button", { name: "Aumentar Produto Etiqueta 1 Gama" }).click();
     await page.locator("#ob-name").fill("Ana Souza");
@@ -42,7 +43,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     expect(text).toContain("6 × Produto Talão 1 Gama");
     expect(text).toContain("1 × Produto Etiqueta 1 Gama");
     expect(text).toContain("Para o dia sex, 20/11 às 15:00");
-    expect(text).toContain("Retirada/entrega: Entrega");
+    expect(text).toContain("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nNome:");
     expect(text).toContain("Nome: Ana Souza");
     expect(text).toContain("Obs.: Sem cebola & com carinho");
     expect(text).toContain("Total estimado: R$ 37,00"); // 6 x 5,00 + 1 x 7,00
@@ -235,14 +236,17 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-15");
   });
 
-  test("antecedência considera o horário: 14/11 15:00 não cumpre 24 h às 23:58 de 13/11", async ({ page }) => {
+  test("antecedência considera o horário: 14/11 15:00 não cumpre 24 h às 23:58 de 13/11 e some da lista", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T23:58:00-03:00"));
     await page.goto("/encomendar");
     await page.locator("#ob-date").fill("2026-11-14");
-    await page.locator("#ob-time").selectOption("15:00");
+    await expect(page.locator("#ob-time option")).toHaveCount(1); // só "Escolha o horário"
+    await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis nesta data, escolha outra data.");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
-    await expect(page.locator("#err-time")).toContainText("24 h de antecedência");
+    await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
     await page.locator("#ob-date").fill("2026-11-15");
+    await expect(page.locator("#hint-time-none")).toHaveCount(0);
+    await page.locator("#ob-time").selectOption("15:00");
     await expect(page.locator("#err-time")).toHaveCount(0);
   });
 

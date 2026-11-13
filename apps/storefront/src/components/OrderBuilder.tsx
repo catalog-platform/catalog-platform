@@ -10,6 +10,7 @@ import {
   MAX_NAME,
   MAX_NOTES,
   MAX_QUANTITY,
+  NO_SLOTS_DATE_TEXT,
   NO_SLOTS_TODAY_TEXT,
   WA_TOO_LONG_TEXT,
   addressRequired,
@@ -20,6 +21,7 @@ import {
   firstErrorField,
   minOrderDate,
   orderTotals,
+  toDateInput,
   pluralUnits,
   validateOrder,
   waLinkTooLong,
@@ -259,7 +261,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
               </select>
               {noSlots && (
                 <p className="ob-hint" id="hint-time-none">
-                  {NO_SLOTS_TODAY_TEXT}
+                  {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
                 </p>
               )}
               {config.isDemo && order.timeSlots.length === 0 && (
