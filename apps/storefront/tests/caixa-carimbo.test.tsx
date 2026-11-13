@@ -1,0 +1,209 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { BrandLink } from "@/components/BrandLink";
+import { Storefront } from "@/components/Storefront";
+import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
+import { Tray } from "@/components/caixa-carimbo/illustration";
+import { WhatsAppButton } from "@/components/caixa-carimbo/WhatsAppButton";
+import { contrastRatio, pickTextColor, themeVars } from "@/site-config/theme";
+import { tenantA, tenantC } from "./fixtures";
+
+const html = (c: Parameters<typeof Storefront>[0]["config"]) => renderToStaticMarkup(<Storefront config={c} />);
+
+describe("Storefront família caixa-carimbo", () => {
+  const out = () => html(tenantC());
+
+  it("renderiza hero, bandeja, carimbo e fita a partir da config", () => {
+    const o = out();
+    expect(o).toContain("Título gama um.");
+    expect(o).toContain("Título gama dois.");
+    expect(o).toContain("Montar caixa gama");
+    expect(o).toContain("Fita gama");
+    expect(o).toContain("ARCO GAMA");
+    expect(o).toContain('aria-label="Bandeja gama de teste"');
+    expect(o).toContain("vazio gama");
+    expect(o).toContain("Kicker gama");
+    expect(o).not.toContain(">exemplo<");
+  });
+
+  it("aplica os layouts de categoria com links reais de WhatsApp", () => {
+    const o = out();
+    expect(o).toContain("cat-talao");
+    expect(o).toContain("cat-etiquetas");
+    expect(o).toContain("cat-bandeja");
+    expect(o).toContain("talao curto");
+    expect(o).toContain("Produto trad 1 Gama");
+    expect(o).toContain("https://wa.me/5511922223333?text=Ol%C3%A1!%20Gostaria");
+    expect(o).toContain('aria-label="Perguntar pelo WhatsApp sobre Produto esp 1 Gama"');
+    expect(o).not.toContain("Rascunho Gama");
+  });
+
+  it("mostra tamanhos de caixa em pontos, comanda, mensagem e remetente", () => {
+    const o = out();
+    expect(o).toContain("meia gama: 6 pontos");
+    expect(o).toContain("cento gama: 100 pontos");
+    expect(o).toContain("Passo gama 1");
+    expect(o).toContain('data-label="Comanda gama ____"');
+    expect(o).toContain("Olá gama!");
+    expect(o).toContain("+55 11 92222-3333");
+    expect(o).toContain("Retirada na loja (fictício)");
+    expect(o).toContain("Remetente gama");
+    expect(o).toContain("<br/>");
+  });
+
+  it("sem WhatsApp, o botão fica desabilitado com rótulo, sem href e sem prometer reserva", () => {
+    const c = tenantC();
+    c.contact.whatsappE164 = null;
+    const o = html(c);
+    expect(o).toContain('aria-disabled="true"');
+    expect(o).toContain("ativa quando o número for aprovado");
+    expect(o).not.toContain("wa.me");
+    expect(o).toContain("não reserva produtos");
+  });
+
+  it("em demonstração mostra banner, selo de exemplo e rótulos pendentes", () => {
+    const c = tenantC();
+    c.isDemo = true;
+    c.contact.whatsappE164 = null;
+    c.contact.hours = null;
+    const o = html(c);
+    expect(o).toContain("Demonstração:");
+    expect(o).toContain(">exemplo<");
+    expect(o).toContain("Pendente de aprovação");
+  });
+
+  it("fora de demonstração omite linhas de contato sem dado", () => {
+    const c = tenantC();
+    c.contact.hours = null;
+    expect(html(c)).not.toContain("Horário de atendimento");
+  });
+
+  it("cardápio vazio orienta o usuário", () => {
+    const c = tenantC();
+    c.products.forEach((p) => (p.status = "DRAFT"));
+    expect(html(c)).toContain("O cardápio ainda está sendo preparado.");
+  });
+
+  it("sem marca fixa: tenant genérico não recebe nada da família nem do outro tenant", () => {
+    const a = html(tenantA());
+    expect(a).not.toContain('class="site cc"');
+    expect(a).not.toContain("Gama");
+    const c = out();
+    expect(c).not.toContain("Alfa");
+    expect(c).toContain("--c-accent:#9C2A14");
+    expect(c).toContain("var(--font-big-shoulders)");
+  });
+});
+
+describe("ProductCard variantes (caixa-carimbo)", () => {
+  const product = { ...tenantA().products[0]!, fillingColor: "#7C8A3C" };
+  const opts = { ink: "#1C1511", paper: "#EBD7B0" };
+  const render = (variant: "talao" | "etiqueta" | "bandeja") =>
+    renderToStaticMarkup(
+      <ProductCardCaixa product={product} whatsappE164="5511911111111" variant={variant} pricePending="R$ —" textOptions={opts} />,
+    );
+
+  it.each(["talao", "etiqueta", "bandeja"] as const)("%s mostra nome, preço e link com nome acessível", (v) => {
+    const out = render(v);
+    expect(out).toContain("Item Alfa Um");
+    expect(out).toContain("/ unidade");
+    expect(out).toContain("wa.me/5511911111111");
+    expect(out).toContain('aria-label="Perguntar pelo WhatsApp sobre Item Alfa Um"');
+  });
+
+  it("usa texto pendente quando não há preço e omite link sem número", () => {
+    const out = renderToStaticMarkup(
+      <ProductCardCaixa product={{ ...product, priceCents: null }} whatsappE164={null} variant="talao" pricePending="R$ —" textOptions={opts} />,
+    );
+    expect(out).toContain("R$ —");
+    expect(out).not.toContain("wa.me");
+  });
+
+  it("etiqueta escolhe texto claro em fundo escuro e escuro em fundo claro", () => {
+    const dark = renderToStaticMarkup(
+      <ProductCardCaixa product={{ ...product, fillingColor: "#4A4424" }} whatsappE164={null} variant="etiqueta" textOptions={opts} />,
+    );
+    expect(dark).toContain("color:#EBD7B0");
+    const light = renderToStaticMarkup(
+      <ProductCardCaixa product={{ ...product, fillingColor: "#F1B52E" }} whatsappE164={null} variant="etiqueta" textOptions={opts} />,
+    );
+    expect(light).toContain("color:#1C1511");
+  });
+
+  it("bandeja usa legenda curta, sem descrição, com link acessível", () => {
+    const out = render("bandeja");
+    expect(out).not.toContain("Descrição alfa");
+    expect(out).toContain(">WhatsApp<");
+  });
+
+  it("bandeja desenha a marca do sabor com a cor do produto", () => {
+    expect(render("bandeja")).toContain("--m:#7C8A3C");
+  });
+});
+
+describe("ilustração e CTA", () => {
+  it("Tray principal é role=img; a pequena é decorativa e sem fita", () => {
+    const big = renderToStaticMarkup(
+      <Tray cells={[0, -1]} fillings={["#111111"]} ariaLabel="Rótulo" emptyLabel="vazio" ribbon="fita" />,
+    );
+    expect(big).toContain('role="img"');
+    expect(big).toContain('aria-label="Rótulo"');
+    expect(big).toContain("fita");
+    const small = renderToStaticMarkup(<Tray cells={[0]} fillings={[]} ariaLabel="" small ribbon="fita" />);
+    expect(small).toContain('aria-hidden="true"');
+    expect(small).not.toContain("fita");
+  });
+
+  it("WhatsAppButton: link ativo com número, botão aria-disabled sem número", () => {
+    const on = renderToStaticMarkup(<WhatsAppButton e164="5511900000000" message="Oi" label="Pedir" disabledNote="nota" />);
+    expect(on).toContain('href="https://wa.me/5511900000000?text=Oi"');
+    expect(on).not.toContain("nota");
+    const off = renderToStaticMarkup(<WhatsAppButton e164={null} message="Oi" label="Pedir" disabledNote="nota" />);
+    expect(off).toContain("aria-disabled");
+    expect(off).toContain("nota");
+    expect(off).not.toContain("href");
+  });
+});
+
+describe("contraste", () => {
+  const opts = { ink: "#1C1511", paper: "#EBD7B0" };
+  it("calcula razão WCAG e escolhe a melhor opção", () => {
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 0);
+    expect(pickTextColor("#4A4424", opts).color).toBe("#EBD7B0");
+    expect(pickTextColor("#F1B52E", opts).color).toBe("#1C1511");
+    expect(pickTextColor("#4A4424", opts).ratio).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("BrandLink", () => {
+  it("sem logo mostra o nome em texto", () => {
+    const o = renderToStaticMarkup(<BrandLink config={tenantC()} />);
+    expect(o).toContain("Forneria Gama Teste");
+    expect(o).not.toContain("<img");
+  });
+  it("com logo usa alt = nome, dimensões explícitas e link para /", () => {
+    const c = tenantC();
+    c.theme.logoUrl = "/brand/x.webp";
+    const o = renderToStaticMarkup(<BrandLink config={c} />);
+    expect(o).toContain('alt="Forneria Gama Teste"');
+    expect(o).toContain('width="64"');
+    expect(o).toContain('height="64"');
+    expect(o).toContain('href="/"');
+  });
+});
+
+describe("themeVars (caixa-carimbo)", () => {
+  it("expõe tokens opcionais e mapeia fontes auto-hospedadas", () => {
+    const v = themeVars(tenantC()) as Record<string, string>;
+    expect(v["--c-accent"]).toBe("#9C2A14");
+    expect(v["--c-surface-dark"]).toBe("#2A1D15");
+    expect(v["--f-heading"]).toContain("--font-big-shoulders");
+    expect(v["--f-body"]).toContain("--font-bitter");
+  });
+
+  it("tema genérico não define tokens opcionais e preserva família CSS desconhecida", () => {
+    const v = themeVars(tenantA()) as Record<string, string>;
+    expect(v["--c-accent"]).toBeUndefined();
+    expect(v["--f-heading"]).toBe("serif");
+  });
+});

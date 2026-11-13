@@ -1,3 +1,4 @@
+import { effectiveFillings, MIN_TEXT_CONTRAST, pickTextColor, textOptions } from "./theme";
 import { siteConfigSchema, type SiteConfig } from "./schema";
 
 export type ValidationResult =
@@ -37,6 +38,20 @@ export function validateSiteConfig(input: unknown): ValidationResult {
   duplicates(config.categories.map((c) => c.key)).forEach((k) => errors.push(`categories: chave duplicada "${k}".`));
   duplicates(config.products.map((p) => p.key)).forEach((k) => errors.push(`products: chave duplicada "${k}".`));
   duplicates(config.products.map((p) => p.slug)).forEach((s) => errors.push(`products: slug duplicado "${s}".`));
+
+  duplicates(config.boxSizes.map((b) => b.key)).forEach((k) => errors.push(`boxSizes: chave duplicada "${k}".`));
+  const text = textOptions(config);
+  const lowContrast = (where: string, color: string) => {
+    if (pickTextColor(color, text).ratio < MIN_TEXT_CONTRAST) {
+      errors.push(`${where}: cor ${color} não permite contraste mínimo ${MIN_TEXT_CONTRAST}:1 com a tinta (theme.colors.primary) nem com o papel (theme.colors.paper).`);
+    }
+  };
+  config.theme.colors.fillings.forEach((c, i) => lowContrast(`theme.colors.fillings[${i}]`, c));
+  config.products.forEach((p) => p.fillingColor && lowContrast(`products.${p.key}.fillingColor`, p.fillingColor));
+  const fillingCount = effectiveFillings(config).length;
+  config.hero.tray?.cells.forEach((c, i) => {
+    if (c >= fillingCount) errors.push(`hero.tray.cells[${i}]: índice ${c} fora de theme.colors.fillings (${fillingCount} cores).`);
+  });
 
   const categoryKeys = new Set(config.categories.map((c) => c.key));
   for (const p of config.products) {

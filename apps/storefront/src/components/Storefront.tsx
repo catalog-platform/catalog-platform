@@ -1,14 +1,20 @@
-import Link from "next/link";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
-import { menuSections, whatsappLink } from "@/site-config/format";
+import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
+import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
+import { CaixaCarimboStorefront } from "./caixa-carimbo/CaixaCarimboStorefront";
 
-/** Componente de composição: toda marca, texto e cor vêm do SiteConfig. */
+/** Componente de composição: toda marca, texto e cor vêm do SiteConfig. A família visual vem de theme.family. */
 export function Storefront({ config }: { config: SiteConfig }) {
-  const { identity, contact, navigation } = config;
+  if (config.theme.family === "caixa-carimbo") return <CaixaCarimboStorefront config={config} />;
+  return <GenericStorefront config={config} />;
+}
+
+function GenericStorefront({ config }: { config: SiteConfig }) {
+  const { identity, contact, navigation, sections: copy } = config;
   const sections = menuSections(config);
   const style = themeVars(config);
 
@@ -19,14 +25,12 @@ export function Storefront({ config }: { config: SiteConfig }) {
       </a>
       {config.isDemo && (
         <p className="demo-banner" role="note">
-          Demonstração: conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+          <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
         </p>
       )}
 
       <header className="header">
-        <Link className="brand" href="/">
-          {identity.displayName}
-        </Link>
+        <BrandLink config={config} />
         <NavMenu items={navigation} />
       </header>
 
@@ -40,7 +44,8 @@ export function Storefront({ config }: { config: SiteConfig }) {
         </section>
 
         <section id="cardapio" className="menu" aria-labelledby="menu-title">
-          <h2 id="menu-title">Cardápio</h2>
+          <h2 id="menu-title">{copy.menu.heading}</h2>
+          {copy.menu.note && <p className="note">{copy.menu.note}</p>}
           {sections.length === 0 ? (
             <EmptyState title="O cardápio ainda está sendo preparado.">
               Volte em breve ou fale com a gente para saber o que está disponível.
@@ -60,9 +65,9 @@ export function Storefront({ config }: { config: SiteConfig }) {
         </section>
 
         <section id="contato" className="contact" aria-labelledby="contact-title">
-          <h2 id="contact-title">Contato e encomendas</h2>
+          <h2 id="contact-title">{copy.contact.heading}</h2>
           {contact.whatsappE164 ? (
-            <a className="btn" href={whatsappLink(contact.whatsappE164, "Olá! Gostaria de fazer uma encomenda.")}>
+            <a className="btn" href={whatsappLink(contact.whatsappE164, orderMessageText(config))}>
               Chamar no WhatsApp
             </a>
           ) : (

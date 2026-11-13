@@ -349,3 +349,17 @@ section {
   font: inherit;
   cursor: pointer;
 }
+
+/* Logo no cabeçalho: tamanho fixo (sem layout shift), sem moldura de texto. */
+.brand-logo {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  border-radius: 50%;
+}
+.brand-img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}

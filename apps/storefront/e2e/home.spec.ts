@@ -2,24 +2,113 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+const violations = async (page: Page) => (await axe(page)).violations.map((v) => `${v.id}: ${v.help}`);
+const noOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-test("demo rotulada, noindex e sem overflow horizontal", async ({ page }) => {
+// Site demo das empadas (clients/empadas/site-config.example.json), preview.
+test.use({ baseURL: "http://localhost:3101" });
+
+test("demo rotulada, noindex, direção A e sem overflow horizontal", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("note")).toContainText("Demonstração");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(overflow).toBe(false);
+  await expect(page.locator(".site.cc")).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
 });
 
-test("estado de cardápio vazio e de contato ausente orientam o usuário", async ({ page }) => {
+test("fontes são auto-hospedadas: sem requisição externa, famílias carregadas e woff2 com 200", async ({ page }) => {
+  const external: string[] = [];
+  const woff2: { url: string; status: number }[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).hostname !== "localhost") external.push(r.url());
+  });
+  page.on("response", (r) => {
+    if (r.url().includes(".woff2")) woff2.push({ url: r.url(), status: r.status() });
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  // Só as duas famílias reais (os fallbacks com size-adjust do next/font não têm arquivo para baixar).
+  const loaded = await page.evaluate(async () => {
+    const out: Record<string, boolean> = {};
+    for (const [family, weight] of [["bitter", 400], ["bigShoulders", 900]] as const) {
+      try {
+        await document.fonts.load(`${weight} 1em ${family}`);
+      } catch {
+        // a rejeição é tratada abaixo, pelo estado das FontFace
+      }
+      out[family] = Array.from(document.fonts).some((f) => f.family === family && f.status === "loaded");
+    }
+    await document.fonts.ready;
+    return out;
+  });
+  expect(external).toEqual([]);
+  expect(loaded).toEqual({ bitter: true, bigShoulders: true });
+  expect(woff2.length).toBeGreaterThanOrEqual(2);
+  expect(woff2.every((f) => f.status === 200)).toBe(true);
+});
+
+test("WhatsApp desabilitado com rótulo visível quando não há número", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#cardapio .state")).toBeVisible();
-  await expect(page.locator("#contato .state")).toBeVisible();
+  const btn = page.locator("#conteudo .tampa .etiqueta-btn");
+  await expect(btn).toHaveAttribute("aria-disabled", "true");
+  await expect(btn).toContainText("ativa quando o número for aprovado");
+  expect(await btn.evaluate((el) => el.tagName === "BUTTON" && !el.hasAttribute("href"))).toBe(true);
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+});
+
+test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#cardapio .talao").first()).toBeVisible();
+  await expect(page.locator("#cardapio .tags")).toBeVisible();
+  await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
+  await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
+  await expect(page.locator("#cardapio").getByText("[PRODUTO A1 — PENDENTE]")).toBeVisible();
+  await expect(page.locator(".nota-menu")).toContainText("Valores de exemplo, só para visualizar. Os preços reais serão definidos pela Lena.");
+  await expect(page.locator("#cardapio .talao").first().locator(".pr").first()).toHaveText(/R\$\s7,50/);
+  await expect(page.locator("#cardapio .talao.curto .pr")).toHaveText([/7,00/, /8,00/, /9,00/]);
+  await expect(page.locator("#cardapio").getByText("R$ —")).toHaveCount(0);
+});
+
+test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto continua pendente", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Lena/);
+  await expect(page.getByRole("link", { name: "Lena" }).first()).toHaveAttribute("href", "/");
+  await expect(page.locator("#contato")).toContainText("Lena");
+  await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
+  for (const nome of ["Limão", "Maracujá", "Morango"]) {
+    await expect(page.locator("#cardapio .talao.curto").getByRole("heading", { name: nome })).toBeVisible();
+  }
+  await expect(page.locator("#cardapio .talao.curto li")).toHaveCount(3);
+});
+
+test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const logo = page.locator(".brand-img");
+  await expect(logo).toHaveAttribute("alt", "Lena");
+  expect(await logo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  const box = (await logo.boundingBox())!;
+  expect(box.width).toBe(64);
+  expect(box.height).toBe(64);
+  await expect(page.locator('link[rel~="icon"]').first()).toHaveAttribute("href", "/brand/lena-logo.webp");
+  expect((await page.request.get("/brand/lena-logo.webp")).status()).toBe(200);
+  const headerFits = await page.evaluate(() => {
+    const h = document.querySelector("header.header")!;
+    return h.scrollWidth <= h.clientWidth;
+  });
+  expect(headerFits).toBe(true);
+});
+
+test("com a logo, o foco do teclado chega ao link da marca e o skip-link continua primeiro", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Ir para o conteúdo" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("a.brand-logo")).toBeFocused();
 });
 
 test("skip-link leva o foco ao conteúdo principal", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Ir para o conteúdo" });
   await expect(skip).toBeFocused();
@@ -40,23 +129,37 @@ test("menu: desktop inline, mobile com disclosure, Escape fecha e devolve o foco
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Contato" })).toBeVisible();
-  expect((await axe(page)).violations).toEqual([]);
+  expect(await violations(page)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
 });
 
-test("sem violações automáticas de acessibilidade (axe, WCAG AA)", async ({ page }) => {
+test("sem violações automáticas de acessibilidade (axe, WCAG 2.2 AA)", async ({ page }) => {
   await page.goto("/");
-  expect((await axe(page)).violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(await violations(page)).toEqual([]);
+});
+
+test("prefers-reduced-motion desliga a animação do carimbo", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const name = await page.locator(".carimbo").evaluate((el) => getComputedStyle(el).animationName);
+  expect(name).toBe("none");
+});
+
+test("sem overflow horizontal de 360 a 1920", async ({ page }) => {
+  for (const width of [360, 390, 768, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    expect(await noOverflow(page), `overflow em ${width}px`).toBe(true);
+  }
 });
 
 test("404 usa o tema do site, tem feedback, caminho de volta e passa no axe", async ({ page }) => {
   const res = await page.goto("/nao-existe");
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Voltar para o início" })).toBeVisible();
-  // tema do tenant aplicado (cor de fundo vem da config, não do padrão do navegador)
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).not.toBe("rgb(255, 255, 255)");
-  expect((await axe(page)).violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(await violations(page)).toEqual([]);
 });
