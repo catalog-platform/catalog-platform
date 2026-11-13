@@ -16,6 +16,9 @@ Na raiz do projeto, executar `python -m http.server 8000` e abrir `http://localh
 ## Publicar
 O workflow `.github/workflows/backlog-pages.yml` valida alterações e **somente publica** `backlog/` no GitHub Pages quando o proprietário habilitar Pages > Source = GitHub Actions e definir a variável do repositório `PUBLISH_BACKLOG_PAGES=true`. Sem esse opt-in, o deploy é ignorado. Como Pages tende a ser público, **não** publicar tickets confidenciais ou dados de clientes. Caso backlog seja privado, usar hosting com autenticação — não pressupor que repo privado torna Pages privado.
 
+## Decisão do proprietário (2026-11-13)
+O backlog **não** será publicado no GitHub Pages. O painel é consultado localmente. O workflow de Pages continua opt-in e desabilitado; mudar isso exige nova decisão do proprietário.
+
 ## Evolução futura
 Painel autenticado dentro do Admin + dados sincronizados de Issues/Projects ou do próprio backend, com permissões e histórico. Não implementar antes de necessidade real.
 

@@ -146,7 +146,7 @@
       "phase": "F0",
       "title": "Backlog visual, publicação GitHub Pages e validação dos estados",
       "description": "",
-      "status": "blocked",
+      "status": "done",
       "priority": "high",
       "owner": "DevSecOps",
       "dependsOn": [
@@ -156,12 +156,12 @@
         "Painel online filtra cartões e status reflete JSON após merge"
       ],
       "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "commit": "e317f75bb702923aa236f5dbd7b03888fc977e43",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/6",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": ["Painel local verificado com Playwright em 1440 e 390 px: 31 cartoes, contagens por status iguais ao data.json (3 done, 2 in_review, 1 blocked, 25 todo), sem erros de console nem overflow","Workflow de Pages ja existe, opt-in via PUBLISH_BACKLOG_PAGES; nao habilitado"],
-      "blockedReason": "Publicar online exige decisao do proprietario: GitHub Pages tende a ser publico mesmo com repo privado e o backlog tem dados internos. Opcoes: publicar assim mesmo, ou usar hosting autenticado."
+      "completedAt": "2026-11-13",
+      "evidence": ["Painel local verificado com Playwright em 1440 e 390 px: 31 cartoes, contagens por status iguais ao data.json (3 done, 2 in_review, 1 blocked, 25 todo), sem erros de console nem overflow","Decisao do proprietario (chat, 2026-11-13): NAO publicar o backlog no GitHub Pages; o criterio de painel online foi dispensado e o painel e usado localmente","Workflow de Pages permanece opt-in e desabilitado (PUBLISH_BACKLOG_PAGES nao definido)"],
+      "blockedReason": null
     },
     {
       "id": "F0-07",
