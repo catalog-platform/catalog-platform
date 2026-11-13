@@ -1,0 +1,295 @@
+import { describe, expect, it } from "vitest";
+import { siteConfigSchema } from "@/site-config/schema";
+import { publishErrors, validateSiteConfig } from "@/site-config/validate";
+import { whatsappLink } from "@/site-config/format";
+import {
+  buildOrderMessage,
+  clampQuantity,
+  emptyOrderState,
+  firstErrorField,
+  formatOrderDate,
+  minOrderDate,
+  orderTotals,
+  orderableProducts,
+  parseDateInput,
+  pluralUnits,
+  validateOrder,
+  waLinkTooLong,
+  WA_LINK_MAX,
+  WA_TOO_LONG_TEXT,
+  type OrderState,
+} from "@/site-config/order";
+import { caixaInput, legacyTenantA, tenantA, tenantC } from "./fixtures";
+
+const NOW = new Date(2026, 10, 13, 10, 0); // 13/11/2026 10:00 local (sexta)
+
+function cfg(order: Record<string, unknown> = {}) {
+  const input = caixaInput();
+  return siteConfigSchema.parse({ ...input, order: { ...input.order, ...order } });
+}
+const state = (over: Partial<OrderState> = {}): OrderState => ({ ...emptyOrderState(), ...over });
+
+describe("datas sem bug de fuso", () => {
+  it("formata dia da semana e dd/MM", () => {
+    expect(formatOrderDate("2026-11-20")).toBe("sex, 20/11");
+    expect(formatOrderDate("2026-01-01")).toBe("qui, 01/01");
+    expect(formatOrderDate("2026-11-22")).toBe("dom, 22/11");
+  });
+  it("rejeita datas inexistentes", () => {
+    expect(parseDateInput("2026-02-30")).toBeNull();
+    expect(formatOrderDate("")).toBe("");
+    expect(formatOrderDate("20/11/2026")).toBe("");
+  });
+  it("min do input date usa o relógio local mais a antecedência", () => {
+    expect(minOrderDate(cfg(), NOW)).toBe("2026-11-13");
+    expect(minOrderDate(cfg({ minLeadHours: 48 }), NOW)).toBe("2026-11-15");
+    expect(minOrderDate(cfg({ minLeadHours: 24 }), new Date(2026, 10, 13, 23, 30))).toBe("2026-11-14");
+  });
+});
+
+describe("buildOrderMessage", () => {
+  const full = (c = cfg({ fulfillmentOptions: [{ key: "retirada", label: "Retirada" }, { key: "entrega", label: "Entrega" }] })) => ({
+    c,
+    s: state({
+      date: "2026-11-20",
+      time: "15:00",
+      fulfillment: "entrega",
+      quantities: { "trad-1": 6, "esp-2": 1 },
+      name: "  Ana   Souza ",
+      notes: "Sem\ncebola",
+    }),
+  });
+
+  it("monta a mensagem padrão completa", () => {
+    const { c, s } = full();
+    expect(buildOrderMessage(c, s)).toBe(
+      [
+        "Olá! Quero encomendar na Forneria Gama Teste:",
+        "6 × Produto trad 1 Gama",
+        "1 × Produto esp 2 Gama",
+        "Para o dia sex, 20/11 às 15:00",
+        "Retirada/entrega: Entrega",
+        "Nome: Ana Souza",
+        "Obs.: Sem cebola",
+        "Total estimado: R$ 40,08",
+        "Pode confirmar a disponibilidade?",
+      ].join("\n"),
+    );
+  });
+  it("omite linhas vazias e não quebra a frase de data", () => {
+    const c = cfg();
+    expect(buildOrderMessage(c, state({ quantities: { "trad-1": 2 } }))).toBe(
+      "Olá! Quero encomendar na Forneria Gama Teste:\n2 × Produto trad 1 Gama\nTotal estimado: R$ 10,02\nPode confirmar a disponibilidade?",
+    );
+    expect(buildOrderMessage(c, state({ date: "2026-11-20", quantities: { "trad-1": 1 } }))).toContain("\nPara o dia sex, 20/11\n");
+    expect(buildOrderMessage(c, state({ time: "09:30", quantities: { "trad-1": 1 } }))).toContain("\nPara as 09:30\n");
+  });
+  it("usa template configurável e ignora linhas sem dados", () => {
+    const c = cfg({ messageTemplate: "Pedido {marca}\n{itens}\nQuando: {data} / {hora}\nCliente: {nome}\nEntrega: {entrega}" });
+    const out = buildOrderMessage(c, state({ date: "2026-11-20", time: "08:00", quantities: { "trad-1": 3 } }));
+    expect(out).toBe("Pedido Forneria Gama Teste\n3 × Produto trad 1 Gama\nQuando: sex, 20/11 / 08:00");
+  });
+  it("ignora produtos fora do cardápio, quantidades inválidas e limita a 999", () => {
+    const c = cfg();
+    const out = buildOrderMessage(c, state({ quantities: { "rascunho-gama": 5, inexistente: 2, "trad-1": 5000, "trad-2": -3 } }));
+    expect(out).toContain("999 × Produto trad 1 Gama");
+    expect(out).not.toContain("Rascunho");
+    expect(out).not.toContain("trad 2");
+  });
+  it("sem preço em algum item, não mostra total", () => {
+    const input = caixaInput();
+    input.products![0]!.priceCents = null;
+    const c = siteConfigSchema.parse(input);
+    const out = buildOrderMessage(c, state({ quantities: { "trad-1": 1, "trad-2": 1 } }));
+    expect(out).not.toContain("Total estimado");
+    expect(orderTotals(c, state({ quantities: { "trad-1": 1 } })).totalCents).toBeNull();
+  });
+  it("totais e plural", () => {
+    const c = cfg();
+    expect(orderTotals(c, state({ quantities: { "trad-1": 6, "esp-2": 1 } }))).toEqual({ units: 7, totalCents: 4008 });
+    expect(orderTotals(c, state())).toEqual({ units: 0, totalCents: null });
+    expect(pluralUnits(c, 1)).toBe("1 empada");
+    expect(pluralUnits(c, 12)).toBe("12 empadas");
+    expect(clampQuantity(Number.NaN)).toBe(0);
+    expect(clampQuantity(3.9)).toBe(3);
+  });
+  it("é pura: não altera o estado", () => {
+    const { c, s } = full();
+    const before = JSON.stringify(s);
+    buildOrderMessage(c, s);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  it("produtos do montador: só PUBLISHED em categorias ativas", () => {
+    expect(orderableProducts(tenantC()).map((p) => p.key)).not.toContain("rascunho-gama");
+    expect(orderableProducts(tenantC())).toHaveLength(8);
+  });
+});
+
+describe("link do WhatsApp com caracteres especiais", () => {
+  it("codifica acentos, quebras de linha, & # ? % e emoji", () => {
+    const msg = "Olá! 2 × Pão & Queijo #1?\n100% ok 😀";
+    const link = whatsappLink("5511922223333", msg);
+    expect(link.startsWith("https://wa.me/5511922223333?text=")).toBe(true);
+    expect(link).not.toMatch(/[\s&#](?!.*text=)/);
+    const text = link.split("?text=")[1]!;
+    expect(text).not.toMatch(/[ \n&#?%](?![0-9A-F]{2})/);
+    expect(decodeURIComponent(text)).toBe(msg);
+  });
+});
+
+describe("validateOrder", () => {
+  const ok = state({ date: "2026-11-20", time: "15:00", fulfillment: "retirada", quantities: { "trad-1": 1 } });
+  const withFulfillment = () => cfg({ fulfillmentOptions: [{ key: "retirada", label: "Retirada" }] });
+
+  it("pedido completo é válido", () => {
+    expect(validateOrder(withFulfillment(), ok, NOW)).toEqual({});
+  });
+  it("mensagens em pt-BR para campos vazios, na ordem dos campos", () => {
+    const errs = validateOrder(withFulfillment(), state(), NOW);
+    expect(errs).toEqual({
+      date: "Escolha a data.",
+      time: "Escolha o horário.",
+      fulfillment: "Escolha retirada ou entrega.",
+      items: "Escolha ao menos uma empada.",
+    });
+    expect(firstErrorField(errs)).toBe("date");
+    expect(firstErrorField({})).toBeNull();
+  });
+  it("sem opções de entrega configuradas, não exige", () => {
+    expect(validateOrder(cfg(), { ...ok, fulfillment: "" }, NOW).fulfillment).toBeUndefined();
+  });
+  it("data passada, antecedência e dias bloqueados", () => {
+    expect(validateOrder(cfg(), { ...ok, date: "2026-11-12" }, NOW).date).toMatch(/já passou/);
+    expect(validateOrder(cfg(), { ...ok, date: "2026-11-13" }, NOW).date).toBeUndefined();
+    expect(validateOrder(cfg({ minLeadHours: 48 }), { ...ok, date: "2026-11-14" }, NOW).date).toMatch(/48 h de antecedência/);
+    expect(validateOrder(cfg({ blockedWeekdays: [0] }), { ...ok, date: "2026-11-22" }, NOW).date).toMatch(/domingo/);
+    expect(validateOrder(cfg({ minLeadHours: 24 }), { ...ok, date: "2026-11-14", time: "09:00" }, NOW).time).toMatch(/antecedência/);
+    expect(validateOrder(cfg({ minLeadHours: 24 }), { ...ok, date: "2026-11-14", time: "11:00" }, NOW).time).toBeUndefined();
+  });
+  it("horário precisa estar na lista quando há timeSlots", () => {
+    const c = cfg({ timeSlots: ["09:00", "15:00"] });
+    expect(validateOrder(c, { ...ok, time: "10:00" }, NOW).time).toMatch(/lista/);
+    expect(validateOrder(c, ok, NOW).time).toBeUndefined();
+  });
+  it("limites de nome e observações (280)", () => {
+    expect(validateOrder(cfg(), { ...ok, notes: "x".repeat(281) }, NOW).notes).toMatch(/280/);
+    expect(validateOrder(cfg(), { ...ok, notes: "x".repeat(280) }, NOW).notes).toBeUndefined();
+  });
+});
+
+describe("schema retrocompatível (schemaVersion 1)", () => {
+  it("config antiga ganha defaults do montador", () => {
+    const c = tenantA();
+    expect(c.schemaVersion).toBe(1);
+    expect(c.order.minLeadHours).toBe(0);
+    expect(c.order.blockedWeekdays).toEqual([]);
+    expect(c.order.timeSlots).toEqual([]);
+    expect(c.order.fulfillmentOptions).toEqual([]);
+    expect(c.order.messageTemplate).toBeNull();
+    expect(c.order.unitNoun.plural).toBe("empadas");
+    expect(c.home.highlightKeys).toEqual([]);
+    expect(c.seo.pages).toEqual({ cardapio: null, encomendar: null, contato: null });
+    expect(buildOrderMessage(c, state({ quantities: { "item-1": 2 } }))).toContain("2 × Item Alfa Um");
+  });
+  it("valida marcadores, horários, chaves e destaques", () => {
+    const bad = (extra: Record<string, unknown>, home?: Record<string, unknown>) =>
+      validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, ...extra }, ...(home ? { home } : {}) });
+    expect(bad({ messageTemplate: "Oi {nada}" })).toMatchObject({ ok: false });
+    expect(bad({ timeSlots: ["25:00"] })).toMatchObject({ ok: false });
+    expect(bad({ timeSlots: ["09:00", "09:00"] })).toMatchObject({ ok: false });
+    expect(bad({ fulfillmentOptions: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).toMatchObject({ ok: false });
+    expect(bad({}, { highlightKeys: ["nao-existe"] })).toMatchObject({ ok: false });
+    expect(bad({ blockedWeekdays: [7] })).toMatchObject({ ok: false });
+    expect(bad({ messageTemplate: "{marca}: {itens}" })).toMatchObject({ ok: true });
+  });
+  it("publishErrors continua bloqueando demo, não publicável e placeholders", () => {
+    const c = tenantC();
+    expect(publishErrors(c).some((e) => e.includes("isDemo"))).toBe(false);
+    const demo = { ...c, isDemo: true, publishable: false };
+    const errs = publishErrors(demo);
+    expect(errs.some((e) => e.includes("isDemo=true"))).toBe(true);
+    expect(errs.some((e) => e.includes("publishable=false"))).toBe(true);
+    const ph = siteConfigSchema.parse({ ...caixaInput(), order: { ...caixaInput().order, messageTemplate: "[PENDENTE] {itens}" } });
+    expect(publishErrors(ph).some((e) => e.includes("placeholders"))).toBe(true);
+  });
+  it("legacy continua parseando sem os campos novos", () => {
+    expect(siteConfigSchema.safeParse(legacyTenantA()).success).toBe(true);
+  });
+});
+
+describe("mensagem: rótulo de exemplo fica fora do texto", () => {
+  it("usa messageLabel na mensagem e label só na tela", () => {
+    const c = cfg({
+      fulfillmentOptions: [{ key: "retirada", label: "Retirada (opção de exemplo)", messageLabel: "Retirada" }],
+    });
+    const out = buildOrderMessage(c, state({ fulfillment: "retirada", quantities: { "trad-1": 1 } }));
+    expect(out).toContain("\nRetirada/entrega: Retirada\n");
+    expect(out).not.toContain("exemplo");
+  });
+  it("sem messageLabel, usa o label", () => {
+    const c = cfg({ fulfillmentOptions: [{ key: "entrega", label: "Entrega" }] });
+    expect(buildOrderMessage(c, state({ fulfillment: "entrega", quantities: { "trad-1": 1 } }))).toContain("Retirada/entrega: Entrega");
+  });
+});
+
+describe("tamanho do link wa.me com cardápio grande", () => {
+  function big(count: number) {
+    const input = caixaInput();
+    input.products = Array.from({ length: count }, (_, i) => ({
+      key: `item-${i}`,
+      name: `Empada especial de camarão com catupiry e azeitona número ${i + 1}`,
+      slug: `item-${i}`,
+      description: null,
+      priceCents: 1000 + i,
+      unitLabel: "unidade",
+      imageUrl: null,
+      fillingColor: null,
+      categoryKeys: ["trad"],
+      status: "PUBLISHED" as const,
+      availabilityMode: "MadeToOrder" as const,
+      trackStock: false,
+    }));
+    return siteConfigSchema.parse(input);
+  }
+  const link = (c: ReturnType<typeof big>, n: number, notes = "") => {
+    const q = Object.fromEntries(c.products.map((p) => [p.key, n]));
+    return whatsappLink("5511922223333", buildOrderMessage(c, state({ date: "2026-11-20", time: "15:00", quantities: q, notes })));
+  };
+
+  it("45 itens com nomes longos passam do limite; poucos itens não", () => {
+    const c = big(45);
+    const long = link(c, 12);
+    console.log(`[wa.me] 45 itens com nomes longos: ${long.length} caracteres (limite ${WA_LINK_MAX}); 3 itens: ${link(big(3), 12).length}`);
+    expect(waLinkTooLong(long)).toBe(true);
+    expect(long.length).toBeGreaterThan(WA_LINK_MAX);
+    expect(waLinkTooLong(link(big(3), 12))).toBe(false);
+    expect(WA_TOO_LONG_TEXT).toBe("Pedido muito grande, use Copiar mensagem.");
+  });
+  it("a mensagem em si continua completa (copiar funciona sempre)", () => {
+    const c = big(45);
+    const q = Object.fromEntries(c.products.map((p) => [p.key, 1]));
+    const msg = buildOrderMessage(c, state({ quantities: q }));
+    expect(msg.split("\n").filter((l) => l.startsWith("1 × ")).length).toBe(45);
+  });
+});
+
+describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)", () => {
+  it("23:30 com antecedência de 1 h já é o dia seguinte, em qualquer fuso", () => {
+    const now = new Date(2026, 10, 13, 23, 30);
+    expect(minOrderDate(cfg({ minLeadHours: 1 }), now)).toBe("2026-11-14");
+    expect(minOrderDate(cfg({ minLeadHours: 0 }), now)).toBe("2026-11-13");
+  });
+  it("a data escolhida é a data de calendário: 20/11 é sexta em qualquer fuso", () => {
+    expect(formatOrderDate("2026-11-20")).toBe("sex, 20/11");
+    const c = cfg();
+    const out = buildOrderMessage(c, state({ date: "2026-11-20", time: "00:00", quantities: { "trad-1": 1 } }));
+    expect(out).toContain("Para o dia sex, 20/11 às 00:00");
+  });
+  it("antecedência considera data e hora locais", () => {
+    const c = cfg({ minLeadHours: 24 });
+    const now = new Date(2026, 10, 13, 23, 58);
+    const ok = state({ date: "2026-11-14", time: "15:00", quantities: { "trad-1": 1 } });
+    expect(validateOrder(c, ok, now).time).toMatch(/24 h/);
+    expect(validateOrder(c, { ...ok, date: "2026-11-15" }, now).time).toBeUndefined();
+  });
+});

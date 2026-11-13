@@ -1,0 +1,218 @@
+import type { Product, SiteConfig } from "./schema";
+import { formatPrice, menuSections } from "./format";
+
+/**
+ * Montador de pedido: funções puras, sem I/O. O pedido NUNCA é guardado nem enviado a servidor;
+ * o resultado é só um texto que a pessoa copia ou abre no WhatsApp. Não reserva estoque.
+ */
+
+export const MAX_QUANTITY = 999;
+export const MAX_NOTES = 280;
+export const MAX_NAME = 80;
+
+/** Marcadores aceitos em order.messageTemplate. */
+export const MESSAGE_MARKERS = ["marca", "itens", "quando", "data", "hora", "entrega", "nome", "observacoes", "total"];
+
+export const DEFAULT_MESSAGE_TEMPLATE = [
+  "Olá! Quero encomendar na {marca}:",
+  "{itens}",
+  "{quando}",
+  "Retirada/entrega: {entrega}",
+  "Nome: {nome}",
+  "Obs.: {observacoes}",
+  "Total estimado: {total}",
+  "Pode confirmar a disponibilidade?",
+].join("\n");
+
+export interface OrderState {
+  /** "YYYY-MM-DD" (valor do input date) ou "". */
+  date: string;
+  /** "HH:MM" ou "". */
+  time: string;
+  /** Chave de order.fulfillmentOptions ou "". */
+  fulfillment: string;
+  /** Quantidade por chave de produto. */
+  quantities: Record<string, number>;
+  name: string;
+  notes: string;
+}
+
+export function emptyOrderState(): OrderState {
+  return { date: "", time: "", fulfillment: "", quantities: {}, name: "", notes: "" };
+}
+
+const WEEKDAYS_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const WEEKDAYS_LONG = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Interpreta "YYYY-MM-DD" como data de calendário local (sem fuso). Inválida = null. */
+export function parseDateInput(value: string): { y: number; m: number; d: number; weekday: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  // UTC só para validar o calendário e achar o dia da semana: não depende do fuso da máquina.
+  const utc = new Date(Date.UTC(y, mo - 1, d));
+  if (utc.getUTCFullYear() !== y || utc.getUTCMonth() !== mo - 1 || utc.getUTCDate() !== d) return null;
+  return { y, m: mo, d, weekday: utc.getUTCDay() };
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "2026-11-20" -> "sex, 20/11". */
+export function formatOrderDate(value: string): string {
+  const p = parseDateInput(value);
+  return p ? `${WEEKDAYS_SHORT[p.weekday]}, ${pad(p.d)}/${pad(p.m)}` : "";
+}
+
+/** Data local no formato do input date. */
+export function toDateInput(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Primeira data aceita: a data de (agora + antecedência mínima), no relógio local. */
+export function minOrderDate(config: SiteConfig, now: Date): string {
+  return toDateInput(new Date(now.getTime() + config.order.minLeadHours * 3_600_000));
+}
+
+/** Produtos do montador: publicados, em categorias ativas, na ordem do cardápio, sem repetir. */
+export function orderableProducts(config: SiteConfig): Product[] {
+  const seen = new Set<string>();
+  const out: Product[] = [];
+  for (const s of menuSections(config)) {
+    for (const p of s.products) {
+      if (!seen.has(p.key)) {
+        seen.add(p.key);
+        out.push(p);
+      }
+    }
+  }
+  return out;
+}
+
+export function clampQuantity(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(MAX_QUANTITY, Math.max(0, Math.trunc(n)));
+}
+
+export interface OrderLine {
+  product: Product;
+  quantity: number;
+}
+
+/** Itens com quantidade > 0, só de produtos que ainda podem ser pedidos. */
+export function orderLines(config: SiteConfig, state: OrderState): OrderLine[] {
+  return orderableProducts(config)
+    .map((product) => ({ product, quantity: clampQuantity(state.quantities[product.key] ?? 0) }))
+    .filter((l) => l.quantity > 0);
+}
+
+export interface OrderTotals {
+  units: number;
+  /** Soma estimada em centavos; nulo se não há itens ou algum item escolhido não tem preço. */
+  totalCents: number | null;
+}
+
+export function orderTotals(config: SiteConfig, state: OrderState): OrderTotals {
+  const lines = orderLines(config, state);
+  const units = lines.reduce((n, l) => n + l.quantity, 0);
+  if (lines.length === 0 || lines.some((l) => l.product.priceCents === null)) return { units, totalCents: null };
+  return { units, totalCents: lines.reduce((n, l) => n + l.quantity * (l.product.priceCents ?? 0), 0) };
+}
+
+/** "1 empada" / "12 empadas". */
+export function pluralUnits(config: SiteConfig, n: number): string {
+  const { singular, plural } = config.order.unitNoun;
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/** Substitui marcadores. Linha cujos marcadores ficaram todos vazios é descartada. */
+function fillTemplate(template: string, values: Record<string, string>): string {
+  const out: string[] = [];
+  for (const line of template.split("\n")) {
+    const markers = line.match(/\{[a-z]+\}/g) ?? [];
+    if (markers.length > 0 && markers.every((m) => !(values[m.slice(1, -1)] ?? "").trim())) continue;
+    out.push(line.replace(/\{([a-z]+)\}/g, (_, k: string) => values[k] ?? ""));
+  }
+  return out.join("\n");
+}
+
+/** Texto do pedido em pt-BR. Pura: mesma entrada, mesma saída. */
+export function buildOrderMessage(config: SiteConfig, state: OrderState): string {
+  const lines = orderLines(config, state);
+  const { totalCents } = orderTotals(config, state);
+  const date = formatOrderDate(state.date);
+  const time = TIME_RE.test(state.time) ? state.time : "";
+  const fulfillment = config.order.fulfillmentOptions.find((o) => o.key === state.fulfillment);
+  const quando = date && time ? `Para o dia ${date} às ${time}` : date ? `Para o dia ${date}` : time ? `Para as ${time}` : "";
+  const values: Record<string, string> = {
+    marca: config.identity.displayName,
+    itens: lines.map((l) => `${l.quantity} × ${l.product.name}`).join("\n"),
+    quando,
+    data: date,
+    hora: time,
+    entrega: fulfillment ? (fulfillment.messageLabel ?? fulfillment.label) : "",
+    nome: state.name.trim().replace(/\s+/g, " "),
+    observacoes: state.notes.trim().replace(/\s*\n\s*/g, " "),
+    total: totalCents === null ? "" : formatPrice(totalCents).replace(/ /g, " "),
+  };
+  return fillTemplate(config.order.messageTemplate ?? DEFAULT_MESSAGE_TEMPLATE, values);
+}
+
+/** Acima disso o link wa.me pode ser cortado pelo WhatsApp/navegador: orientamos a copiar a mensagem. */
+export const WA_LINK_MAX = 1800;
+export const WA_TOO_LONG_TEXT = "Pedido muito grande, use Copiar mensagem.";
+
+export function waLinkTooLong(href: string): boolean {
+  return href.length > WA_LINK_MAX;
+}
+
+export type OrderField = "date" | "time" | "fulfillment" | "items" | "name" | "notes";
+export type OrderErrors = Partial<Record<OrderField, string>>;
+
+/** Ordem em que os campos aparecem na página: o foco vai ao primeiro com erro. */
+export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "items", "name", "notes"];
+
+export function firstErrorField(errors: OrderErrors): OrderField | null {
+  return FIELD_ORDER.find((f) => errors[f]) ?? null;
+}
+
+/** Validação em pt-BR. `now` vem de fora para a função continuar pura e testável. */
+export function validateOrder(config: SiteConfig, state: OrderState, now: Date): OrderErrors {
+  const errors: OrderErrors = {};
+  const { minLeadHours, blockedWeekdays, timeSlots, fulfillmentOptions, unitNoun } = config.order;
+
+  const date = parseDateInput(state.date);
+  if (!state.date) errors.date = "Escolha a data.";
+  else if (!date) errors.date = "Essa data não existe. Escolha outra.";
+  else if (state.date < minOrderDate(config, now)) {
+    const min = formatOrderDate(minOrderDate(config, now));
+    errors.date =
+      minLeadHours > 0
+        ? `Precisamos de ao menos ${minLeadHours} h de antecedência. Escolha a partir de ${min}.`
+        : `Essa data já passou. Escolha a partir de ${min}.`;
+  } else if (blockedWeekdays.includes(date.weekday)) {
+    errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
+  }
+
+  if (!state.time) errors.time = "Escolha o horário.";
+  else if (timeSlots.length > 0 && !timeSlots.includes(state.time)) errors.time = "Escolha um dos horários da lista.";
+  else if (!TIME_RE.test(state.time)) errors.time = "Horário inválido. Use o formato 15:00.";
+  else if (date && !errors.date && minLeadHours > 0) {
+    const [h, m] = state.time.split(":").map(Number) as [number, number];
+    if (new Date(date.y, date.m - 1, date.d, h, m).getTime() < now.getTime() + minLeadHours * 3_600_000) {
+      errors.time = `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`;
+    }
+  }
+
+  if (fulfillmentOptions.length > 0 && !fulfillmentOptions.some((o) => o.key === state.fulfillment)) {
+    errors.fulfillment = "Escolha retirada ou entrega.";
+  }
+
+  if (orderLines(config, state).length === 0) {
+    errors.items = `Escolha ao menos ${unitNoun.oneText ?? `1 ${unitNoun.singular}`}.`;
+  }
+
+  if (state.name.length > MAX_NAME) errors.name = `O nome pode ter até ${MAX_NAME} caracteres.`;
+  if (state.notes.length > MAX_NOTES) errors.notes = `As observações podem ter até ${MAX_NOTES} caracteres.`;
+  return errors;
+}

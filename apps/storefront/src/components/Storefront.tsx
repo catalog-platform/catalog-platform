@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
 import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
@@ -5,85 +6,158 @@ import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
-import { CaixaCarimboStorefront } from "./caixa-carimbo/CaixaCarimboStorefront";
+import { OrderBuilder } from "./OrderBuilder";
+import { IllustrationDefs } from "./caixa-carimbo/illustration";
+import { BoxSizes, BuilderHeading, ContactLabel, Hero, Highlights, Menu, Order } from "./caixa-carimbo/sections";
+import "./caixa-carimbo/caixa-carimbo.css";
 
-/** Componente de composição: toda marca, texto e cor vêm do SiteConfig. A família visual vem de theme.family. */
-export function Storefront({ config }: { config: SiteConfig }) {
-  if (config.theme.family === "caixa-carimbo") return <CaixaCarimboStorefront config={config} />;
-  return <GenericStorefront config={config} />;
-}
+/** Páginas do site. Rotas estáveis: / , /cardapio , /encomendar , /contato (docs/25). */
+export type StorefrontPage = "home" | "menu" | "order" | "contact";
 
-function GenericStorefront({ config }: { config: SiteConfig }) {
-  const { identity, contact, navigation, sections: copy } = config;
-  const sections = menuSections(config);
-  const style = themeVars(config);
-
+/**
+ * Componente de composição: toda marca, texto e cor vêm do SiteConfig. A família visual vem de
+ * theme.family e a página de `page`. Casca (skip-link, banner, cabeçalho, rodapé) é comum a todas.
+ */
+export function Storefront({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
+  const cc = config.theme.family === "caixa-carimbo";
+  const { identity, navigation } = config;
   return (
-    <div className="site" style={style}>
+    <div className={cc ? "site cc" : "site"} style={themeVars(config)}>
+      {cc && <IllustrationDefs />}
       <a className="skip-link" href="#conteudo">
         Ir para o conteúdo
       </a>
       {config.isDemo && (
-        <p className="demo-banner" role="note">
-          <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
-        </p>
+        <aside aria-label="Aviso de demonstração">
+          <p className="demo-banner" role="note">
+            <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+          </p>
+        </aside>
       )}
-
       <header className="header">
         <BrandLink config={config} />
         <NavMenu items={navigation} />
       </header>
-
       <main id="conteudo" tabIndex={-1}>
-        <section className="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">{identity.displayName}</h1>
-          {identity.tagline && <p className="tagline">{identity.tagline}</p>}
-          <a className="btn" href="#cardapio">
-            Ver cardápio
-          </a>
-        </section>
-
-        <section id="cardapio" className="menu" aria-labelledby="menu-title">
-          <h2 id="menu-title">{copy.menu.heading}</h2>
-          {copy.menu.note && <p className="note">{copy.menu.note}</p>}
-          {sections.length === 0 ? (
-            <EmptyState title="O cardápio ainda está sendo preparado.">
-              Volte em breve ou fale com a gente para saber o que está disponível.
-            </EmptyState>
-          ) : (
-            sections.map(({ category, products }) => (
-              <div key={category.key} className="category">
-                <h3>{category.name}</h3>
-                <ul className="products">
-                  {products.map((p) => (
-                    <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} />
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </section>
-
-        <section id="contato" className="contact" aria-labelledby="contact-title">
-          <h2 id="contact-title">{copy.contact.heading}</h2>
-          {contact.whatsappE164 ? (
-            <a className="btn" href={whatsappLink(contact.whatsappE164, orderMessageText(config))}>
-              Chamar no WhatsApp
-            </a>
-          ) : (
-            <EmptyState title="O canal de contato ainda não foi configurado.">
-              Assim que o número for confirmado, o botão de WhatsApp aparece aqui.
-            </EmptyState>
-          )}
-          <p className="note">O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</p>
-          {contact.hours && <p>Horário: {contact.hours}</p>}
-          {contact.publicAddress && <p>{contact.publicAddress}</p>}
-        </section>
+        {cc ? <CaixaCarimboPage config={config} page={page} /> : <GenericPage config={config} page={page} />}
       </main>
-
       <footer className="footer">
-        <p>{identity.displayName}</p>
+        <p>
+          {identity.displayName}
+          {cc && config.isDemo ? " · Demonstração; dados comerciais pendentes." : ""}
+        </p>
       </footer>
     </div>
+  );
+}
+
+function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
+  switch (page) {
+    case "home":
+      return (
+        <>
+          <Hero config={config} />
+          <Highlights config={config} />
+        </>
+      );
+    case "menu":
+      return (
+        <>
+          <Menu config={config} as="h1" />
+          <BoxSizes config={config} />
+        </>
+      );
+    case "order":
+      return (
+        <>
+          <BuilderHeading config={config} />
+          <OrderBuilder config={config} />
+        </>
+      );
+    case "contact":
+      return (
+        <>
+          <ContactLabel config={config} as="h1" />
+          <Order config={config} />
+        </>
+      );
+  }
+}
+
+function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
+  const { identity, contact, sections: copy } = config;
+  const sections = menuSections(config);
+
+  if (page === "home") {
+    return (
+      <section className="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">{identity.displayName}</h1>
+        {identity.tagline && <p className="tagline">{identity.tagline}</p>}
+        <p className="cta-links">
+          <Link className="btn" href="/cardapio">
+            Ver cardápio
+          </Link>{" "}
+          <Link className="btn" href="/encomendar">
+            Encomendar
+          </Link>
+        </p>
+      </section>
+    );
+  }
+
+  if (page === "menu") {
+    return (
+      <section className="menu" aria-labelledby="menu-title">
+        <h1 id="menu-title">{copy.menu.heading.replace("\n", " ")}</h1>
+        {copy.menu.note && <p className="note">{copy.menu.note}</p>}
+        {sections.length === 0 ? (
+          <EmptyState title="O cardápio ainda está sendo preparado.">
+            Volte em breve ou fale com a gente para saber o que está disponível.
+          </EmptyState>
+        ) : (
+          sections.map(({ category, products }) => (
+            <div key={category.key} className="category">
+              <h2>{category.name}</h2>
+              <ul className="products">
+                {products.map((p) => (
+                  <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} />
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </section>
+    );
+  }
+
+  if (page === "order") {
+    return (
+      <>
+        <BuilderHeading config={config} />
+        <OrderBuilder config={config} />
+      </>
+    );
+  }
+
+  return (
+    <section className="contact" aria-labelledby="contact-title">
+      <h1 id="contact-title">{copy.contact.heading.replace("\n", " ")}</h1>
+      {contact.whatsappE164 ? (
+        <a className="btn" href={whatsappLink(contact.whatsappE164, orderMessageText(config))}>
+          Chamar no WhatsApp
+        </a>
+      ) : (
+        <EmptyState title="O canal de contato ainda não foi configurado.">
+          Assim que o número for confirmado, o botão de WhatsApp aparece aqui.
+        </EmptyState>
+      )}
+      <p className="note">
+        O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.{" "}
+        <Link href="/encomendar">Montar uma encomenda</Link>
+      </p>
+      {contact.hours && <p>Horário: {contact.hours}</p>}
+      {contact.deliveryInfo && <p>{contact.deliveryInfo}</p>}
+      {contact.publicAddress && <p>{contact.publicAddress}</p>}
+    </section>
   );
 }

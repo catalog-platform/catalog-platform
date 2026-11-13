@@ -1,10 +1,11 @@
 # Mapa do site — Empadas (identidade pendente)
 
-## Navegação F1
-- **Início:** hero gastronômico autoral com CTA 'Ver cardápio'; destaques; breve apresentação do casal; como pedir; contato.
-- **Cardápio:** categorias variáveis e cards com foto, nome, preço, descrição, unidade e botão WhatsApp. F1 dados locais de configuração; F2 dados da API.
-- **Nossa história:** fotos e história autorizadas; não inventar depoimentos.
-- **Encomendas/Contato:** horário, retirada/entrega, número aprovado, FAQ e redes; localização/mapa apenas se aplicável.
+## Navegação F1 (rotas estáveis)
+- **`/` Início:** hero com bandeja, destaques curtos (doces reais), CTAs 'Encomendar' e 'Ver cardápio'.
+- **`/cardapio` Cardápio:** categorias (talão, etiquetas, bandeja, prosa) e tamanhos de caixa. F1 dados locais de configuração; F2 dados da API.
+- **`/encomendar`:** montador de pedido (data, hora, retirada/entrega, quantidade por sabor, mensagem pronta para WhatsApp). Não reserva produtos.
+- **`/contato`:** remetente, horário, retirada/entrega, WhatsApp aprovado e 'como encomendar' (comanda). Sem história da marca enquanto não houver conteúdo autorizado.
+- **Nossa história:** fica para quando houver fotos e texto autorizados; não inventar depoimentos.
 
 ## Escolhas de UX
 - No mobile, botão WhatsApp pode ser fixo **sem cobrir controles**. Menu em drawer acessível.

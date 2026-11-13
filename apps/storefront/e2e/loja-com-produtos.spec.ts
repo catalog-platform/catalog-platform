@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ baseURL: "http://localhost:3102" });
 
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map(
+  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
     (v) => `${v.id}: ${v.help}`,
   );
 
@@ -16,17 +16,19 @@ test("loja real: sem banner de demonstração e indexável", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Título gama um.");
 });
 
-test("CTA do hero abre conversa real no WhatsApp com a mensagem da comanda", async ({ page }) => {
+test("CTA do hero leva ao montador; o contato abre conversa real no WhatsApp com a mensagem da comanda", async ({ page }) => {
   await page.goto("/");
-  const cta = page.locator(".tampa").getByRole("link", { name: "Montar minha caixa" });
+  await expect(page.locator(".tampa").getByRole("link", { name: "Montar minha caixa" })).toHaveAttribute("href", "/encomendar");
+  await page.goto("/contato");
+  const cta = page.locator("#contato").getByRole("link", { name: "Chamar no WhatsApp" });
   const href = (await cta.getAttribute("href"))!;
-  expect(href).toMatch(/^https:\/\/wa\.me\/5511922223333\?text=/);
+  expect(href.startsWith("https://wa.me/5511922223333?text=")).toBe(true);
   expect(decodeURIComponent(href)).toContain("Quero encomendar");
   await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
 });
 
 test("ProductCard: preço, descrição e link de WhatsApp por produto em cada layout", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/cardapio");
   for (const name of ["Produto Talão 1 Gama", "Produto Etiqueta 1 Gama", "Produto Bandeja 1 Gama", "Produto Prosa 1 Gama"]) {
     const link = page.getByRole("link", { name: `Perguntar pelo WhatsApp sobre ${name}` });
     await expect(link).toBeVisible();
@@ -39,7 +41,7 @@ test("ProductCard: preço, descrição e link de WhatsApp por produto em cada la
 });
 
 test("etiquetas com recheio escuro e claro trocam a cor do texto e passam no axe", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/cardapio");
   const colorOf = (name: string) =>
     page.locator("#cardapio .tag", { hasText: name }).evaluate((el) => getComputedStyle(el).color);
   expect(await colorOf("Produto Etiqueta 1 Gama")).toBe("rgb(235, 215, 176)"); // fundo #4A4424: texto papel
@@ -48,7 +50,7 @@ test("etiquetas com recheio escuro e claro trocam a cor do texto e passam no axe
 });
 
 test("bandeja: peças em uma faixa, com legenda curta alinhada", async ({ page, isMobile }) => {
-  await page.goto("/");
+  await page.goto("/cardapio");
   const items = page.locator("#cardapio .mini .fila li");
   await expect(items).toHaveCount(6);
   if (!isMobile) {
@@ -57,27 +59,40 @@ test("bandeja: peças em uma faixa, com legenda curta alinhada", async ({ page, 
   }
 });
 
-test("tamanhos de caixa, comanda e remetente vêm da config", async ({ page }) => {
-  await page.goto("/");
+test("tamanhos de caixa (cardápio), comanda e remetente (contato) vêm da config", async ({ page }) => {
+  await page.goto("/cardapio");
   await expect(page.getByRole("img", { name: /meia dúzia: 6 pontos/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /cento: 100 pontos/ })).toBeVisible();
   await expect(page.locator("#caixas circle")).toHaveCount(6 + 12 + 100);
+  await page.goto("/contato");
   await expect(page.locator(".comanda li")).toHaveCount(4);
   await expect(page.locator("#contato")).toContainText("+55 11 92222-3333");
   await expect(page.locator("#contato")).toContainText("Retirada na loja (fictício)");
   await expect(page.locator("#contato")).toContainText("não reserva produtos");
 });
 
-test("navegação leva ao contato", async ({ page, isMobile }) => {
+test("navegação leva ao contato e marca a página atual", async ({ page, isMobile }) => {
   await page.goto("/");
   if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("link", { name: "Contato" }).click();
-  await expect(page).toHaveURL(/#contato$/);
+  await page.locator('nav[aria-label="Principal"]').getByRole("link", { name: "Contato" }).click();
+  await expect(page).toHaveURL(/contato$/);
+  await expect(page.locator('nav [aria-current="page"]')).toHaveText("Contato");
   await expect(page.locator("#contato")).toBeInViewport();
 });
 
-test("sem overflow horizontal e sem violações de acessibilidade (axe WCAG 2.2 AA)", async ({ page }) => {
-  await page.goto("/");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  expect(await violations(page)).toEqual([]);
+for (const route of ["/", "/cardapio", "/encomendar", "/contato"]) {
+  test(route + ": sem overflow horizontal e sem violações de acessibilidade (axe WCAG 2.2 AA)", async ({ page }) => {
+    await page.goto(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await violations(page)).toEqual([]);
+  });
+}
+
+test("loja real: título próprio, indexável e canonical por página", async ({ page }) => {
+  for (const route of ["/cardapio", "/encomendar", "/contato"]) {
+    await page.goto(route);
+    expect(await page.title()).toContain("Forneria Gama Teste");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://gama.example.com" + route);
+  }
 });

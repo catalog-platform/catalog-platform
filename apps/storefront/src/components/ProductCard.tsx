@@ -27,7 +27,7 @@ export function ProductCard({ product, whatsappE164 }: { product: Product; whats
   return (
     <li className="product">
       <div className="product-head">
-        <h4>{product.name}</h4>
+        <h3>{product.name}</h3>
         {product.priceCents !== null && <Price cents={product.priceCents} unit={product.unitLabel} />}
       </div>
       {product.description && <p>{product.description}</p>}

@@ -1,0 +1,399 @@
+/*
+ * Montador de pedido (/encomendar). Linguagem de comanda/etiqueta da direção A, mas só com tokens do tema
+ * (--c-*) e fallbacks neutros: serve também à família genérica. Alvos de toque >= 44px.
+ */
+.ob {
+  --ob-ink: var(--c-primary);
+  --ob-paper: var(--c-paper, #fff);
+  --ob-stamp: var(--c-accent, var(--c-primary));
+  --ob-hi: var(--c-highlight, var(--c-secondary));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 40px);
+  align-items: start;
+  padding: 8px clamp(16px, 4.2vw, 64px) clamp(40px, 7vw, 88px);
+  color: var(--ob-ink);
+}
+@media (min-width: 960px) {
+  .ob {
+    grid-template-columns: minmax(0, 1.7fr) minmax(21rem, 1fr);
+  }
+  /* Categorias lado a lado: a lista longa de sabores ocupa metade da altura e o resumo fixo acompanha a rolagem. */
+  .ob-cats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: 0 clamp(20px, 3vw, 40px);
+    align-items: start;
+  }
+  .ob-sum {
+    position: sticky;
+    top: 16px;
+  }
+}
+.ob-form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.ob-box {
+  margin: 0;
+  min-width: 0;
+  padding: 18px 18px 20px;
+  background: var(--ob-paper);
+  border: 3px solid var(--ob-ink);
+  outline: 2px dashed color-mix(in srgb, var(--ob-ink) 55%, transparent);
+  outline-offset: -9px;
+}
+.ob-box legend {
+  padding: 0 8px;
+  margin-left: -8px;
+  background: var(--ob-paper);
+  font-family: var(--f-heading), "Arial Narrow", Impact, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.ob-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 16px;
+}
+.ob-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.ob-field label,
+.ob-shortcuts label {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.ob-opt {
+  font-weight: 400;
+}
+.ob input[type="date"],
+.ob input[type="time"],
+.ob input[type="text"],
+.ob select,
+.ob textarea {
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--ob-ink);
+  background: #fff;
+  border: 2px solid var(--ob-ink);
+  border-radius: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ob textarea {
+  resize: vertical;
+}
+.ob :focus-visible {
+  outline: 3px solid var(--ob-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ob-hi);
+}
+.ob [aria-invalid="true"] {
+  border-color: var(--ob-stamp);
+  border-width: 3px;
+}
+.ob-hint {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+}
+.ob-err {
+  margin: 0;
+  color: var(--ob-stamp);
+  font-weight: 700;
+  font-size: 1rem;
+}
+.ob-err::before {
+  content: "Atenção: ";
+}
+.ob-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 10px;
+}
+.ob-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 16px 6px 12px;
+  border: 2px solid var(--ob-ink);
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+.ob-radio input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ob-ink);
+  margin: 0;
+}
+.ob-radio:has(input:checked) {
+  background: var(--ob-hi);
+}
+.ob-radio:has(input:focus-visible) {
+  outline: 3px solid var(--ob-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ob-hi);
+}
+.ob-shortcuts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding: 12px;
+  border: 2px solid var(--ob-ink);
+  background: color-mix(in srgb, var(--ob-hi) 35%, #fff);
+}
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ob-chips button,
+.ob-btn {
+  font: inherit;
+  font-weight: 700;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--ob-paper);
+  color: var(--ob-ink);
+  border: 2px solid var(--ob-ink);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+.ob-chips button:hover,
+.ob-btn:hover {
+  background: var(--ob-hi);
+}
+.ob-cat h2 {
+  margin: 18px 0 4px;
+  font-family: var(--f-heading), "Arial Narrow", Impact, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 1.25rem;
+  border-bottom: 3px solid var(--ob-ink);
+}
+.ob-cat ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ob-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--ob-ink) 50%, transparent);
+}
+.ob-name {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 11rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ob-name small {
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
+.ob-step {
+  display: inline-flex;
+  align-items: stretch;
+}
+.ob-step button {
+  width: 48px;
+  min-height: 48px;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+  background: var(--ob-ink);
+  color: var(--ob-paper);
+  border: 2px solid var(--ob-ink);
+  cursor: pointer;
+  padding: 0;
+}
+.ob-step button[aria-disabled="true"] {
+  background: color-mix(in srgb, var(--ob-ink) 20%, var(--ob-paper));
+  color: var(--ob-ink);
+  cursor: not-allowed;
+}
+.ob .ob-step input {
+  width: 4rem;
+  text-align: center;
+  font-weight: 700;
+  border-left: 0;
+  border-right: 0;
+  padding: 0 4px;
+}
+.ob-sum {
+  min-width: 0;
+  padding: 18px;
+  background: var(--ob-ink);
+  color: var(--ob-paper);
+  border: 3px solid var(--ob-ink);
+  outline: 2px dashed color-mix(in srgb, var(--ob-paper) 60%, transparent);
+  outline-offset: -9px;
+}
+.ob-sum :focus-visible {
+  outline-color: var(--ob-hi);
+  box-shadow: 0 0 0 6px var(--ob-ink);
+}
+.ob-sum h2 {
+  scroll-margin-top: 12px;
+  margin: 0 0 8px;
+  font-family: var(--f-heading), "Arial Narrow", Impact, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.ob-totals {
+  margin: 0 0 10px;
+}
+.ob-preview {
+  margin: 0;
+  padding: 14px;
+  background: var(--ob-paper);
+  color: var(--ob-ink);
+  font: inherit;
+  font-size: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 22rem;
+  overflow: auto;
+  border: 2px solid var(--ob-paper);
+}
+.ob-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.ob-sum .ob-btn {
+  border-color: var(--ob-paper);
+}
+.ob a.ob-btn {
+  color: var(--ob-ink);
+}
+.ob .ob-primary {
+  background: var(--ob-hi);
+  color: #1c1511;
+  flex: 1 1 14rem;
+}
+.ob .ob-btn.is-off {
+  flex: 1 1 14rem;
+  flex-direction: column;
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+  color: var(--ob-paper);
+}
+.ob .ob-btn.is-off small {
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
+.ob-status {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-weight: 700;
+}
+.ob-status.is-error {
+  color: var(--ob-hi);
+}
+.ob-fixed {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+}
+.ob-sum .ob-hint {
+  margin-top: 10px;
+}
+.site .monte {
+  padding: 18px clamp(16px, 4.2vw, 64px) 8px;
+}
+.site .monte h1 {
+  margin: 0 0 8px;
+  font-size: clamp(2.6rem, 9vw, 5.2rem);
+  color: var(--c-primary);
+}
+.site .monte p {
+  margin: 0;
+  max-width: 36rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ob-chips button,
+  .ob-btn,
+  .ob-radio {
+    transition: background-color 0.15s;
+  }
+}
+@media (forced-colors: active) {
+  .ob-box,
+  .ob-sum {
+    outline: 0;
+  }
+}
+
+/* Barra fixa do mobile: resumo sempre à mão sem rolar até o fim da página. */
+.ob-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(16px, 4.2vw, 64px) calc(10px + env(safe-area-inset-bottom));
+  background: var(--ob-ink);
+  color: var(--ob-paper);
+  border-top: 3px solid var(--ob-hi);
+}
+.ob-bar p {
+  margin: 0;
+  font-size: 1rem;
+  min-width: 0;
+}
+.ob-bar[data-hidden="true"] {
+  display: none;
+}
+.ob .ob-bar a.ob-btn {
+  background: var(--ob-hi);
+  color: #1c1511;
+  border-color: var(--ob-paper);
+  flex: none;
+}
+@media (max-width: 959px) {
+  /* Espaço para a barra não cobrir o fim do formulário nem o foco. */
+  .ob {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  html:has(.ob-bar) {
+    scroll-padding-bottom: 6.5rem;
+  }
+}
+@media (min-width: 960px) {
+  .ob-bar {
+    display: none;
+  }
+}

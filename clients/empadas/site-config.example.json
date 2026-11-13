@@ -33,20 +33,20 @@
   },
   "navigation": [
     {
-      "label": "Cardápio",
-      "href": "/#cardapio"
+      "label": "Início",
+      "href": "/"
     },
     {
-      "label": "Caixas",
-      "href": "/#caixas"
+      "label": "Cardápio",
+      "href": "/cardapio"
     },
     {
       "label": "Encomendar",
-      "href": "/#encomendar"
+      "href": "/encomendar"
     },
     {
       "label": "Contato",
-      "href": "/#contato"
+      "href": "/contato"
     }
   ],
   "contact": {
@@ -377,9 +377,9 @@
       "Entra na caixa."
     ],
     "lede": "Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.",
-    "ctaLabel": "Montar minha caixa",
+    "ctaLabel": "Encomendar",
     "ctaDisabledNote": "ativa quando o número for aprovado",
-    "secondaryLabel": "Ver sabores",
+    "secondaryLabel": "Ver cardápio",
     "illustrationCaption": "Ilustração desenhada em código; a foto real entra depois, quando houver autorização.",
     "ribbon": "Sai quente · não empilhar · abra com fome",
     "stamp": {
@@ -422,6 +422,10 @@
     },
     "contact": {
       "heading": "Remetente"
+    },
+    "builder": {
+      "heading": "Monte sua\nencomenda",
+      "intro": "Escolha os sabores, o dia e o horário. A mensagem fica pronta para você enviar pelo WhatsApp."
     }
   },
   "order": {
@@ -451,7 +455,19 @@
       "Sabores: __________",
       "Para o dia: _____ · retirada ou entrega?"
     ],
-    "caption": "Uma caixa montada: é isso que a comanda ao lado vira."
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
+    "fulfillmentOptions": [
+      {
+        "key": "retirada",
+        "label": "Retirada (opção de exemplo)",
+        "messageLabel": "Retirada"
+      },
+      {
+        "key": "entrega",
+        "label": "Entrega (opção de exemplo)",
+        "messageLabel": "Entrega"
+      }
+    ]
   },
   "boxSizes": [
     {
@@ -469,5 +485,13 @@
       "label": "cento",
       "count": 100
     }
-  ]
+  ],
+  "home": {
+    "highlightHeading": "Doces para começar",
+    "highlightKeys": [
+      "limao",
+      "maracuja",
+      "morango"
+    ]
+  }
 }

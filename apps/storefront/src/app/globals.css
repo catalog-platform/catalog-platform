@@ -139,7 +139,7 @@ section {
   margin-top: 2.5rem;
 }
 
-.category h3 {
+.category h2 {
   font-size: 1.5rem;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid var(--c-secondary);
@@ -170,7 +170,7 @@ section {
   gap: 1rem;
 }
 
-.product-head h4 {
+.product-head h3 {
   font-size: 1.125rem;
 }
 
@@ -362,4 +362,16 @@ section {
   width: 64px;
   height: 64px;
   border-radius: 50%;
+}
+
+/* Página atual no menu (família genérica) e links de ação da home genérica. */
+.header nav a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.cta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }

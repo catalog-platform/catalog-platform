@@ -1,7 +1,8 @@
-import { Fragment, type CSSProperties } from "react";
+import Link from "next/link";
+import { Fragment, type CSSProperties, type ElementType } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { dotsGrid, formatPhone, heroTitleLines, menuSections, orderMessageText, splitLines } from "@/site-config/format";
-import { effectiveFillings, textOptions } from "@/site-config/theme";
+import { dotsGrid, formatPhone, formatPrice, heroTitleLines, menuSections, orderMessageText, splitLines } from "@/site-config/format";
+import { DEFAULT_FILLINGS, effectiveFillings, textOptions } from "@/site-config/theme";
 import { EmptyState } from "../feedback";
 import { ProductCardCaixa, type CaixaVariant } from "./ProductCardCaixa";
 import { Tray } from "./illustration";
@@ -27,7 +28,7 @@ function ExampleBadge({ config }: { config: SiteConfig }) {
 }
 
 export function Hero({ config }: { config: SiteConfig }) {
-  const { hero, contact } = config;
+  const { hero } = config;
   const lines = heroTitleLines(config);
   return (
     <section className="tampa" aria-labelledby="hero-title">
@@ -49,20 +50,16 @@ export function Hero({ config }: { config: SiteConfig }) {
       <div className="txt-b">
         {hero.lede && <p className="lede">{hero.lede}</p>}
         <div className="cta-row">
-          <WhatsAppButton
-            e164={contact.whatsappE164}
-            message={orderMessageText(config)}
-            label={hero.ctaLabel}
-            disabledNote={hero.ctaDisabledNote}
-          />
-          {hero.secondaryLabel && (
-            <a className="link-sub" href="#cardapio">
-              {hero.secondaryLabel}
-              <svg className="seta" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false">
-                <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </a>
-          )}
+          <Link className="etiqueta-btn" href="/encomendar">
+            <i aria-hidden="true">PEDIDO</i>
+            <span>{hero.ctaLabel}</span>
+          </Link>
+          <Link className="link-sub" href="/cardapio">
+            {hero.secondaryLabel ?? "Ver cardápio"}
+            <svg className="seta" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false">
+              <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </Link>
         </div>
       </div>
       {hero.tray && (
@@ -84,16 +81,16 @@ export function Hero({ config }: { config: SiteConfig }) {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function Menu({ config }: { config: SiteConfig }) {
+export function Menu({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const sections = menuSections(config);
   const { heading, intro, note } = config.sections.menu;
   const pricePending = config.isDemo ? "R$ —" : null;
   return (
     <section className="forno on-dark" id="cardapio" aria-labelledby="menu-title">
       <div className="cab-sec">
-        <h2 className="display" id="menu-title">
+        <H className="display" id="menu-title">
           <Lines text={heading} />
-        </h2>
+        </H>
         {intro && <p>{intro}</p>}
       </div>
       {note && <p className="nota-menu">{note}</p>}
@@ -123,7 +120,7 @@ export function Menu({ config }: { config: SiteConfig }) {
                 <span className="n" aria-hidden="true">
                   {pad(i + 1)}
                 </span>
-                <h3 className="display">{category.name}</h3>
+                <h2 className="display">{category.name}</h2>
                 {category.description && <p>{category.description}</p>}
               </div>
               {layout === "etiquetas" ? (
@@ -147,15 +144,15 @@ export function Menu({ config }: { config: SiteConfig }) {
   );
 }
 
-export function BoxSizes({ config }: { config: SiteConfig }) {
+export function BoxSizes({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   if (config.boxSizes.length === 0) return null;
   const { heading, intro, note } = config.sections.sizes;
   return (
     <section className="caixas" id="caixas" aria-labelledby="sizes-title">
       <div className="cab-cx">
-        <h2 className="display" id="sizes-title">
+        <H className="display" id="sizes-title">
           <Lines text={heading} />
-        </h2>
+        </H>
         {intro && <p>{intro}</p>}
       </div>
       <ul className="fila-cx">
@@ -186,16 +183,16 @@ export function BoxSizes({ config }: { config: SiteConfig }) {
   );
 }
 
-export function Order({ config }: { config: SiteConfig }) {
+export function Order({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const { order, sections } = config;
   if (order.steps.length === 0 && order.messageLines.length === 0) return null;
   const trayCells = config.hero.tray?.cells.filter((c) => c >= 0).slice(0, 8) ?? [];
   return (
     <section className="como" id="encomendar" aria-labelledby="order-title">
       <div>
-        <h2 className="display" id="order-title">
+        <H className="display" id="order-title">
           <Lines text={sections.order.heading} />
-        </h2>
+        </H>
         {order.steps.length > 0 && (
           <div className="comanda" data-label={order.comandaLabel}>
             <ol>
@@ -235,7 +232,7 @@ export function Order({ config }: { config: SiteConfig }) {
   );
 }
 
-export function ContactLabel({ config }: { config: SiteConfig }) {
+export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const { contact, identity, hero, sections } = config;
   const pending = config.isDemo ? "Pendente de aprovação" : null;
   const rows: { label: string; value: string | null; big?: boolean }[] = [
@@ -247,9 +244,9 @@ export function ContactLabel({ config }: { config: SiteConfig }) {
   ];
   return (
     <section className="contato on-dark" id="contato" aria-labelledby="contact-title">
-      <h2 className="display" id="contact-title">
+      <H className="display" id="contact-title">
         <Lines text={sections.contact.heading} />
-      </h2>
+      </H>
       <dl className="rotulo">
         {rows
           .filter((r) => r.value)
@@ -265,14 +262,64 @@ export function ContactLabel({ config }: { config: SiteConfig }) {
             <WhatsAppButton
               e164={contact.whatsappE164}
               message={orderMessageText(config)}
-              label={hero.ctaLabel}
+              label="Chamar no WhatsApp"
               disabledNote={hero.ctaDisabledNote}
             />
+            <Link className="link-sub" href="/encomendar">
+              Montar uma encomenda
+            </Link>
             <span>O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</span>
             <div className="barras" aria-hidden="true" />
           </dd>
         </div>
       </dl>
+    </section>
+  );
+}
+
+/** Destaques curtos da home: produtos escolhidos em home.highlightKeys, com cor do sabor e preço (se houver). */
+export function Highlights({ config }: { config: SiteConfig }) {
+  const keys = config.home.highlightKeys;
+  const items = keys
+    .map((k) => config.products.find((p) => p.key === k && p.status === "PUBLISHED"))
+    .filter((p): p is NonNullable<typeof p> => !!p);
+  if (items.length === 0) return null;
+  return (
+    <section className="destaques" aria-labelledby="highlights-title">
+      <h2 className="display" id="highlights-title">
+        {config.home.highlightHeading}
+      </h2>
+      <ul>
+        {items.map((p, i) => (
+          <li key={p.key} style={{ "--c": p.fillingColor ?? DEFAULT_FILLINGS[i % DEFAULT_FILLINGS.length] } as CSSProperties}>
+            <span className="sw" aria-hidden="true" />
+            <strong>{p.name}</strong>
+            {p.priceCents !== null && (
+              <span className="pr">
+                {formatPrice(p.priceCents)} / {p.unitLabel}
+                {config.isDemo && " (exemplo)"}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mais">
+        <Link href="/cardapio">Ver cardápio completo</Link>
+        <Link href="/encomendar">Encomendar</Link>
+      </p>
+    </section>
+  );
+}
+
+/** Cabeçalho de /encomendar: título (h1) e introdução; o montador vem logo abaixo. */
+export function BuilderHeading({ config }: { config: SiteConfig }) {
+  const { heading, intro } = config.sections.builder;
+  return (
+    <section className="monte" aria-labelledby="builder-title">
+      <h1 className="display" id="builder-title">
+        <Lines text={heading} />
+      </h1>
+      {intro && <p>{intro}</p>}
     </section>
   );
 }
