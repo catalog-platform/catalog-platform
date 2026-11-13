@@ -66,6 +66,12 @@ if (process.env.SKIP_BROWSER === "1") process.exit(0);
   if (items.some((t) => /\shidden/.test(t)) || /<div class="cat [^>]*\shidden/.test(html)) fail("out/cardapio/index.html traz item ou categoria com hidden (o filtro só roda no cliente)");
   if (html.includes("<mark")) fail("out/cardapio/index.html não pode ter destaque de busca");
 }
+// Sem JavaScript o conteúdo precisa estar visível: nenhuma página pode ficar presa em fallback de Suspense (loading.tsx)
+// com o conteúdo real em <div hidden id="S:n"> à espera do script.
+for (const f of ["index.html", "cardapio/index.html", "encomendar/index.html", "contato/index.html"]) {
+  const h = readFileSync(path.join(out, f), "utf8");
+  if (/<div hidden="" id="S:\d+"/.test(h) || /<template id="B:\d+"/.test(h)) fail(`out/${f} tem conteúdo em Suspense (precisa de JS para aparecer)`);
+}
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".txt": "text/plain", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent((req.url ?? "/").split("?")[0]);

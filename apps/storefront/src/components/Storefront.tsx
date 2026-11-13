@@ -29,7 +29,7 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
   );
 }
 
-/** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas, pela 404 e pelo loading. */
+/** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas e pela 404 (não há loading.tsx: ele deixava o conteúdo do HTML estático em fallback de Suspense, visível só com JavaScript). */
 export function SiteShell({ config, children }: { config: SiteConfig; children: ReactNode }) {
   const cc = config.theme.family === "caixa-carimbo";
   const { identity, navigation } = config;

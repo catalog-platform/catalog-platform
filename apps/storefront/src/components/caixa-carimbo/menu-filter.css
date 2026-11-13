@@ -112,29 +112,37 @@
 }
 .cc .mt-ficha.zero {
   background: color-mix(in srgb, var(--papel) 55%, var(--forno));
+  box-shadow: none;
+}
+.cc .mt-ficha[aria-disabled="true"] {
+  cursor: default;
 }
 /* marcada: fundo de destaque, contorno extra e visto (não só cor) */
-.cc .mt-ficha[aria-pressed="true"] {
+.cc .mt-ficha[aria-pressed="true"]:not(.zero) {
   background: var(--queijo);
   box-shadow: 0 0 0 2px var(--forno), 0 0 0 4px var(--papel), 3px 3px 0 4px var(--brasa);
 }
-.cc .mt-ficha[aria-pressed="true"]::before {
+.cc .mt-ficha[aria-pressed="true"]:not(.zero)::before {
   content: "✓" / "";
   font-weight: 900;
 }
 .cc .mt-meta {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 20px;
-  min-height: 44px;
+  gap: 0 20px;
 }
 .cc .mt-count {
   margin: 0;
+  display: flex;
+  align-items: center;
+  min-height: 3em; /* duas linhas: o resumo mudar de tamanho não empurra a lista */
   font-weight: 700;
   font-size: 1rem;
   color: var(--papel);
+}
+.cc .mt-limpar[data-off="true"] {
+  visibility: hidden;
 }
 .cc .mt-limpar,
 .cc .mt-btn {
@@ -180,18 +188,35 @@
   gap: 12px;
   margin-top: 12px;
 }
-/* termo achado */
+/* termo achado: fundo de destaque + sublinhado de tinta (aparece em qualquer cor de etiqueta, não só pelo fundo) */
 .cc mark {
   background: var(--queijo);
   color: var(--ink);
   padding: 0 0.08em;
   border-radius: 0;
-  box-shadow: 0 -1px 0 var(--queijo), 0 1px 0 var(--queijo);
+  border-bottom: 3px solid var(--ink);
+}
+/* etiquetas podem ser amarelas, verdes, vermelhas ou de papel: fundo claro fixo, texto de tinta e sublinhado */
+.cc .tag mark {
+  background: var(--forminha);
 }
 @media (prefers-reduced-motion: no-preference) {
   .cc .mt-ficha,
   .cc .mt-x {
     transition: background-color 120ms linear;
+  }
+}
+/* celular: fichas em grade de 2 colunas iguais ("Todos" ocupa a linha inteira) */
+@media (max-width: 599px) {
+  .cc .mt-fichas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cc .mt-fichas .mt-ficha {
+    overflow-wrap: anywhere;
+  }
+  .cc .mt-fichas .mt-ficha:first-child {
+    grid-column: 1 / -1;
   }
 }
 /* tablet: campo em uma linha e fichas abaixo, em linhas que quebram */
@@ -212,4 +237,32 @@
   .cc .mt-meta {
     grid-column: 1 / -1;
   }
+}
+
+/* tablet e desktop: contagem e "Limpar filtros" na mesma linha */
+@media (min-width: 600px) {
+  .cc .mt-meta {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cc .mt-count {
+    min-height: 44px;
+  }
+}
+/* rodapé no fim da janela também em páginas curtas (404, cardápio sem resultado) */
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.site > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.site > main > * {
+  flex: none;
+}
+.cc main > .forno {
+  flex: 1 0 auto;
 }

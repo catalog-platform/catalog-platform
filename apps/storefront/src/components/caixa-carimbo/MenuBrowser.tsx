@@ -179,7 +179,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                 </div>
               </form>
               <div className="mt-fichas" role="group" aria-label="Filtrar por categoria">
-                <button type="button" className="mt-ficha" aria-pressed={result.activeCategory === null} onClick={() => chooseCategory(null)}>
+                <button type="button" aria-pressed={result.activeCategory === null} className={result.countAll === 0 ? "mt-ficha zero" : "mt-ficha"} onClick={() => chooseCategory(null)}>
                   <span>
                     Todos <span className="mt-n">({result.countAll})</span>
                   </span>
@@ -192,7 +192,10 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                       type="button"
                       className={n === 0 ? "mt-ficha zero" : "mt-ficha"}
                       aria-pressed={result.activeCategory === category.key}
-                      onClick={() => chooseCategory(category.key)}
+                      aria-disabled={n === 0 ? "true" : undefined}
+                      onClick={() => {
+                        if (n > 0) chooseCategory(category.key);
+                      }}
                     >
                       <span>
                         {category.name} <span className="mt-n">({n})</span>
@@ -202,14 +205,18 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                 })}
               </div>
               <div className="mt-meta">
-                {result.count > 0 && (<p className="mt-count" aria-hidden="true">
-                  {summary}
-                </p>)}
-                {filtering && (
-                  <button type="button" className="mt-limpar" onClick={clearAll}>
-                    Limpar filtros
-                  </button>
-                )}
+                <p className="mt-count" aria-hidden="true">
+                  {result.count > 0 ? summary : "Nenhum sabor"}
+                </p>
+                {/* sempre no lugar (visibility) para a lista não subir e descer ao digitar */}
+                {(() => {
+                  const on = filtering && result.count > 0;
+                  return (
+                    <button type="button" className="mt-limpar" data-off={on ? "false" : "true"} disabled={!on} onClick={clearAll}>
+                      Limpar filtros
+                    </button>
+                  );
+                })()}
               </div>
               <p className="visually-hidden" role="status">
                 {announced}

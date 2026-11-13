@@ -127,7 +127,7 @@ test("botão apagar, Escape e 'Limpar filtros'", async ({ page }) => {
   await ficha(page, /^Doces/).click();
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   expect(await visibleItems(page).count()).toBe(17);
-  await expect(page.getByRole("button", { name: "Limpar filtros" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Limpar filtros" })).toBeHidden();
 });
 
 test("link compartilhável: ?q= e ?cat= abertos direto, e Voltar do navegador", async ({ page }) => {
@@ -222,6 +222,108 @@ test("HTML servido (sem JavaScript) traz todos os sabores, sem hidden nem destaq
   expect(html).not.toMatch(/<div class="cat [^>]*hidden/);
   expect(html).not.toContain("<mark");
   expect(html).toContain('data-ready="false"');
+});
+
+test("sem JavaScript os sabores ficam visíveis na página (sem esqueleto de loading) e a barra fica oculta", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3101" });
+  const page = await ctx.newPage();
+  await page.goto("/cardapio?q=fran");
+  expect(await page.locator("#cardapio .product:visible").count()).toBe(17);
+  await expect(page.locator(".mt")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Do tamanho da fome" })).toBeVisible();
+  await ctx.close();
+});
+
+const rgb = (c: string): [number, number, number] => {
+  const m = c.match(/-?[\d.]+/g)!.map(Number);
+  return c.startsWith("color(") ? [m[0]! * 255, m[1]! * 255, m[2]! * 255] : [m[0]!, m[1]!, m[2]!];
+};
+const lum = (c: string) => {
+  const [r, g, b] = rgb(c).map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a: string, b: string) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test("destaque do termo aparece nas etiquetas amarela, verde, vermelha e de papel", async ({ page }) => {
+  await page.goto("/cardapio?q=a&cat=especiais");
+  await ready(page);
+  const tags = page.locator("#cardapio .tags .tag:visible");
+  expect(await tags.count()).toBe(4);
+  const info = await tags.evaluateAll((els) =>
+    els.map((el) => {
+      const m = el.querySelector("mark")!;
+      const t = getComputedStyle(el);
+      const k = getComputedStyle(m);
+      return { tag: t.backgroundColor, markBg: k.backgroundColor, markText: k.color, line: k.borderBottomColor, lineW: parseFloat(k.borderBottomWidth) };
+    }),
+  );
+  expect(new Set(info.map((i) => i.tag)).size).toBeGreaterThanOrEqual(3); // cores de etiqueta diferentes
+  for (const i of info) {
+    expect(ratio(i.markText, i.markBg), `texto do destaque ${JSON.stringify(i)}`).toBeGreaterThanOrEqual(4.5);
+    expect(i.lineW).toBeGreaterThanOrEqual(2);
+    expect(ratio(i.line, i.tag), `sublinhado ${JSON.stringify(i)}`).toBeGreaterThanOrEqual(3);
+    expect(ratio(i.markBg, i.tag) >= 1.3 || ratio(i.line, i.tag) >= 3).toBe(true);
+  }
+});
+
+test("estado vazio: sem 'Limpar filtros' na barra, 'Todos (0)' neutra e fichas zeradas desabilitadas", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await search(page).fill("pizza");
+  await expect(page.getByTestId("menu-vazio")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Limpar filtros" })).toBeHidden();
+  const todos = ficha(page, /^Todos \(0\)$/);
+  await expect(todos).toHaveClass(/zero/);
+  expect(await todos.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe("rgb(241, 181, 46)");
+  const doces = ficha(page, /^Doces \(0\)$/);
+  await expect(doces).toHaveAttribute("aria-disabled", "true");
+  expect(await doces.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
+  await doces.click({ force: true });
+  expect(new URL(page.url()).searchParams.get("cat")).toBeNull();
+});
+
+test("sem layout shift: a lista começa no mesmo lugar em todos os estados da busca", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  const top = () => page.locator(".mt-lista").evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  const base = await top();
+  for (const q of ["fran", "camarao", "frango com requeijao", "pizza", "x"]) {
+    await search(page).fill(q);
+    await page.waitForTimeout(350);
+    expect(await top(), q).toBe(base);
+  }
+  await search(page).fill("");
+  await page.waitForTimeout(350);
+  await ficha(page, /^Mini/).click();
+  expect(await top()).toBe(base);
+});
+
+test("rodapé encosta no fim da janela quando a página é curta", async ({ page }) => {
+  await page.goto("/cardapio?q=pizza");
+  await ready(page);
+  const bottom = await page.locator("footer").evaluate((e) => Math.round(e.getBoundingClientRect().bottom + scrollY));
+  const vh = await page.evaluate(() => innerHeight);
+  expect(bottom).toBeGreaterThanOrEqual(vh - 1);
+  await page.goto("/nao-existe");
+  expect(await page.locator("footer").evaluate((e) => Math.round(e.getBoundingClientRect().bottom + scrollY))).toBeGreaterThanOrEqual(vh - 1);
+});
+
+test("360 px: fichas em grade de 2 colunas iguais, 'Todos' na linha inteira", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/cardapio");
+  await ready(page);
+  const boxes = await page.locator(".mt-ficha").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  expect(boxes).toHaveLength(5);
+  const w = boxes.slice(1).map((b) => Math.round(b.width));
+  expect(new Set(w).size).toBe(1);
+  expect(new Set(boxes.slice(1).map((b) => Math.round(b.left))).size).toBe(2);
+  expect(boxes[0]!.width).toBeGreaterThan(w[0]! * 1.8);
 });
 
 test.describe("360 px com fonte 130%", () => {
