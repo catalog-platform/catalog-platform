@@ -5,7 +5,7 @@
   "publishable": false,
   "tenantKey": "empadas-exemplo",
   "identity": {
-    "displayName": "[NOME DA MARCA — PENDENTE]",
+    "displayName": "Lena",
     "tagline": "[TEXTO APROVADO — PENDENTE]"
   },
   "theme": {
@@ -84,7 +84,7 @@
     },
     {
       "key": "categoria-d",
-      "name": "[CATEGORIA D — PENDENTE]",
+      "name": "Doces",
       "sortOrder": 40,
       "active": true,
       "description": null,
@@ -317,14 +317,14 @@
       "trackStock": false
     },
     {
-      "key": "produto-d-1",
-      "name": "[PRODUTO D1 — PENDENTE]",
-      "slug": "produto-d-1",
-      "description": null,
+      "key": "limao",
+      "name": "Limão",
+      "slug": "limao",
+      "description": "[DESCRIÇÃO — PENDENTE]",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": null,
+      "fillingColor": "#C8D45A",
       "categoryKeys": [
         "categoria-d"
       ],
@@ -333,14 +333,14 @@
       "trackStock": false
     },
     {
-      "key": "produto-d-2",
-      "name": "[PRODUTO D2 — PENDENTE]",
-      "slug": "produto-d-2",
-      "description": null,
+      "key": "maracuja",
+      "name": "Maracujá",
+      "slug": "maracuja",
+      "description": "[DESCRIÇÃO — PENDENTE]",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": null,
+      "fillingColor": "#F0A81E",
       "categoryKeys": [
         "categoria-d"
       ],
@@ -349,14 +349,14 @@
       "trackStock": false
     },
     {
-      "key": "produto-d-3",
-      "name": "[PRODUTO D3 — PENDENTE]",
-      "slug": "produto-d-3",
-      "description": null,
+      "key": "morango",
+      "name": "Morango",
+      "slug": "morango",
+      "description": "[DESCRIÇÃO — PENDENTE]",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": null,
+      "fillingColor": "#E0524A",
       "categoryKeys": [
         "categoria-d"
       ],
@@ -366,7 +366,7 @@
     }
   ],
   "seo": {
-    "title": "[TÍTULO APROVADO]",
+    "title": "Lena",
     "description": "[DESCRIÇÃO APROVADA]",
     "canonicalUrl": null
   },
