@@ -13,6 +13,12 @@ const noOverflow = (page: Page) =>
 const NOW = new Date("2026-11-13T10:00:00-03:00");
 test.use({ timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
+/** Abre /encomendar e espera a hidratação (data-ready): preencher antes dela perderia o estado do React. */
+async function openOrder(page: Page) {
+  await page.goto("/encomendar");
+  await page.locator(".ob[data-ready=true]").waitFor();
+}
+
 const qty = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name: typeof name === "string" ? `Quantidade de ${name}` : name });
 const preview = (page: Page) => page.locator(".ob-preview");
 
@@ -34,7 +40,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   }
 
   test("pedido completo: mensagem ao vivo, total estimado e link do WhatsApp com texto codificado", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14"); // agora + 24 h
     await expect(preview(page)).not.toContainText("Para o dia");
@@ -69,7 +75,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
 
   test("copiar mensagem: valida, copia e confirma", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3102" });
-    await page.goto("/encomendar");
+    await openOrder(page);
     await fillValid(page);
     await page.bringToFront();
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
@@ -83,7 +89,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("negado")) } });
       document.execCommand = () => false;
     });
-    await page.goto("/encomendar");
+    await openOrder(page);
     await fillValid(page);
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator(".ob-status")).toHaveText("Não foi possível copiar. Selecione o texto e copie.");
@@ -91,7 +97,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   });
 
   test("validação em pt-BR: mensagens ligadas por aria-describedby, foco no primeiro erro, prévia continua", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#err-date")).toHaveText("Escolha a data.");
     await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
@@ -112,14 +118,14 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   });
 
   test("foco vai ao primeiro erro mesmo quando a data está certa", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#ob-time")).toBeFocused();
   });
 
   test("data passada e dia bloqueado (domingo) são recusados", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-12");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#err-date")).toContainText("Precisamos de ao menos 24 h de antecedência. Escolha a partir de sáb, 14/11.");
@@ -128,7 +134,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   });
 
   test("atalhos de caixa somam ao sabor escolhido; − e + respeitam o mínimo 0", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await expect(page.getByLabel("Somar caixa a:")).toBeVisible();
     await page.locator("#ob-target").selectOption({ label: "Produto Etiqueta 1 Gama" });
     await page.getByRole("button", { name: /\+ meia dúzia \(6\)/ }).click();
@@ -146,13 +152,13 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   });
 
   test("observações limitadas a 280 caracteres", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-notes").fill("x".repeat(400));
     await expect(page.locator("#ob-notes-count")).toHaveText("280/280 caracteres");
   });
 
   test("sem overflow, alvos de toque >= 44px e axe limpo", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     expect(await noOverflow(page)).toBe(true);
     const sizes = await page.locator(".ob-step button, .ob-chips button, .ob-sum .ob-btn, .ob-radio").evaluateAll((els) =>
       els.map((e) => {
@@ -187,7 +193,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 
   test("resumo para leitor de tela: curto, atrasado e sem spam", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     const live = page.getByTestId("ob-summary-status");
     await expect(live).toHaveText("0 empadas.");
     // Observa quantas vezes o texto do anúncio muda enquanto se clica rápido.
@@ -213,7 +219,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 
   test("pedido muito grande: avisa e orienta a copiar a mensagem", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await page.getByRole("radio", { name: "Entrega" }).check();
@@ -232,7 +238,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
     // 13/11 10:00 com 24 h de antecedência: 14/11 ainda tem horário (12:00 e 15:00); à meia-noite o dia 14 inteiro
     // fica antes de agora + 24 h e a primeira data passa a ser 15/11.
     await page.clock.install({ time: new Date("2026-11-13T10:00:00-03:00") });
-    await page.goto("/encomendar");
+    await openOrder(page);
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14");
     await page.clock.runFor("14:00:00");
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-15");
@@ -240,7 +246,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 
   test("antecedência considera o horário: 14/11 15:00 não cumpre 24 h às 23:58 de 13/11 e some da lista", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T23:58:00-03:00"));
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-14");
     await expect(page.locator("#ob-time option")).toHaveCount(1); // só "Escolha o horário"
     await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis nesta data, escolha outra data.");
@@ -253,7 +259,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 
   test("mobile: barra fixa com resumo e 'Ver mensagem' leva ao resumo; no desktop não existe", async ({ page, isMobile }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     const bar = page.getByTestId("ob-bar");
     if (!isMobile) {
       await expect(bar).toBeHidden();
@@ -273,7 +279,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 
   test("headings sem salto: h1, depois h2 de categorias e do resumo", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     const levels = await page.locator("h1, h2, h3, h4").evaluateAll((els) => els.map((e) => Number(e.tagName[1])));
     expect(levels[0]).toBe(1);
     for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
@@ -285,7 +291,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
 
   test("o relógio avança e o horário escolhido some: select, prévia e validação o tratam como vazio", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-13T10:10:00-03:00") });
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-13");
     await page.locator("#ob-time").selectOption("10:30");
     await qty(page, "Frango").first().fill("1");
@@ -301,7 +307,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
 
   test("hoje, horários que já passaram saem da lista; outra data traz todos", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-13");
     const options = page.locator("#ob-time option");
     await expect(options.nth(1)).toHaveText("10:30");
@@ -314,7 +320,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
 
   test("trocar para hoje descarta um horário que já passou", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-14");
     await page.locator("#ob-time").selectOption("09:00");
     await page.locator("#ob-date").fill("2026-11-13");
@@ -323,7 +329,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
 
   test("sem horários hoje: aviso e erro ao enviar; outra data resolve", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T20:10:00-03:00"));
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-13");
     await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis hoje, escolha outra data.");
     await expect(page.locator("#ob-time option")).toHaveCount(1);
@@ -337,7 +343,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
 
   test("select nativo acessível: label 'Horário' e foco no erro", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
-    await page.goto("/encomendar");
+    await openOrder(page);
     await expect(page.getByLabel("Horário")).toHaveJSProperty("tagName", "SELECT");
     await page.locator("#ob-date").fill("2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
@@ -354,7 +360,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
   });
 
   async function base(page: Page) {
-    await page.goto("/encomendar");
+    await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await qty(page, "Produto Talão 1 Gama").fill("2");
@@ -452,7 +458,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     const toWa: string[] = [];
     page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
-    await page.goto("/encomendar");
+    await openOrder(page);
     const wa = page.getByRole("link", { name: "Enviar pelo WhatsApp" });
     await expect(wa).toBeVisible();
     await expect(wa).not.toHaveAttribute("aria-disabled", "true");
@@ -492,7 +498,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
   });
 
   test("demo: sem overflow e axe limpo na página do montador", async ({ page }) => {
-    await page.goto("/encomendar");
+    await openOrder(page);
     expect(await noOverflow(page)).toBe(true);
     expect(await violations(page)).toEqual([]);
   });

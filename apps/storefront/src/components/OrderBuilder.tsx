@@ -214,7 +214,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   );
 
   return (
-    <div className="ob">
+    <div className="ob" data-ready={now ? "true" : "false"}>
       <form className="ob-form" noValidate onSubmit={(e) => e.preventDefault()} aria-label="Montar encomenda">
         <fieldset className="ob-box">
           <legend>Para quando</legend>
