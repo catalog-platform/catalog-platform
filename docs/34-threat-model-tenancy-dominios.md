@@ -1,6 +1,6 @@
 # 34 — Threat model: tenancy e domínios (F0-05)
 
-**Status:** proposta revisada, aguardando aprovação humana.
+**Status:** aprovada pelo proprietário em 2026-11-13 (ADR-0002 aceito); decisões abertas ao final continuam pendentes.
 **Escopo:** resolução de tenant por hostname, isolamento entre lojas, cache, sessões, uploads e onboarding de domínios. Decisão correspondente: ADR-0002 em `docs/21-adr-inicial.md`. Base: `docs/05`, `docs/10` e `docs/11`.
 
 ## O que existe hoje (F1) e o que é requisito futuro
@@ -70,4 +70,4 @@ Os de `docs/05` mais: `Host` duplicado ou com `@`/`#`/controle, IDN homógrafo, 
 - **Revisor:** agente de segurança independente (não autor do documento). **Commit revisado:** `10a75a7`.
 - **Resultado:** não aprovado na primeira rodada (4 bloqueadores, 8 importantes).
 - **Resposta:** esta versão (a) explicita o escopo real de F1 versus requisito futuro; (b) acrescenta fase e estado por ameaça; (c) acrescenta T16–T23 (cache ISR/CDN, cookies, CORS/CSRF, open redirect, SSRF, rate limit, operador, LGPD e previews); (d) define 404 único para host desconhecido ou suspenso, TTL de cache e tabela de normalização de Host; (e) corrige o bug de `//host` em `publishErrors`.
-- **Aprovação humana do ADR-0002:** pendente.
+- **Aprovação humana do ADR-0002:** concedida pelo proprietário no chat da sessão em 2026-11-13.

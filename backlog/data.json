@@ -146,7 +146,7 @@
       "phase": "F0",
       "title": "Backlog visual, publicação GitHub Pages e validação dos estados",
       "description": "",
-      "status": "todo",
+      "status": "blocked",
       "priority": "high",
       "owner": "DevSecOps",
       "dependsOn": [
@@ -160,8 +160,8 @@
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
-      "blockedReason": null
+      "evidence": ["Painel local verificado com Playwright em 1440 e 390 px: 31 cartoes, contagens por status iguais ao data.json (3 done, 2 in_review, 1 blocked, 25 todo), sem erros de console nem overflow","Workflow de Pages ja existe, opt-in via PUBLISH_BACKLOG_PAGES; nao habilitado"],
+      "blockedReason": "Publicar online exige decisao do proprietario: GitHub Pages tende a ser publico mesmo com repo privado e o backlog tem dados internos. Opcoes: publicar assim mesmo, ou usar hosting autenticado."
     },
     {
       "id": "F0-07",

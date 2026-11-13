@@ -30,11 +30,11 @@ Revisar quando atingir 10+ tenants, exigências regulatórias específicas, cust
 
 # ADR-0002 — Resolução de tenant por hostname verificado, falha fechado
 
-- **Status:** proposta para aprovação humana
+- **Status:** aceita (2026-11-13)
 - **Data:** 2026-11-13
 - **Autor:** Claude (Tech Lead)
 - **Revisor técnico:** agente de segurança independente, commit revisado 10a75a7; achados respondidos em docs/34, seção Revisão técnica
-- **Aprovador:** pendente (humano)
+- **Aprovador:** proprietário do projeto, aprovação registrada no chat da sessão em 2026-11-13. As decisões abertas do doc 34 (operador autorizado, retenção de logs, RLS) seguem pendentes e não foram decididas por esta aprovação.
 
 ## Contexto
 Uma base de código atende várias lojas e domínios. O maior risco é servir ou alterar dados da loja errada, por Host forjado, cache misturado ou domínio habilitado sem prova de controle. Detalhes em `docs/34-threat-model-tenancy-dominios.md`.
