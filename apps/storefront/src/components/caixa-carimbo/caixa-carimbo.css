@@ -16,9 +16,8 @@
   --massa: #d99a33;
   --massa-hi: #f2c766;
   --massa-dk: #8e5217;
-  --foil: #b9b2a4;
-  --foil-hi: #d9d3c6;
-  --foil-dk: #6e675a;
+  --forminha: #f3eddc;
+  --forminha-dk: #b9ae95;
   --f-display: var(--f-heading), "Arial Narrow", Impact, sans-serif;
   --gut: clamp(16px, 4.2vw, 64px);
   background:
@@ -80,6 +79,9 @@
 }
 
 /* faixa de demonstração + cabeçalho */
+.cc .demo-banner strong {
+  color: var(--queijo);
+}
 .cc .demo-banner {
   background: var(--ink);
   color: var(--papel);
@@ -244,6 +246,11 @@
   padding: 10px 20px;
   justify-items: start;
   text-align: left;
+}
+.cc .link-sub .seta {
+  display: inline-block;
+  margin-left: 0.35em;
+  vertical-align: -0.1em;
 }
 .cc .link-sub {
   font-weight: 700;
@@ -514,7 +521,6 @@
 .cc .tag {
   --c: var(--queijo);
   background: var(--c);
-  color: var(--ink);
   padding: 18px 16px 14px 34px;
   position: relative;
   grid-column: span 6;
@@ -531,6 +537,10 @@
   border-radius: 50%;
   background: var(--forno);
 }
+.cc .on-dark .tag :focus-visible {
+  outline-color: currentColor;
+  box-shadow: none;
+}
 .cc .tag h4 {
   font-size: 1.45rem;
   font-weight: 800;
@@ -545,52 +555,49 @@
   font-size: 1rem;
   display: block;
 }
-.cc .tag.t2 {
-  --c: #d9593c;
-}
-.cc .tag.t3 {
-  --c: #7c8a3c;
-}
-.cc .tag.t4 {
-  --c: var(--papel);
-}
-/* bandeja de minis */
+/* bandeja de minis: faixa única, peças alinhadas, legenda curta embaixo de cada uma */
 .cc .mini .fila {
+  --n: 6;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 8px;
   background-color: var(--kraft-dk);
   color: var(--ink);
-  padding: 14px;
+  padding: 16px 12px;
   border: 3px solid var(--ink);
   background-image: repeating-linear-gradient(90deg, rgba(28, 21, 17, 0.16) 0 2px, transparent 2px 9px);
 }
 .cc .mini .fila li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  font-size: 1rem;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 .cc .mini .fila svg {
   display: block;
-  width: 70%;
-  max-width: 96px;
-  margin: 0 auto 6px;
+  width: 84%;
+  max-width: 110px;
+  margin: 0 0 8px;
   aspect-ratio: 1;
   filter: drop-shadow(0 3px 0 rgba(28, 21, 17, 0.35));
 }
 .cc .mini .fila h4 {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.cc .mini .fila p {
-  margin: 2px 0;
-  font-size: 0.9375rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
 }
 .cc .mini .fila .pr {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 0.9rem;
   font-weight: 700;
-  display: block;
+}
+.cc .mini .fila .act .link {
+  font-size: 0.85rem;
+  padding: 0.25rem 0;
 }
 
 /* ===== TAMANHOS DA CAIXA ===== */
@@ -805,7 +812,7 @@
 .cc .barras {
   height: 54px;
   background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 9px, transparent 9px 11px, var(--ink) 11px 12px, transparent 12px 17px, var(--ink) 17px 21px, transparent 21px 23px);
-  margin-top: 12px;
+  flex: 0 0 100%;
   max-width: 260px;
 }
 .cc .rotulo .go {
@@ -859,7 +866,7 @@
     grid-column: span 4;
   }
   .cc .mini .fila {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   }
   .cc .comanda {
     padding: 26px 30px;
@@ -915,9 +922,6 @@
     position: sticky;
     top: 20px;
     align-self: start;
-  }
-  .cc .mini .fila svg {
-    width: 84%;
   }
   .cc .caixas {
     display: grid;

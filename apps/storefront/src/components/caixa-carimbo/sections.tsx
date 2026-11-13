@@ -1,9 +1,9 @@
 import { Fragment, type CSSProperties } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { dotsGrid, formatPhone, heroTitleLines, menuSections, orderMessageText, splitLines } from "@/site-config/format";
-import { effectiveFillings } from "@/site-config/theme";
+import { effectiveFillings, textOptions } from "@/site-config/theme";
 import { EmptyState } from "../feedback";
-import { ProductCard, type ProductVariant } from "../ProductCard";
+import { ProductCardCaixa, type CaixaVariant } from "./ProductCardCaixa";
 import { Tray } from "./illustration";
 import { WhatsAppButton } from "./WhatsAppButton";
 
@@ -58,6 +58,9 @@ export function Hero({ config }: { config: SiteConfig }) {
           {hero.secondaryLabel && (
             <a className="link-sub" href="#cardapio">
               {hero.secondaryLabel}
+              <svg className="seta" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false">
+                <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
             </a>
           )}
         </div>
@@ -100,10 +103,18 @@ export function Menu({ config }: { config: SiteConfig }) {
       ) : (
         sections.map(({ category, products }, i) => {
           const layout = category.layout;
-          const variant: ProductVariant =
+          const variant: CaixaVariant =
             layout === "etiquetas" ? "etiqueta" : layout === "bandeja" ? "bandeja" : "talao";
           const cards = products.map((p, j) => (
-            <ProductCard key={p.key} product={p} whatsappE164={config.contact.whatsappE164} variant={variant} pricePending={pricePending} index={j} />
+            <ProductCardCaixa
+              key={p.key}
+              product={p}
+              whatsappE164={config.contact.whatsappE164}
+              variant={variant}
+              pricePending={pricePending}
+              index={j}
+              textOptions={textOptions(config)}
+            />
           ));
           return (
             <div key={category.key} className={`cat cat-${layout}`}>
@@ -118,7 +129,9 @@ export function Menu({ config }: { config: SiteConfig }) {
                 <ul className="tags">{cards}</ul>
               ) : layout === "bandeja" ? (
                 <div className="mini">
-                  <ul className="fila">{cards}</ul>
+                  <ul className="fila" style={{ "--n": Math.min(products.length, 6) } as CSSProperties}>
+                    {cards}
+                  </ul>
                 </div>
               ) : (
                 <div className={layout === "prosa" ? "talao curto" : "talao"}>
@@ -255,8 +268,8 @@ export function ContactLabel({ config }: { config: SiteConfig }) {
               disabledNote={hero.ctaDisabledNote}
             />
             <span>O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</span>
+            <div className="barras" aria-hidden="true" />
           </dd>
-          <div className="barras" aria-hidden="true" />
         </div>
       </dl>
     </section>

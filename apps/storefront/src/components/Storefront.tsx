@@ -25,7 +25,7 @@ function GenericStorefront({ config }: { config: SiteConfig }) {
       </a>
       {config.isDemo && (
         <p className="demo-banner" role="note">
-          Demonstração: conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+          <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
         </p>
       )}
 
