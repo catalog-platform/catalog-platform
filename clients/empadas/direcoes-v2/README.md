@@ -141,3 +141,6 @@ Regras: placeholders `[...]` e `R$ —` continuam bloqueando build de produção
 - [ ] Nenhuma serve; refazer a partir de: ______
 
 Revisão Art Director independente: [ ] · Revisão QA visual independente: [ ] · Data: ______
+
+## Ajuste de legibilidade da direção A (feedback do proprietário, 2026-11-13)
+O texto corrido em Courier Prime era difícil de ler sobre o papel pardo. Passou a usar **Bitter** (serifa de leitura confortável) em corpo maior (1,125 rem) e os textos pequenos subiram cerca de 1 passo (mínimo ~0,8 rem em rótulos e 1 rem em descrições). O stencil (Big Shoulders Stencil Display) ficou só nos títulos grandes; nomes de sabor nos talões usam Bitter 800. Sem overflow de 360 a 1920 px; fonte ainda via Google Fonts (auto-hospedar antes de produção).
