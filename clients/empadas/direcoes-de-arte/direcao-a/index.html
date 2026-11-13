@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Direção A (Massa aberta) — protótipo de empadas</title>
+<style>
+/* DIREÇÃO A — "Massa aberta": editorial fotográfico. Protótipo de direção de arte, conteúdo fictício. */
+:root{
+  --bg:#FBF3E8; --ink:#2B1D16; --muted:#6B5648; --accent:#9A3F22; --on-accent:#FFFFFF;
+  --forno:#2B1D16; --on-forno:#FBF3E8; --sand:#E9C9A0; --ph:#E9D3B8; --line:#D9BFA0; --focus:#F2B880;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --gutter:20px; --max:1280px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+img,svg{max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:2px}
+.dark :focus-visible,.demo :focus-visible{outline-color:var(--focus)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:10px 14px;z-index:20}
+.skip:focus{left:8px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+.demo{background:var(--forno);color:var(--on-forno);font:600 13px/1.4 var(--sans);padding:8px var(--gutter);text-align:center}
+/* header */
+header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+.brand{font:italic 700 20px/1.1 var(--serif);text-decoration:none}
+.brand small{display:block;font:600 11px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-style:normal}
+nav.desk{display:none}
+details.m{position:relative}
+details.m summary{list-style:none;cursor:pointer;font:700 14px var(--sans);min-height:44px;min-width:44px;display:flex;align-items:center;padding:0 4px;letter-spacing:.06em;text-transform:uppercase}
+details.m summary::-webkit-details-marker{display:none}
+details.m ul{position:absolute;right:0;top:50px;margin:0;padding:8px;list-style:none;background:var(--bg);border:1px solid var(--ink);min-width:210px}
+details.m a{display:block;padding:12px;font:600 16px var(--sans);text-decoration:none}
+/* hero: mobile = foto primeiro, sangrando; texto abaixo */
+.ph{background:var(--ph);color:var(--ink);position:relative;display:flex;align-items:flex-end;overflow:hidden;
+  background-image:linear-gradient(135deg,transparent 49.6%,rgba(43,29,22,.16) 49.6%,rgba(43,29,22,.16) 50.4%,transparent 50.4%),linear-gradient(45deg,transparent 49.6%,rgba(43,29,22,.16) 49.6%,rgba(43,29,22,.16) 50.4%,transparent 50.4%)}
+.ph span{font:600 12px/1.4 var(--sans);letter-spacing:.04em;padding:10px 12px;background:var(--bg);margin:12px;max-width:calc(100% - 24px)}
+.hero .ph{aspect-ratio:4/5;margin:0 calc(var(--gutter)*-1)}
+.hero .txt{padding:28px 0 40px}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font:700 40px/1.05 var(--serif);letter-spacing:-.01em;margin:0 0 18px}
+h1 em{font-style:italic;color:var(--accent)}
+.lead{font-size:19px;margin:0 0 24px;max-width:34ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;background:var(--accent);color:var(--on-accent);font:700 16px var(--sans);text-decoration:none;border:2px solid var(--accent)}
+.btn:hover{background:var(--ink);border-color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--bg)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px}
+/* cardápio como "páginas de livro" */
+section{padding:48px 0}
+h2{font:700 32px/1.1 var(--serif);margin:0 0 8px}
+.sub{font:15px/1.5 var(--sans);color:var(--muted);margin:0 0 32px;max-width:52ch}
+.spread{border-top:2px solid var(--ink);padding:24px 0 36px}
+.spread .ph{aspect-ratio:3/2;margin-bottom:20px}
+.spread h3{font:italic 700 26px/1.15 var(--serif);margin:0 0 4px}
+.spread .n{font:700 12px var(--sans);letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin:0 0 8px}
+.items{list-style:none;margin:16px 0 0;padding:0}
+.items li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.items b{font:700 19px/1.3 var(--serif)}
+.items .pr{font:700 16px var(--sans);white-space:nowrap}
+.items p{grid-column:1/-1;margin:0;font:15px/1.5 var(--sans);color:var(--muted)}
+.note{font:14px/1.5 var(--sans);color:var(--muted);margin-top:8px}
+/* como pedir */
+.dark{background:var(--forno);color:var(--on-forno)}
+.dark h2{color:var(--on-forno)}
+.steps{list-style:none;margin:28px 0 0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 28px 64px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-6px;font:italic 700 52px/1 var(--serif);color:var(--sand)}
+.steps b{display:block;font:700 22px/1.2 var(--serif);margin-bottom:4px}
+.steps span{font:16px/1.5 var(--sans);color:var(--sand)}
+.dark .btn{background:var(--sand);border-color:var(--sand);color:var(--ink)}
+.dark .btn:hover{background:var(--bg);border-color:var(--bg)}
+/* contato */
+.contact dl{margin:24px 0 0;font:16px/1.5 var(--sans)}
+.contact dt{font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:20px}
+.contact dd{margin:2px 0 0;font:19px/1.4 var(--serif)}
+footer{border-top:1px solid var(--line);padding:24px 0 96px;font:13px/1.5 var(--sans);color:var(--muted)}
+/* WhatsApp fixo só no mobile; rodapé tem padding para não ser coberto */
+.fab{position:fixed;left:var(--gutter);right:var(--gutter);bottom:12px;z-index:9;min-height:52px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font:700 16px var(--sans);text-decoration:none;box-shadow:0 0 0 3px var(--bg)}
+@media (prefers-reduced-motion:no-preference){.btn,.fab{transition:background-color .2s,color .2s}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+/* DESKTOP — composição assimétrica, 12 colunas */
+@media (min-width:960px){
+  :root{--gutter:48px}
+  body{font-size:19px}
+  nav.desk{display:flex;gap:36px}
+  nav.desk a{font:700 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;padding:12px 0;border-bottom:2px solid transparent}
+  nav.desk a:hover{border-color:var(--accent)}
+  details.m{display:none}
+  .bar{min-height:76px}
+  .brand{font-size:24px}
+  .hero{display:grid;grid-template-columns:repeat(12,1fr);column-gap:24px;align-items:stretch}
+  .hero .ph{grid-column:6/-1;grid-row:1;aspect-ratio:auto;min-height:720px;margin:0 calc(var(--gutter)*-1) 0 0}
+  .hero .txt{grid-column:1/8;grid-row:1;align-self:center;z-index:2}
+  .hero .txt .box{background:var(--bg);padding:48px 56px 48px 0}
+  h1{font-size:76px;line-height:1}
+  .lead{font-size:22px}
+  section{padding:104px 0}
+  h2{font-size:52px}
+  .spread{display:grid;grid-template-columns:repeat(12,1fr);column-gap:24px;align-items:start;padding:40px 0 64px}
+  .spread .ph{grid-column:1/7;aspect-ratio:4/5;margin:0}
+  .spread .body{grid-column:8/-1;padding-top:24px}
+  .spread:nth-of-type(even) .ph{grid-column:7/-1;grid-row:1}
+  .spread:nth-of-type(even) .body{grid-column:1/6;grid-row:1}
+  .spread h3{font-size:38px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0 56px;margin-top:56px}
+  .steps li{padding:84px 0 0}
+  .steps li::before{font-size:96px;top:0}
+  .steps b{font-size:26px}
+  .contact .wrap{display:grid;grid-template-columns:5fr 7fr;gap:72px}
+  .fab{display:none}
+  footer{padding-bottom:40px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#cardapio">Pular para o cardápio</a>
+<div class="demo" role="note">PROTÓTIPO DE DIREÇÃO DE ARTE — conteúdo fictício e pendente; não publicar.</div>
+<header class="top">
+ <div class="wrap bar">
+  <a class="brand" href="#topo">[NOME DA MARCA — PENDENTE]<small>[LOGO — PENDENTE]</small></a>
+  <nav class="desk" aria-label="Principal"><a href="#cardapio">Cardápio</a><a href="#como-pedir">Como pedir</a><a href="#contato">Contato</a></nav>
+  <details class="m"><summary aria-label="Abrir menu">Menu</summary>
+   <ul><li><a href="#cardapio">Cardápio</a></li><li><a href="#como-pedir">Como pedir</a></li><li><a href="#contato">Contato</a></li></ul></details>
+ </div>
+</header>
+<main id="topo">
+ <div class="wrap hero">
+  <div class="ph" role="img" aria-label="Espaço reservado: foto real a enviar"><span>FOTO REAL A ENVIAR — close da empada aberta, recheio à mostra, luz lateral. Sem foto de banco ou gerada.</span></div>
+  <div class="txt"><div class="box">
+   <p class="kicker">[CIDADE / BAIRRO — PENDENTE]</p>
+   <h1>Escolha o recheio. <em>A gente confirma</em> pelo WhatsApp.</h1>
+   <p class="lead">[TEXTO DE APRESENTAÇÃO — A APROVAR PELO CASAL]. Aqui entra uma frase curta e verdadeira sobre o que é feito e como.</p>
+   <div class="cta"><a class="btn" href="#cardapio">Ver sabores</a><a class="btn ghost" href="#como-pedir">Como pedir</a></div>
+  </div></div>
+ </div>
+
+ <section id="cardapio"><div class="wrap">
+  <h2>Cardápio</h2>
+  <p class="sub">Itens, nomes e categorias abaixo são exemplos fictícios para mostrar o ritmo da página. Preços reais: pendentes.</p>
+
+  <article class="spread" aria-labelledby="c1">
+   <div class="ph" role="img" aria-label="Espaço reservado: foto real a enviar"><span>foto real a enviar — categoria 1</span></div>
+   <div class="body"><p class="n">Categoria 01</p><h3 id="c1">[CATEGORIA 1 — PENDENTE]</h3>
+    <ul class="items">
+     <li><b>[SABOR EXEMPLO 1]</b><span class="pr">R$ —</span><p>[DESCRIÇÃO A APROVAR] · unidade</p></li>
+     <li><b>[SABOR EXEMPLO 2]</b><span class="pr">R$ —</span><p>[DESCRIÇÃO A APROVAR] · unidade</p></li>
+     <li><b>[SABOR EXEMPLO 3]</b><span class="pr">R$ —</span><p>[DESCRIÇÃO A APROVAR] · unidade</p></li>
+    </ul></div>
+  </article>
+  <article class="spread" aria-labelledby="c2">
+   <div class="ph" role="img" aria-label="Espaço reservado: foto real a enviar"><span>foto real a enviar — categoria 2</span></div>
+   <div class="body"><p class="n">Categoria 02</p><h3 id="c2">[CATEGORIA 2 — PENDENTE]</h3>
+    <ul class="items">
+     <li><b>[SABOR EXEMPLO 4]</b><span class="pr">R$ —</span><p>[DESCRIÇÃO A APROVAR] · unidade</p></li>
+     <li><b>[SABOR EXEMPLO 5]</b><span class="pr">R$ —</span><p>[DESCRIÇÃO A APROVAR] · unidade</p></li>
+    </ul></div>
+  </article>
+  <article class="spread" aria-labelledby="c3">
+   <div class="ph" role="img" aria-label="Espaço reservado: foto real a enviar"><span>foto real a enviar — categoria 3 (kits, se existirem)</span></div>
+   <div class="body"><p class="n">Categoria 03</p><h3 id="c3">[CATEGORIA 3 — PENDENTE]</h3>
+    <ul class="items">
+     <li><b>[KIT EXEMPLO 1]</b><span class="pr">R$ —</span><p>[CONTEÚDO DO KIT A APROVAR] · kit</p></li>
+     <li><b>[KIT EXEMPLO 2]</b><span class="pr">R$ —</span><p>[CONTEÚDO DO KIT A APROVAR] · kit</p></li>
+    </ul>
+    <p class="note">Alergênicos, ingredientes e prazos: só publicar após confirmação do casal.</p></div>
+  </article>
+ </div></section>
+
+ <section id="como-pedir" class="dark"><div class="wrap">
+  <h2>Como pedir</h2>
+  <ol class="steps">
+   <li><b>Escolha os sabores</b><span>Anote os nomes e as quantidades do cardápio.</span></li>
+   <li><b>Chame no WhatsApp</b><span>Número: [WHATSAPP — PENDENTE]. A mensagem já vai com o produto escolhido.</span></li>
+   <li><b>Combine retirada ou entrega</b><span>[PRAZO, RETIRADA E ENTREGA — PENDENTE]. O site não registra pedido: a conversa confirma tudo.</span></li>
+  </ol>
+  <p style="margin-top:12px"><a class="btn" href="#contato">Falar no WhatsApp (número pendente)</a></p>
+ </div></section>
+
+ <section id="contato" class="contact"><div class="wrap">
+  <div><h2>Contato</h2><p class="sub">Dados reais só entram após aprovação (ver CONTENT-APPROVAL).</p></div>
+  <dl>
+   <dt>WhatsApp</dt><dd>[NÚMERO COM DDD — PENDENTE]</dd>
+   <dt>Horários</dt><dd>[HORÁRIOS — PENDENTE]</dd>
+   <dt>Retirada / entrega</dt><dd>[ÁREA E CONDIÇÕES — PENDENTE]</dd>
+   <dt>Instagram</dt><dd>[PERFIL — PENDENTE]</dd>
+  </dl>
+ </div></section>
+</main>
+<footer><div class="wrap">[NOME DA MARCA — PENDENTE] · [DADOS COMERCIAIS — PENDENTE] · Protótipo A, não é o site final.</div></footer>
+<a class="fab" href="#como-pedir">Pedir no WhatsApp</a>
+</body>
+</html>
