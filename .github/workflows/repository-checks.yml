@@ -42,6 +42,10 @@ jobs:
         run: npm run build
         env:
           CATALOG_ENV: preview
+      - name: Exportação estática (preview, GitHub Pages)
+        run: npm run build:static
+        env:
+          CATALOG_ENV: preview
       - name: Build da fixture de E2E (loja com produtos e WhatsApp)
         run: npm run build
         env:

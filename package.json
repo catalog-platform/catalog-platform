@@ -8,6 +8,7 @@
     "lint": "npm run lint -w apps/storefront",
     "test": "npm run test -w apps/storefront",
     "test:e2e": "npm run test:e2e -w apps/storefront",
-    "build": "npm run build -w apps/storefront"
+    "build": "npm run build -w apps/storefront",
+    "build:static": "npm run build:static -w apps/storefront"
   }
 }
