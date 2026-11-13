@@ -719,7 +719,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             <strong>Faltam:</strong>{" "}
             {failed.map((f, i) => (
               <Fragment key={f}>
-                {i > 0 && (i === failed.length - 1 ? " e " : ", ")}
+                {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
                 <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
                   {FIELD_LABEL[f]}
                 </a>

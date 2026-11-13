@@ -632,10 +632,21 @@
   background: color-mix(in srgb, var(--ob-hi) 14%, transparent);
   font-weight: 700;
 }
+.ob-errsum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ob-errsum .sep {
+  white-space: pre;
+}
+.ob-errsum strong {
+  margin-right: 0.4em;
+}
 .ob-errsum a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  line-height: 44px;
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 2px;
