@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ChangeEvent, MouseEvent } from "react";
+import type { ChangeEvent, CSSProperties, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPrice, menuSections, whatsappLink } from "@/site-config/format";
 import {
@@ -22,6 +22,7 @@ import {
   firstErrorField,
   minOrderDate,
   orderTotals,
+  orderableProducts,
   toDateInput,
   pluralUnits,
   validateOrder,
@@ -50,8 +51,26 @@ const prefersReducedMotion = () =>
  * servidor, não há estoque, reserva, carrinho persistente nem pagamento. O resultado é um texto.
  */
 export function OrderBuilder({ config }: { config: SiteConfig }) {
+  // /encomendar?sabor=<chave> pré-seleciona 1 unidade. A busca é lida no cliente (sem Suspense, funciona no export
+  // estático): no servidor vale "" e, depois da hidratação, a troca da chave remonta o montador já com o sabor.
+  const search = useSyncExternalStore(noopSubscribe, readSearch, () => "");
+  const wanted = new URLSearchParams(search).get("sabor");
+  const initialKey = wanted && orderableProducts(config).some((p) => p.key === wanted) ? wanted : null;
+  return <OrderBuilderInner key={initialKey ?? "-"} config={config} initialKey={initialKey} />;
+}
+
+const flatName = (config: SiteConfig, key: string) => orderableProducts(config).find((p) => p.key === key)?.name ?? "";
+const isTextField = (t: EventTarget) =>
+  t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "radio";
+const noopSubscribe = () => () => {};
+const readSearch = () => window.location.search;
+
+function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initialKey: string | null }) {
   const { order, contact } = config;
-  const [state, setState] = useState<OrderState>(emptyOrderState);
+  const [state, setState] = useState<OrderState>(() =>
+    initialKey ? { ...emptyOrderState(), quantities: { [initialKey]: 1 } } : emptyOrderState(),
+  );
+  const [editing, setEditing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [target, setTarget] = useState<string>("");
@@ -78,7 +97,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
     totals.units === 0
-      ? `${pluralUnits(config, 0)}.`
+      ? "Escolha os sabores."
       : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}` : ""}.`;
   const [announced, setAnnounced] = useState(summary);
   useEffect(() => {
@@ -215,7 +234,15 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
 
   return (
     <div className="ob" data-ready={now ? "true" : "false"}>
-      <form className="ob-form" noValidate onSubmit={(e) => e.preventDefault()} aria-label="Montar encomenda">
+      <form
+        className="ob-form"
+        noValidate
+        onSubmit={(e) => e.preventDefault()}
+        aria-label="Montar encomenda"
+        // Com o teclado aberto (campo de texto em foco) a barra fixa sai da frente.
+        onFocusCapture={(e) => setEditing(isTextField(e.target))}
+        onBlurCapture={() => setEditing(false)}
+      >
         <fieldset className="ob-box">
           <legend>Para quando</legend>
           <div className="ob-row">
@@ -356,6 +383,11 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
           <p className="ob-hint" id="ob-total-note">
             Informe só os que quer. Os valores são estimados.
           </p>
+          {initialKey && (
+            <p className="ob-pre">
+              {flatName(config, initialKey)} já está no seu pedido (1 unidade). Ajuste abaixo se quiser.
+            </p>
+          )}
           {config.boxSizes.length > 0 && flat.length > 0 && (
             <div className="ob-shortcuts" role="group" aria-label="Atalhos de caixa">
               <label htmlFor="ob-target">Somar caixa a:</label>
@@ -366,14 +398,15 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                   </option>
                 ))}
               </select>
-              <div className="ob-chips">
+              <div className="ob-chips" style={{ "--n": Math.min(config.boxSizes.length, 3) } as CSSProperties}>
                 {config.boxSizes.map((b) => (
                   <button
                     key={b.key}
                     type="button"
                     onClick={() => setQty(targetKey, (state.quantities[targetKey] ?? 0) + b.count)}
                   >
-                    + {b.label} ({b.count})
+                    <strong>+{b.count}</strong>
+                    <small>{b.label}</small>
                   </button>
                 ))}
               </div>
@@ -488,7 +521,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
           Sua mensagem
         </h2>
         <p className="ob-totals">
-          <strong>{pluralUnits(config, totals.units)}</strong>
+          <strong>{totals.units === 0 ? "Escolha os sabores" : pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && (
             <>
               {" · "}
@@ -539,7 +572,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
         </p>
       </div>
 
-      <div className="ob-bar" data-hidden={sumVisible} data-testid="ob-bar">
+      <div className="ob-bar" data-hidden={sumVisible || editing || totals.units === 0} data-testid="ob-bar">
         <p>
           <strong>{pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && <> · {formatPrice(totals.totalCents)} (estimado)</>}
