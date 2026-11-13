@@ -15,7 +15,7 @@
   --gutter:16px; --max:1440px;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
+html{scroll-behavior:smooth;scroll-padding-top:64px;scroll-padding-bottom:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
@@ -93,7 +93,8 @@ footer{border-top:3px solid var(--ink);padding:20px 0 88px;font:500 12px/1.5 var
   .mark small{margin:0;text-align:right;font-size:12px}
   nav.chips{display:none}
   .hero{display:grid;grid-template-columns:7fr 5fr;gap:56px;padding-top:64px;padding-bottom:72px;align-items:start}
-  h1{font-size:150px;line-height:.86;margin-bottom:28px}
+  h1{font-size:clamp(80px,11vw,150px);line-height:.86;margin-bottom:28px;overflow-wrap:anywhere}
+  .hero>*,.menu>*{min-width:0}
   .hero p.lead{font-size:21px}
   .stamp{grid-template-columns:150px 1fr;margin-top:32px;max-width:520px}
   .index-hero{display:block;border:3px solid var(--ink);padding:20px 24px;background:var(--mustard)}
@@ -187,7 +188,7 @@ footer{border-top:3px solid var(--ink);padding:20px 0 88px;font:500 12px/1.5 var
   <h2>Pedir é assim</h2>
   <ol>
    <li><div><b>Escolha</b><span>Veja os sabores e some as quantidades.</span></div></li>
-   <li><div><b>Mande um zap</b><span>[WHATSAPP — PENDENTE]. O botão de cada item já leva o nome do produto na mensagem.</span></div></li>
+   <li><div><b>Mande um zap</b><span>[WHATSAPP — PENDENTE]. No site final, o botão de cada item abrirá a conversa já com o nome do produto.</span></div></li>
    <li><div><b>Combine</b><span>[PRAZO, RETIRADA E ENTREGA — PENDENTE]. O site não registra pedido; a conversa confirma.</span></div></li>
   </ol>
   <a class="btn" href="#contato">Chamar no WhatsApp (número pendente)</a>
