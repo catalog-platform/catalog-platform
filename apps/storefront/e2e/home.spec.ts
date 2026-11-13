@@ -18,22 +18,34 @@ test("demo rotulada, noindex, direção A e sem overflow horizontal", async ({ p
   expect(await noOverflow(page)).toBe(true);
 });
 
-test("fontes são auto-hospedadas: nenhuma requisição a CDN do Google", async ({ page }) => {
+test("fontes são auto-hospedadas: sem requisição externa, famílias carregadas e woff2 com 200", async ({ page }) => {
   const external: string[] = [];
+  const woff2: { url: string; status: number }[] = [];
   page.on("request", (r) => {
-    const host = new URL(r.url()).hostname;
-    if (host !== "localhost") external.push(r.url());
+    if (new URL(r.url()).hostname !== "localhost") external.push(r.url());
   });
-  await page.goto("/");
-  await page.evaluate(() => Promise.all(Array.from(document.fonts).map((f) => f.load())));
+  page.on("response", (r) => {
+    if (r.url().includes(".woff2")) woff2.push({ url: r.url(), status: r.status() });
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  // Só as duas famílias reais (os fallbacks com size-adjust do next/font não têm arquivo para baixar).
+  const loaded = await page.evaluate(async () => {
+    const out: Record<string, boolean> = {};
+    for (const [family, weight] of [["bitter", 400], ["bigShoulders", 900]] as const) {
+      try {
+        await document.fonts.load(`${weight} 1em ${family}`);
+      } catch {
+        // a rejeição é tratada abaixo, pelo estado das FontFace
+      }
+      out[family] = Array.from(document.fonts).some((f) => f.family === family && f.status === "loaded");
+    }
+    await document.fonts.ready;
+    return out;
+  });
   expect(external).toEqual([]);
-  const families = await page.evaluate(() =>
-    Array.from(document.fonts)
-      .filter((f) => f.status === "loaded")
-      .map((f) => f.family),
-  );
-  expect(families.join(" ")).toMatch(/Bitter/i);
-  expect(families.join(" ")).toMatch(/bigShoulders/i);
+  expect(loaded).toEqual({ bitter: true, bigShoulders: true });
+  expect(woff2.length).toBeGreaterThanOrEqual(2);
+  expect(woff2.every((f) => f.status === 200)).toBe(true);
 });
 
 test("WhatsApp desabilitado com rótulo visível quando não há número", async ({ page }) => {
@@ -45,14 +57,17 @@ test("WhatsApp desabilitado com rótulo visível quando não há número", async
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 });
 
-test("cardápio demo mostra rótulos pendentes nos quatro layouts, sem preço inventado", async ({ page }) => {
+test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#cardapio .talao").first()).toBeVisible();
   await expect(page.locator("#cardapio .tags")).toBeVisible();
   await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
   await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
   await expect(page.locator("#cardapio").getByText("[PRODUTO A1 — PENDENTE]")).toBeVisible();
-  await expect(page.locator("#cardapio").getByText("R$ —").first()).toBeVisible();
+  await expect(page.locator(".nota-menu")).toContainText("Valores de exemplo, só para visualizar. Os preços reais serão definidos pela Lena.");
+  await expect(page.locator("#cardapio .talao").first().locator(".pr").first()).toHaveText(/R\$\s7,50/);
+  await expect(page.locator("#cardapio .talao.curto .pr")).toHaveText([/7,00/, /8,00/, /9,00/]);
+  await expect(page.locator("#cardapio").getByText("R$ —")).toHaveCount(0);
 });
 
 test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto continua pendente", async ({ page }) => {
