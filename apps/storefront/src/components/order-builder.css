@@ -61,14 +61,26 @@
 }
 .ob-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 16px;
+  align-items: start;
 }
 .ob-field {
   display: grid;
   gap: 6px;
   margin-top: 8px;
   min-width: 0;
+  align-content: start;
+}
+.ob .ob-field input[type="date"],
+.ob .ob-field select {
+  height: 48px;
+}
+.ob input[type="date"]::-webkit-date-and-time-value {
+  min-height: 1.5em;
+}
+.nowrap {
+  white-space: nowrap;
 }
 .ob-field label,
 .ob-shortcuts label {
@@ -202,14 +214,16 @@
 .ob-err::before {
   content: "Atenção: ";
 }
+/* fichas de largura igual em qualquer tela */
 .ob-radios {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 10px 14px;
   margin-top: 10px;
 }
 .ob-radio {
-  display: inline-flex;
+  display: flex;
+  min-width: 0;
   align-items: center;
   gap: 12px;
   min-height: 48px;
@@ -257,7 +271,7 @@
 /* atalhos de caixa: colunas iguais, mesma altura, rótulo curto + legenda */
 .ob-chips {
   display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.9rem), 1fr));
   gap: 8px;
 }
 .ob-chips button {
@@ -275,14 +289,18 @@
   line-height: 1;
 }
 .ob-chips button small {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-transform: lowercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+.ob-chips button {
+  min-width: 0;
 }
 .ob-pre {
-  margin: 8px 0 0;
+  grid-column: 1 / -1;
+  margin: 0;
   padding: 8px 12px;
   border-left: 6px solid var(--ob-brasa);
   background: color-mix(in srgb, var(--ob-hi) 30%, var(--ob-paper));
@@ -305,9 +323,12 @@
   text-align: center;
   box-sizing: border-box;
 }
-.ob-chips button:hover,
-.ob-btn:hover {
-  background: var(--ob-hi);
+/* hover só onde existe ponteiro: no toque o estado "grudava" (+12 amarelo, dois botões amarelos) */
+@media (hover: hover) {
+  .ob-chips button:hover,
+  .ob-btn:hover {
+    background: var(--ob-hi);
+  }
 }
 .ob-cat h2 {
   margin: 18px 0 4px;
@@ -323,19 +344,27 @@
   margin: 0;
   padding: 0;
 }
+.ob-item[data-picked="true"] {
+  background: color-mix(in srgb, var(--ob-hi) 35%, transparent);
+  box-shadow: inset 6px 0 0 var(--ob-brasa);
+  padding-left: 12px;
+}
 .ob-item {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 0;
   border-bottom: 1px dashed color-mix(in srgb, var(--ob-ink) 50%, transparent);
 }
+.ob-item {
+  scroll-margin-block: 96px;
+}
 .ob-name {
   display: grid;
   min-width: 0;
-  flex: 1 1 0;
+  flex: 1 1 8rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -408,8 +437,6 @@
   font-size: 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 22rem;
-  overflow: auto;
   border: 2px solid var(--ob-paper);
 }
 .ob-actions {
@@ -466,7 +493,8 @@
 }
 .site .monte h1 {
   margin: 0 0 8px;
-  font-size: clamp(2.6rem, 9vw, 5.2rem);
+  font-size: min(clamp(2.6rem, 9vw, 5.2rem), 15vw);
+  overflow-wrap: anywhere;
   color: var(--c-primary);
 }
 .site .monte p {
@@ -503,10 +531,32 @@
   color: var(--ob-paper);
   border-top: 3px solid var(--ob-hi);
 }
-.ob-bar p {
+/* barra de 2 linhas fixas: "N empadas" e "R$ x est."; sem separador que quebre */
+.ob-bar-info {
+  display: grid;
   margin: 0;
-  font-size: 1rem;
   min-width: 0;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+.ob-bar-info span,
+.ob-bar-info strong {
+  white-space: nowrap;
+}
+.ob-bar-info small {
+  font-size: 0.75rem;
+}
+.ob-bar {
+  padding-top: 7px;
+  padding-bottom: max(7px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.ob .ob-bar a.ob-btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  white-space: normal;
 }
 .ob-bar[data-hidden="true"] {
   display: none;

@@ -201,6 +201,13 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
     announce({ kind: "ok", text: "Abrindo o WhatsApp. Se não abrir, use Copiar mensagem." });
   }
 
+  function goToItem(e: MouseEvent<HTMLAnchorElement>, key: string) {
+    e.preventDefault();
+    const row = document.getElementById(`item-${key}`);
+    row?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+    row?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }
+
   function goToSummary(e: MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
     const h = document.getElementById("ob-sum-title");
@@ -249,6 +256,14 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
 
   return (
     <div className="ob" data-ready={now ? "true" : "false"}>
+      {initialKey && (
+        <p className="ob-pre" role="status">
+          <span>{flatName(config, initialKey)} adicionado ao pedido (1 unidade).</span>{" "}
+          <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
+            Ver o sabor
+          </a>
+        </p>
+      )}
       <form
         className="ob-form"
         noValidate
@@ -367,7 +382,7 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
                     aria-describedby={describe("address", "hint-address")}
                   />
                   <p className="ob-hint" id="hint-address">
-                    Ex.: Rua das Flores, 123, Centro ou 89010-000
+                    Ex.: Rua das Flores, 123, Centro ou <span className="nowrap">89010-000</span>
                   </p>
                   {errEl("address")}
                 </div>
@@ -401,11 +416,7 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
           <p className="ob-hint" id="ob-total-note">
             Informe só os que quer. Os valores são estimados.
           </p>
-          {initialKey && (
-            <p className="ob-pre">
-              {flatName(config, initialKey)} já está no seu pedido (1 unidade). Ajuste abaixo se quiser.
-            </p>
-          )}
+
           {config.boxSizes.length > 0 && flat.length > 0 && (
             <div className="ob-shortcuts" role="group" aria-label="Atalhos de caixa">
               <label htmlFor="ob-target">Somar caixa a:</label>
@@ -438,7 +449,7 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
                   {products.map((p, pi) => {
                     const q = state.quantities[p.key] ?? 0;
                     return (
-                      <li key={p.key} className="ob-item">
+                      <li key={p.key} id={`item-${p.key}`} className="ob-item" data-picked={p.key === initialKey ? "true" : undefined}>
                         <div className="ob-name">
                           <span>{p.name}</span>
                           {p.priceCents !== null && (
@@ -591,9 +602,13 @@ function OrderBuilderInner({ config, initialKey }: { config: SiteConfig; initial
       </div>
 
       <div className="ob-bar" ref={barRef} data-hidden={sumVisible || editing || totals.units === 0} data-testid="ob-bar">
-        <p>
+        <p className="ob-bar-info">
           <strong>{pluralUnits(config, totals.units)}</strong>
-          {totals.totalCents !== null && <> · {formatPrice(totals.totalCents)} (estimado)</>}
+          {totals.totalCents !== null && (
+            <span>
+              {formatPrice(totals.totalCents)} <small>est.</small>
+            </span>
+          )}
         </p>
         <a className="ob-btn" href="#ob-sum-title" onClick={goToSummary}>
           Ver mensagem
