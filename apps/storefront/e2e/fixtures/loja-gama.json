@@ -369,8 +369,10 @@
     "title": "Forneria Gama",
     "description": "Descrição SEO gama",
     "canonicalUrl": "https://gama.example.com",
-    "shareImageUrl": "/brand/lena-logo.webp",
-    "shareImageAlt": "Imagem de compartilhamento de teste"
+    "shareImageUrl": "/share-teste.png",
+    "shareImageAlt": "Imagem de compartilhamento de teste",
+    "shareImageWidth": 1200,
+    "shareImageHeight": 630
   },
   "hero": {
     "kicker": "Encomenda por WhatsApp",

@@ -33,7 +33,7 @@
 ### Checklist de go-live (SEO)
 1. `seo.canonicalUrl` = URL https final (domínio próprio); `isDemo=false`, `publishable=true` só após aprovação comercial.
 2. `seo.title` (<= 60), `seo.description` (<= 160) e, se quiser, `seo.pages.*` sem placeholders `[...]`; títulos distintos.
-3. `seo.shareImageUrl` com arte autorizada (ideal 1200x630) ou logo; `shareImageAlt` descritivo.
+3. `seo.shareImageUrl` com arte autorizada em **JPG ou PNG**, 1200x630 e menos de 300 KB (`shareImageWidth`/`shareImageHeight` preenchidos) e `shareImageAlt` descritivo. A logo `.webp` quadrada não é boa para WhatsApp/redes: fica só como `og:image` de reserva, com card `summary`. WhatsApp e redes guardam a imagem em cache: ao trocar a arte, publique-a com **nome de arquivo novo** (ex. `share-2027.jpg`) e atualize `shareImageUrl`.
 4. Conferir `contact.whatsappE164`, `instagramUrl` e `publicAddress` reais: entram no JSON-LD.
 5. Build `CATALOG_ENV=production` passa; abrir `/robots.txt` (Allow + Sitemap) e `/sitemap.xml` (4 URLs) no domínio final.
 6. Validar no Rich Results Test (JSON-LD) e no depurador de compartilhamento (OG), e enviar o sitemap no Search Console.

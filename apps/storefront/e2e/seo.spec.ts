@@ -22,6 +22,10 @@ async function head(page: Page) {
       ogType: m('meta[property="og:type"]'),
       ogImage: m('meta[property="og:image"]'),
       ogImageAlt: m('meta[property="og:image:alt"]'),
+      ogImageWidth: m('meta[property="og:image:width"]'),
+      ogImageHeight: m('meta[property="og:image:height"]'),
+      ogImageType: m('meta[property="og:image:type"]'),
+      robotsCount: document.querySelectorAll('meta[name="robots"]').length,
       twCard: m('meta[name="twitter:card"]'),
       twTitle: m('meta[name="twitter:title"]'),
       twImage: m('meta[name="twitter:image"]'),
@@ -74,10 +78,13 @@ test.describe("demo das empadas: bloqueado para buscadores", () => {
     expect(xml).not.toContain("<loc>");
   });
 
-  test("404 também é noindex", async ({ page }) => {
+  test("404 também é noindex, com uma só meta robots", async ({ page }) => {
     const res = await page.goto("/nao-existe");
     expect(res?.status()).toBe(404);
-    expect(await meta(page, 'meta[name="robots"]')).toMatch(/noindex/);
+    const h = await head(page);
+    expect(h.robots).toMatch(/noindex/);
+    expect(h.robotsCount).toBe(1);
+    expect(h.canonical).toBeNull();
   });
 });
 
@@ -104,11 +111,14 @@ test.describe("loja indexável (fixture loja-gama)", () => {
       expect(h.ogSite).toBe("Forneria Gama Teste");
       expect(h.ogLocale).toBe("pt_BR");
       expect(h.ogType).toBe("website");
-      expect(h.ogImage).toBe(`${ORIGIN}/brand/lena-logo.webp`);
+      expect(h.ogImage).toBe(`${ORIGIN}/share-teste.png`);
+      expect(h.ogImageWidth).toBe("1200");
+      expect(h.ogImageHeight).toBe("630");
+      expect(h.ogImageType).toBe("image/png");
       expect(h.ogImageAlt).toBe("Imagem de compartilhamento de teste");
       expect(h.twCard).toBe("summary_large_image");
       expect(h.twTitle).toBe(h.title);
-      expect(h.twImage).toBe(`${ORIGIN}/brand/lena-logo.webp`);
+      expect(h.twImage).toBe(`${ORIGIN}/share-teste.png`);
     });
   }
 
@@ -133,7 +143,7 @@ test.describe("loja indexável (fixture loja-gama)", () => {
       url: `${ORIGIN}/`,
       telephone: "+5511922223333",
       sameAs: ["https://www.instagram.com/gama.teste"],
-      image: `${ORIGIN}/brand/lena-logo.webp`,
+      image: `${ORIGIN}/share-teste.png`,
     });
     for (const k of ["address", "aggregateRating", "priceRange", "openingHours", "review", "offers"]) expect(data).not.toHaveProperty(k);
     await page.goto("/cardapio");
@@ -151,10 +161,17 @@ test.describe("loja indexável (fixture loja-gama)", () => {
     expect(xml).not.toContain("<lastmod>");
   });
 
-  test("404 segue noindex mesmo em site indexável", async ({ page }) => {
+  test("404 de site indexável: noindex único, sem canonical, sem og:url nem og:image herdados da home", async ({ page }) => {
     const res = await page.goto("/nao-existe");
     expect(res?.status()).toBe(404);
-    expect(await meta(page, 'meta[name="robots"]')).toMatch(/noindex/);
+    const h = await head(page);
+    expect(h.robots).toBe("noindex, nofollow");
+    expect(h.robotsCount).toBe(1);
+    expect(h.canonical).toBeNull();
+    expect(h.ogUrl).toBeNull();
+    expect(h.ogImage).toBeNull();
+    expect(h.twImage).toBeNull();
+    expect(h.ld).toEqual([]);
   });
 });
 

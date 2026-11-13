@@ -45,6 +45,14 @@ for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f)
       if (!/<meta name="robots" content="noindex, nofollow"/.test(readFileSync(path.join(out, file), "utf8"))) fail(`out/${file} sem noindex`);
     }
   }
+  // 404: noindex único, sem canonical, sem og:url/og:image herdados (vale para demo e para site indexável)
+  {
+    const h404 = readFileSync(path.join(out, "404.html"), "utf8");
+    const robotsMetas = h404.match(new RegExp('<meta name="robots"[^>]*>', "g")) ?? [];
+    if (robotsMetas.length !== 1 || !robotsMetas[0].includes("noindex")) fail("out/404.html deveria ter uma única meta robots com noindex");
+    if (h404.includes('rel="canonical"')) fail("out/404.html não pode ter canonical");
+    if (h404.includes('property="og:url"') || h404.includes('property="og:image"')) fail("out/404.html não pode herdar og:url/og:image da home");
+  }
   console.log("robots.txt e sitemap.xml do export coerentes (" + (process.env.EXPECT_INDEXABLE === "1" ? "indexável" : "demo") + ").");
 }
 console.log("Arquivos do export ok" + (base ? ` (basePath ${base})` : ""));
