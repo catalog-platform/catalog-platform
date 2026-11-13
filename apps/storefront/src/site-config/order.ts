@@ -166,6 +166,38 @@ export function waLinkTooLong(href: string): boolean {
   return href.length > WA_LINK_MAX;
 }
 
+const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const toHHMM = (min: number) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
+
+/** Horários oferecidos: order.timeSlots, se houver; senão, de timeRange.start a end (inclusive) a cada timeStepMinutes. */
+export function timeSlotsFor(config: SiteConfig): string[] {
+  const { timeSlots, timeRange, timeStepMinutes } = config.order;
+  if (timeSlots.length > 0) return [...timeSlots];
+  const out: string[] = [];
+  for (let m = toMinutes(timeRange.start); m <= toMinutes(timeRange.end); m += timeStepMinutes) out.push(toHHMM(m));
+  return out;
+}
+
+/** Instante local (relógio do navegador, sem fuso) de uma data "YYYY-MM-DD" e um horário "HH:MM". */
+function localInstant(date: string, time: string): Date | null {
+  const p = parseDateInput(date);
+  if (!p || !TIME_RE.test(time)) return null;
+  return new Date(p.y, p.m - 1, p.d, Number(time.slice(0, 2)), Number(time.slice(3, 5)));
+}
+
+/** Horários da data que ainda cumprem "agora + antecedência". Sem data válida, todos (nada a comparar). */
+export function availableTimeSlots(config: SiteConfig, date: string, now: Date | null): string[] {
+  const all = timeSlotsFor(config);
+  if (!now) return all;
+  const limit = now.getTime() + config.order.minLeadHours * 3_600_000;
+  return all.filter((t) => {
+    const when = localInstant(date, t);
+    return !when || when.getTime() >= limit;
+  });
+}
+
+export const NO_SLOTS_TODAY_TEXT = "Sem horários disponíveis hoje, escolha outra data.";
+
 export type OrderField = "date" | "time" | "fulfillment" | "items" | "name" | "notes";
 export type OrderErrors = Partial<Record<OrderField, string>>;
 
@@ -179,7 +211,7 @@ export function firstErrorField(errors: OrderErrors): OrderField | null {
 /** Validação em pt-BR. `now` vem de fora para a função continuar pura e testável. */
 export function validateOrder(config: SiteConfig, state: OrderState, now: Date): OrderErrors {
   const errors: OrderErrors = {};
-  const { minLeadHours, blockedWeekdays, timeSlots, fulfillmentOptions, unitNoun } = config.order;
+  const { minLeadHours, blockedWeekdays, fulfillmentOptions, unitNoun } = config.order;
 
   const date = parseDateInput(state.date);
   if (!state.date) errors.date = "Escolha a data.";
@@ -195,12 +227,14 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   }
 
   if (!state.time) errors.time = "Escolha o horário.";
-  else if (timeSlots.length > 0 && !timeSlots.includes(state.time)) errors.time = "Escolha um dos horários da lista.";
-  else if (!TIME_RE.test(state.time)) errors.time = "Horário inválido. Use o formato 15:00.";
-  else if (date && !errors.date && minLeadHours > 0) {
-    const [h, m] = state.time.split(":").map(Number) as [number, number];
-    if (new Date(date.y, date.m - 1, date.d, h, m).getTime() < now.getTime() + minLeadHours * 3_600_000) {
-      errors.time = `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`;
+  else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
+  else if (date && !errors.date) {
+    const when = localInstant(state.date, state.time);
+    if (when && when.getTime() < now.getTime() + minLeadHours * 3_600_000) {
+      errors.time =
+        minLeadHours > 0
+          ? `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`
+          : "Esse horário já passou. Escolha outro horário.";
     }
   }
 

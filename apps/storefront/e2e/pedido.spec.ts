@@ -274,6 +274,57 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 });
 
+test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", () => {
+  test.use({ baseURL: "http://localhost:3101" });
+
+  test("hoje, horários que já passaram saem da lista; outra data traz todos", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
+    await page.goto("/encomendar");
+    await page.locator("#ob-date").fill("2026-11-13");
+    const options = page.locator("#ob-time option");
+    await expect(options.nth(1)).toHaveText("10:30");
+    await expect(options.filter({ hasText: "10:00" })).toHaveCount(0);
+    await expect(options.filter({ hasText: "08:00" })).toHaveCount(0);
+    await page.locator("#ob-date").fill("2026-11-14");
+    await expect(options).toHaveCount(26);
+    await expect(options.nth(1)).toHaveText("08:00");
+  });
+
+  test("trocar para hoje descarta um horário que já passou", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
+    await page.goto("/encomendar");
+    await page.locator("#ob-date").fill("2026-11-14");
+    await page.locator("#ob-time").selectOption("09:00");
+    await page.locator("#ob-date").fill("2026-11-13");
+    await expect(page.locator("#ob-time")).toHaveValue("");
+  });
+
+  test("sem horários hoje: aviso e erro ao enviar; outra data resolve", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-13T20:10:00-03:00"));
+    await page.goto("/encomendar");
+    await page.locator("#ob-date").fill("2026-11-13");
+    await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis hoje, escolha outra data.");
+    await expect(page.locator("#ob-time option")).toHaveCount(1);
+    await expect(page.locator("#ob-time")).toHaveAttribute("aria-describedby", /hint-time-none/);
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
+    await page.locator("#ob-date").fill("2026-11-14");
+    await expect(page.locator("#hint-time-none")).toHaveCount(0);
+    await expect(page.locator("#ob-time option")).toHaveCount(26);
+  });
+
+  test("select nativo acessível: label 'Horário' e foco no erro", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
+    await page.goto("/encomendar");
+    await expect(page.getByLabel("Horário")).toHaveJSProperty("tagName", "SELECT");
+    await page.locator("#ob-date").fill("2026-11-20");
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#ob-time")).toBeFocused();
+    await expect(page.locator("#ob-time")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#ob-time")).toHaveAttribute("aria-describedby", /err-time/);
+  });
+});
+
 test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
   test.use({ baseURL: "http://localhost:3101" });
   test.beforeEach(async ({ page }) => {
@@ -291,12 +342,17 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     await expect(page.locator(".ob-actions .ob-btn").first()).toHaveText("Copiar mensagem");
     await expect(page.locator(".ob-actions .ob-primary")).toHaveText("Copiar mensagem");
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-    // Horário livre e opções de entrega de exemplo (sem timeSlots no demo).
-    await expect(page.locator("#ob-time")).toHaveAttribute("type", "time");
+    // Horário em select, de 30 em 30 minutos (08:00 a 20:00, valores de exemplo), e opções de entrega de exemplo.
+    await expect(page.locator("#ob-time")).toHaveJSProperty("tagName", "SELECT");
+    await expect(page.locator("#ob-time option")).toHaveCount(26); // "Escolha o horário" + 25 horários
+    await expect(page.locator("#ob-time option").nth(1)).toHaveText("08:00");
+    await expect(page.locator("#ob-time option").nth(2)).toHaveText("08:30");
+    await expect(page.locator("#ob-time option").last()).toHaveText("20:00");
+    await expect(page.locator("#hint-time-demo")).toContainText("Horários de exemplo");
     await expect(page.getByRole("radio")).toHaveCount(2);
     await expect(page.locator(".ob-box").nth(1)).toContainText("exemplo");
     await page.locator("#ob-date").fill("2026-11-20");
-    await page.locator("#ob-time").fill("15:00");
+    await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: "Aumentar Limão" }).click();
     await page.getByRole("button", { name: "Aumentar Limão" }).click();
@@ -307,7 +363,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     expect(clip).toContain("Retirada/entrega: Retirada\n");
     expect(clip).not.toContain("exemplo)");
     expect(clip).toContain("2 × Limão");
-    expect(clip).toContain("Para o dia sex, 20/11 às 15:00");
+    expect(clip).toContain("Para o dia sex, 20/11 às 15:30");
     expect(clip).toContain("Total estimado: R$ 14,00");
     await expect(page.locator(".ob-sum")).toContainText("preços de exemplo");
   });

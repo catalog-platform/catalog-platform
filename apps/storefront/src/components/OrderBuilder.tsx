@@ -8,7 +8,9 @@ import {
   MAX_NAME,
   MAX_NOTES,
   MAX_QUANTITY,
+  NO_SLOTS_TODAY_TEXT,
   WA_TOO_LONG_TEXT,
+  availableTimeSlots,
   buildOrderMessage,
   clampQuantity,
   emptyOrderState,
@@ -173,6 +175,9 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
       </p>
     ) : null;
 
+  // Horários do dia escolhido: para hoje (ou dentro da antecedência) os que já passaram saem da lista.
+  const slots = availableTimeSlots(config, state.date, now);
+  const noSlots = !!state.date && !!now && slots.length === 0;
   const flat = sections.flatMap((s) => s.products);
   const targetKey = target || flat[0]?.key || "";
 
@@ -214,7 +219,11 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
                 }}
                 value={state.date}
                 min={minDate}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ date: e.target.value })}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  const date = e.target.value;
+                  const stillOk = availableTimeSlots(config, date, now).includes(state.time);
+                  set({ date, time: stillOk ? state.time : "" });
+                }}
                 aria-invalid={err("date") ? true : undefined}
                 aria-describedby={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
               />
@@ -227,36 +236,32 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
             </div>
             <div className="ob-field">
               <label htmlFor="ob-time">Horário</label>
-              {order.timeSlots.length > 0 ? (
-                <select
-                  id="ob-time"
-                  ref={(el) => {
-                    refs.current.time = el;
-                  }}
-                  value={state.time}
-                  onChange={(e) => set({ time: e.target.value })}
-                  aria-invalid={err("time") ? true : undefined}
-                  aria-describedby={describe("time")}
-                >
-                  <option value="">Escolha</option>
-                  {order.timeSlots.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id="ob-time"
-                  type="time"
-                  ref={(el) => {
-                    refs.current.time = el;
-                  }}
-                  value={state.time}
-                  onChange={(e) => set({ time: e.target.value })}
-                  aria-invalid={err("time") ? true : undefined}
-                  aria-describedby={describe("time")}
-                />
+              <select
+                id="ob-time"
+                ref={(el) => {
+                  refs.current.time = el;
+                }}
+                value={slots.includes(state.time) ? state.time : ""}
+                onChange={(e) => set({ time: e.target.value })}
+                aria-invalid={err("time") ? true : undefined}
+                aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
+              >
+                <option value="">Escolha o horário</option>
+                {slots.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              {noSlots && (
+                <p className="ob-hint" id="hint-time-none">
+                  {NO_SLOTS_TODAY_TEXT}
+                </p>
+              )}
+              {config.isDemo && order.timeSlots.length === 0 && (
+                <p className="ob-hint" id="hint-time-demo">
+                  Horários de exemplo, a confirmar com o horário real.
+                </p>
               )}
               {errEl("time")}
             </div>

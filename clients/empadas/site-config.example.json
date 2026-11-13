@@ -467,7 +467,12 @@
         "label": "Entrega (opção de exemplo)",
         "messageLabel": "Entrega"
       }
-    ]
+    ],
+    "timeStepMinutes": 30,
+    "timeRange": {
+      "start": "08:00",
+      "end": "20:00"
+    }
   },
   "boxSizes": [
     {

@@ -14,6 +14,8 @@ import {
   parseDateInput,
   pluralUnits,
   validateOrder,
+  availableTimeSlots,
+  timeSlotsFor,
   waLinkTooLong,
   WA_LINK_MAX,
   WA_TOO_LONG_TEXT,
@@ -291,5 +293,63 @@ describe("virada de dia e fusos (rode também com TZ=UTC e TZ=Pacific/Auckland)"
     const ok = state({ date: "2026-11-14", time: "15:00", quantities: { "trad-1": 1 } });
     expect(validateOrder(c, ok, now).time).toMatch(/24 h/);
     expect(validateOrder(c, { ...ok, date: "2026-11-15" }, now).time).toBeUndefined();
+  });
+});
+
+describe("horários de 30 em 30 minutos", () => {
+  it("gera 08:00 a 20:00 inclusive, de 30 em 30, por padrão", () => {
+    const slots = timeSlotsFor(cfg());
+    expect(slots).toHaveLength(25);
+    expect(slots[0]).toBe("08:00");
+    expect(slots[1]).toBe("08:30");
+    expect(slots.at(-1)).toBe("20:00");
+  });
+  it("respeita intervalo e passo configurados", () => {
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "11:00" }, timeStepMinutes: 60 }))).toEqual(["09:00", "10:00", "11:00"]);
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "10:00" }, timeStepMinutes: 20 }))).toEqual(["09:00", "09:20", "09:40", "10:00"]);
+    // fim que não cai no passo: último slot é o último que cabe
+    expect(timeSlotsFor(cfg({ timeRange: { start: "09:00", end: "10:10" }, timeStepMinutes: 30 }))).toEqual(["09:00", "09:30", "10:00"]);
+  });
+  it("timeSlots configurado tem prioridade", () => {
+    expect(timeSlotsFor(cfg({ timeSlots: ["10:15", "16:45"] }))).toEqual(["10:15", "16:45"]);
+  });
+  it("hoje some quem já passou; amanhã mantém todos", () => {
+    const c = cfg();
+    const now = new Date(2026, 10, 13, 10, 10);
+    const hoje = availableTimeSlots(c, "2026-11-13", now);
+    expect(hoje[0]).toBe("10:30");
+    expect(hoje).not.toContain("10:00");
+    expect(availableTimeSlots(c, "2026-11-14", now)).toHaveLength(25);
+    expect(availableTimeSlots(c, "", now)).toHaveLength(25);
+    expect(availableTimeSlots(c, "2026-11-13", new Date(2026, 10, 13, 20, 10))).toEqual([]);
+  });
+  it("antecedência também filtra: 3 h às 10:10 deixa 13:30 em diante hoje", () => {
+    const hoje = availableTimeSlots(cfg({ minLeadHours: 3 }), "2026-11-13", new Date(2026, 10, 13, 10, 10));
+    expect(hoje[0]).toBe("13:30");
+  });
+  it("validateOrder: slot válido, fora da grade e horário que já passou hoje", () => {
+    const now = new Date(2026, 10, 13, 10, 10);
+    const base = state({ date: "2026-11-13", time: "15:30", quantities: { "trad-1": 1 } });
+    expect(validateOrder(cfg(), base, now).time).toBeUndefined();
+    expect(validateOrder(cfg(), { ...base, time: "15:20" }, now).time).toBe("Escolha um dos horários da lista.");
+    expect(validateOrder(cfg(), { ...base, time: "09:00" }, now).time).toBe("Esse horário já passou. Escolha outro horário.");
+    expect(validateOrder(cfg(), { ...base, time: "" }, now).time).toBe("Escolha o horário.");
+  });
+  it("a mensagem mostra o horário escolhido", () => {
+    expect(buildOrderMessage(cfg(), state({ date: "2026-11-20", time: "15:30", quantities: { "trad-1": 1 } }))).toContain("Para o dia sex, 20/11 às 15:30");
+  });
+  it("schema: passo 5..120 divisor de 60 (ou múltiplo), start < end e HH:MM", () => {
+    const bad = (extra: Record<string, unknown>) => validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, ...extra } });
+    expect(bad({ timeStepMinutes: 4 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 121 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 25 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 45 })).toMatchObject({ ok: false });
+    expect(bad({ timeStepMinutes: 15 })).toMatchObject({ ok: true });
+    expect(bad({ timeStepMinutes: 120 })).toMatchObject({ ok: true });
+    expect(bad({ timeRange: { start: "20:00", end: "08:00" } })).toMatchObject({ ok: false });
+    expect(bad({ timeRange: { start: "08:00", end: "08:00" } })).toMatchObject({ ok: false });
+    expect(bad({ timeRange: { start: "8:00", end: "20:00" } })).toMatchObject({ ok: false });
+    expect(cfg().order.timeStepMinutes).toBe(30);
+    expect(cfg().order.timeRange).toEqual({ start: "08:00", end: "20:00" });
   });
 });

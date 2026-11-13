@@ -57,6 +57,11 @@ export function validateSiteConfig(input: unknown): ValidationResult {
   duplicates(config.order.fulfillmentOptions.map((o) => o.key)).forEach((k) =>
     errors.push(`order.fulfillmentOptions: chave duplicada "${k}".`),
   );
+  const { timeStepMinutes: step, timeRange } = config.order;
+  if (60 % step !== 0 && step % 60 !== 0) {
+    errors.push(`order.timeStepMinutes: ${step} precisa dividir 60 ou ser múltiplo de 60 (ex.: 10, 15, 30, 60).`);
+  }
+  if (timeRange.start >= timeRange.end) errors.push("order.timeRange: start precisa ser anterior a end.");
   duplicates(config.order.timeSlots).forEach((t) => errors.push(`order.timeSlots: horário duplicado "${t}".`));
   (config.order.messageTemplate?.match(/\{[^}]*\}/g) ?? [])
     .filter((m) => !MESSAGE_MARKERS.includes(m.slice(1, -1)))

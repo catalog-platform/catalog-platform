@@ -79,7 +79,9 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 | `seo.pages.{cardapio,encomendar,contato} {title,description}` | `null` | SEO por página |
 | `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
 | `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado) |
-| `order.timeSlots[]` ("15:00") | `[]` | se houver, o horário vira `select`; senão, `input time` |
+| `order.timeStepMinutes` | `30` | intervalo entre horários gerados (5 a 120; divisor de 60 ou múltiplo de 60) |
+| `order.timeRange {start,end}` | `08:00`–`20:00` | faixa gerada a cada `timeStepMinutes`, fim inclusivo. **Valores técnicos padrão, a confirmar com o horário real da Lena** (o demo os usa como exemplo e mostra a dica "Horários de exemplo") |
+| `order.timeSlots[]` ("15:00") | `[]` | horários fixos; se houver, **têm prioridade** sobre `timeRange`/`timeStepMinutes` |
 | `order.fulfillmentOptions[{key,label,messageLabel}]` | `[]` | rádios retirada/entrega; vazio = não pergunta. `label` é o texto da tela (pode ter "(exemplo)"); `messageLabel` é o que entra na mensagem (padrão: `label`). A linha da mensagem é "Retirada/entrega: ..." |
 | `order.messageTemplate` | `null` (modelo padrão) | marcadores `{marca} {itens} {quando} {data} {hora} {entrega} {nome} {observacoes} {total}`; linha cujos marcadores ficam vazios é omitida |
 | `order.unitNoun {singular,plural,oneText}` | empada/empadas/"uma empada" | substantivo em totais e validação |
@@ -100,3 +102,5 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 O script também duplica `__next.<rota>/__PAGE__.txt` como `__next.<rota>.__PAGE__.txt` (nome que o prefetch do Next 16 pede), evitando 404 em hospedagem estática. `npm run check:static` confere os arquivos, o basePath e a navegação sem 404 nem erro de console.
 
 Link do WhatsApp acima de 1800 caracteres (`WA_LINK_MAX`): o botão fica desabilitado com "Pedido muito grande, use Copiar mensagem."; a mensagem continua completa para copiar. No mobile há barra fixa com o resumo e "Ver mensagem"; o resumo para leitor de tela é um `role=status` curto, atualizado após 800 ms sem mudanças.
+
+Horário do montador: sempre um `select` nativo (label "Horário", opção inicial "Escolha o horário"). Para hoje, e para qualquer horário dentro da antecedência `minLeadHours`, os slots que já passaram saem da lista (relógio local do navegador, sem conversão de fuso); sem slot sobrando aparece "Sem horários disponíveis hoje, escolha outra data.". Validação: o horário precisa ser um slot da lista ("Escolha um dos horários da lista.") e não pode já ter passado ("Esse horário já passou. Escolha outro horário."). Trocar a data descarta um horário que deixou de ser válido. `timeStepMinutes`/`timeRange` inválidos (passo que não divide 60, start >= end) são recusados pela validação do config.
