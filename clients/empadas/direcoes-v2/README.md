@@ -35,7 +35,7 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 
 **Atributos (a validar com o proprietário):** feito para encomenda; artesanal de balcão; direto (sem frescura).
 **Diferenciação comercial:** vende por caixa (meia dúzia, dúzia, cento), 100% por WhatsApp.
-**Tipografia:** Big Shoulders Stencil Display 900 (letra de caixa estampada) + Courier Prime (talão/comanda). Sem serifa itálica.
+**Tipografia:** Big Shoulders Display 900 (letra de caixa estampada) + Courier Prime (talão/comanda). Sem serifa itálica.
 **Paleta (tokens):** papel pardo `#C99B63`, tinta `#1C1511`, forno `#2A1D15`, brasa `#E8842B` (só em grande escala), carimbo `#9C2A14`, massa `#D99A33`, recheios palmito `#7C8A3C` / camarão `#D9593C` / queijo `#F1B52E` / azeitona `#4A4424`, papel manteiga `#EBD7B0`.
 **Hero:** "tampa de caixa" — título em stencil à esquerda; a bandeja 4×3 inclinada com fita de embalagem **contida na própria caixa** (não sangra para fora da tela). O carimbo de fornada (decorativo, `aria-hidden`, não carrega informação) fica **fora das empadas**, no canto inferior da caixa, e "bate" ao carregar.
 **Linguagem gráfica:** stencil de caixa, carimbo com tinta falhada (filtro SVG), papelão ondulado em CSS, talão com furos, etiquetas de caixa, código de barras de etiqueta de remetente, grão de papel.
@@ -105,7 +105,7 @@ O `SiteConfig` atual (`theme.colors.{primary,secondary,background,text}`, `fontH
 | `theme.colors.accent` | `#9C2A14` carimbo | `#EF7B57` coral |
 | `theme.colors.surfaceDark` | `#2A1D15` forno | `#262A12` azeitona |
 | `theme.colors.fillings[]` (cor por recheio, também usada como `categories[].color` ou `products[].fillingColor`) | palmito, camarão, queijo, azeitona | palmito, camarão, queijo, carne |
-| `fontHeading` / `fontBody` | Big Shoulders Stencil Display / Courier Prime | Rammetto One / Albert Sans |
+| `fontHeading` / `fontBody` | Big Shoulders Display / Courier Prime | Rammetto One / Albert Sans |
 | `theme.hero.variant` | `tampa-bandeja` | `corte-cartaz` |
 | `theme.illustration.shape` | `redonda-forminha` (vista de cima) | `redonda-forminha` (corte lateral) |
 | `theme.sectionEdge` | `festao-reto` | `forminha-canelada` |
@@ -143,4 +143,7 @@ Regras: placeholders `[...]` e `R$ —` continuam bloqueando build de produção
 Revisão Art Director independente: [ ] · Revisão QA visual independente: [ ] · Data: ______
 
 ## Ajuste de legibilidade da direção A (feedback do proprietário, 2026-11-13)
-O texto corrido em Courier Prime era difícil de ler sobre o papel pardo. Passou a usar **Bitter** (serifa de leitura confortável) em corpo maior (1,125 rem) e os textos pequenos subiram cerca de 1 passo (mínimo ~0,8 rem em rótulos e 1 rem em descrições). O stencil (Big Shoulders Stencil Display) ficou só nos títulos grandes; nomes de sabor nos talões usam Bitter 800. Sem overflow de 360 a 1920 px; fonte ainda via Google Fonts (auto-hospedar antes de produção).
+O texto corrido em Courier Prime era difícil de ler sobre o papel pardo. Passou a usar **Bitter** (serifa de leitura confortável) em corpo maior (1,125 rem) e os textos pequenos subiram cerca de 1 passo (mínimo ~0,8 rem em rótulos e 1 rem em descrições). O stencil (Big Shoulders Display) ficou só nos títulos grandes; nomes de sabor nos talões usam Bitter 800. Sem overflow de 360 a 1920 px; fonte ainda via Google Fonts (auto-hospedar antes de produção).
+
+## Ajuste: sem stencil na direção A (feedback do proprietário, 2026-11-13)
+O proprietário não gostou do efeito stencil. A direção A passou de Big Shoulders **Stencil** Display para **Big Shoulders Display** (mesma família condensada e pesada, mesma largura de letra, sem os cortes). O carimbo e a caixa continuam; o que muda é só o acabamento da letra. A classe CSS .stencil mantém o nome por compatibilidade, mas não é mais stencil.
