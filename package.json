@@ -1,0 +1,12 @@
+{
+  "name": "catalog-platform",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "npm run typecheck -w apps/storefront",
+    "lint": "npm run lint -w apps/storefront",
+    "test": "npm run test -w apps/storefront",
+    "build": "npm run build -w apps/storefront"
+  }
+}
