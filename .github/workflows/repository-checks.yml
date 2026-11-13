@@ -55,6 +55,12 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/storefront
+      - name: Conferir exportação estática (arquivos, basePath e navegação sem 404)
+        run: npm run check:static -w apps/storefront
+        env:
+          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
+      - name: Unit tests em outros fusos
+        run: npm run test:tz -w apps/storefront
       - name: E2E (mobile e desktop, axe)
         run: npm run test:e2e
       - name: Upload de evidencias do E2E em falha

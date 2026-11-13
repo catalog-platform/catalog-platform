@@ -3,7 +3,7 @@
 // SITE_CONFIG_PATH (padrão: config demo). Funciona em Windows, macOS e Linux.
 // CATALOG_ENV=production continua exigindo config publicável: com a demo, o build falha.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -32,4 +32,25 @@ cpSync(exported, path.join(root, "out"), {
   recursive: true,
   filter: (src) => !/[\\/](cache|diagnostics)([\\/]|$)/.test(src),
 });
+// O Next 16 pede, no prefetch, "__next.<rota>.__PAGE__.txt", mas o export grava "__next.<rota>/__PAGE__.txt".
+// Copiamos cada arquivo para o nome pedido (mesmo conteúdo) e o prefetch deixa de dar 404 em hospedagem estática.
+function aliasPrefetchFiles(dir) {
+  let count = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.name.startsWith("__next.")) {
+      for (const file of readdirSync(full, { withFileTypes: true })) {
+        if (file.isFile() && file.name.endsWith(".txt")) {
+          copyFileSync(path.join(full, file.name), path.join(dir, entry.name + "." + file.name));
+          count++;
+        }
+      }
+    } else if (entry.name !== "_next") {
+      count += aliasPrefetchFiles(full);
+    }
+  }
+  return count;
+}
+console.log("Arquivos de prefetch duplicados com o nome esperado: " + aliasPrefetchFiles(path.join(root, "out")));
 console.log("Exportação estática pronta em apps/storefront/out (basePath " + (env.NEXT_PUBLIC_BASE_PATH || "/") + ").");
