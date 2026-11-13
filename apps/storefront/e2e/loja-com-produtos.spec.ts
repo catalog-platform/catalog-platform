@@ -38,6 +38,25 @@ test("ProductCard: preço, descrição e link de WhatsApp por produto em cada la
   await expect(page.locator("#cardapio").getByText("Descrição do produto produto-a-1 gama.")).toBeVisible();
 });
 
+test("etiquetas com recheio escuro e claro trocam a cor do texto e passam no axe", async ({ page }) => {
+  await page.goto("/");
+  const colorOf = (name: string) =>
+    page.locator("#cardapio .tag", { hasText: name }).evaluate((el) => getComputedStyle(el).color);
+  expect(await colorOf("Produto Etiqueta 1 Gama")).toBe("rgb(235, 215, 176)"); // fundo #4A4424: texto papel
+  expect(await colorOf("Produto Etiqueta 2 Gama")).toBe("rgb(28, 21, 17)"); // fundo #F1B52E: texto tinta
+  expect((await new AxeBuilder({ page }).include("#cardapio").withTags(["wcag2aa"]).analyze()).violations).toEqual([]);
+});
+
+test("bandeja: peças em uma faixa, com legenda curta alinhada", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const items = page.locator("#cardapio .mini .fila li");
+  await expect(items).toHaveCount(6);
+  if (!isMobile) {
+    const tops = await items.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  }
+});
+
 test("tamanhos de caixa, comanda e remetente vêm da config", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("img", { name: /meia dúzia: 6 pontos/ })).toBeVisible();

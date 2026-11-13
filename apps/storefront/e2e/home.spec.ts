@@ -55,6 +55,18 @@ test("cardápio demo mostra rótulos pendentes nos quatro layouts, sem preço in
   await expect(page.locator("#cardapio").getByText("R$ —").first()).toBeVisible();
 });
 
+test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto continua pendente", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Lena/);
+  await expect(page.locator(".brand")).toHaveText("Lena");
+  await expect(page.locator("#contato")).toContainText("Lena");
+  await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
+  for (const nome of ["Limão", "Maracujá", "Morango"]) {
+    await expect(page.locator("#cardapio .talao.curto").getByRole("heading", { name: nome })).toBeVisible();
+  }
+  await expect(page.locator("#cardapio .talao.curto li")).toHaveCount(3);
+});
+
 test("skip-link leva o foco ao conteúdo principal", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");

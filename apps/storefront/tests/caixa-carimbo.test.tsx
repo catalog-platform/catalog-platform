@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Storefront } from "@/components/Storefront";
-import { ProductCard } from "@/components/ProductCard";
+import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
 import { Tray } from "@/components/caixa-carimbo/illustration";
 import { WhatsAppButton } from "@/components/caixa-carimbo/WhatsAppButton";
-import { themeVars } from "@/site-config/theme";
+import { contrastRatio, pickTextColor, themeVars } from "@/site-config/theme";
 import { tenantA, tenantC } from "./fixtures";
 
 const html = (c: Parameters<typeof Storefront>[0]["config"]) => renderToStaticMarkup(<Storefront config={c} />);
@@ -96,8 +96,11 @@ describe("Storefront família caixa-carimbo", () => {
 
 describe("ProductCard variantes (caixa-carimbo)", () => {
   const product = { ...tenantA().products[0]!, fillingColor: "#7C8A3C" };
+  const opts = { ink: "#1C1511", paper: "#EBD7B0" };
   const render = (variant: "talao" | "etiqueta" | "bandeja") =>
-    renderToStaticMarkup(<ProductCard product={product} whatsappE164="5511911111111" variant={variant} pricePending="R$ —" />);
+    renderToStaticMarkup(
+      <ProductCardCaixa product={product} whatsappE164="5511911111111" variant={variant} pricePending="R$ —" textOptions={opts} />,
+    );
 
   it.each(["talao", "etiqueta", "bandeja"] as const)("%s mostra nome, preço e link com nome acessível", (v) => {
     const out = render(v);
@@ -109,10 +112,27 @@ describe("ProductCard variantes (caixa-carimbo)", () => {
 
   it("usa texto pendente quando não há preço e omite link sem número", () => {
     const out = renderToStaticMarkup(
-      <ProductCard product={{ ...product, priceCents: null }} whatsappE164={null} variant="talao" pricePending="R$ —" />,
+      <ProductCardCaixa product={{ ...product, priceCents: null }} whatsappE164={null} variant="talao" pricePending="R$ —" textOptions={opts} />,
     );
     expect(out).toContain("R$ —");
     expect(out).not.toContain("wa.me");
+  });
+
+  it("etiqueta escolhe texto claro em fundo escuro e escuro em fundo claro", () => {
+    const dark = renderToStaticMarkup(
+      <ProductCardCaixa product={{ ...product, fillingColor: "#4A4424" }} whatsappE164={null} variant="etiqueta" textOptions={opts} />,
+    );
+    expect(dark).toContain("color:#EBD7B0");
+    const light = renderToStaticMarkup(
+      <ProductCardCaixa product={{ ...product, fillingColor: "#F1B52E" }} whatsappE164={null} variant="etiqueta" textOptions={opts} />,
+    );
+    expect(light).toContain("color:#1C1511");
+  });
+
+  it("bandeja usa legenda curta, sem descrição, com link acessível", () => {
+    const out = render("bandeja");
+    expect(out).not.toContain("Descrição alfa");
+    expect(out).toContain(">WhatsApp<");
   });
 
   it("bandeja desenha a marca do sabor com a cor do produto", () => {
@@ -141,6 +161,16 @@ describe("ilustração e CTA", () => {
     expect(off).toContain("aria-disabled");
     expect(off).toContain("nota");
     expect(off).not.toContain("href");
+  });
+});
+
+describe("contraste", () => {
+  const opts = { ink: "#1C1511", paper: "#EBD7B0" };
+  it("calcula razão WCAG e escolhe a melhor opção", () => {
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 0);
+    expect(pickTextColor("#4A4424", opts).color).toBe("#EBD7B0");
+    expect(pickTextColor("#F1B52E", opts).color).toBe("#1C1511");
+    expect(pickTextColor("#4A4424", opts).ratio).toBeGreaterThanOrEqual(4.5);
   });
 });
 

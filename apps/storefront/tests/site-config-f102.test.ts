@@ -68,6 +68,34 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     expect(bad((c) => (c.theme.colors.accent = "#12"))).toBe(false);
   });
 
+  it("rejeita cor de recheio sem contraste mínimo com tinta nem papel", () => {
+    // #B03A2E: ~3,2:1 contra tinta e ~3,6:1 contra papel
+    const c = caixaInput();
+    c.products[0]!.fillingColor = "#B03A2E";
+    const r = validateSiteConfig(c);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join(String.fromCharCode(10))).toContain("products.trad-1.fillingColor");
+    const d = caixaInput();
+    d.theme.colors.fillings = ["#B03A2E"];
+    const r2 = validateSiteConfig(d);
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.errors.join(String.fromCharCode(10))).toContain("theme.colors.fillings[0]");
+  });
+
+  it("aceita recheios escuro e claro, e doces do exemplo com cores coerentes", () => {
+    const c = caixaInput();
+    c.products[0]!.fillingColor = "#4A4424";
+    c.products[1]!.fillingColor = "#F1B52E";
+    expect(validateSiteConfig(c).ok).toBe(true);
+    const r = validateSiteConfig(example());
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    expect(r.config.identity.displayName).toBe("Lena");
+    expect(r.config.seo.title).toBe("Lena");
+    const doces = r.config.products.filter((p) => p.categoryKeys.includes("categoria-d"));
+    expect(doces.map((p) => p.name)).toEqual(["Limão", "Maracujá", "Morango"]);
+    expect(doces.every((p) => p.status === "PUBLISHED" && p.priceCents === null && p.fillingColor)).toBe(true);
+  });
+
   it("rejeita índice de recheio fora da paleta e tamanhos de caixa duplicados", () => {
     const c = caixaInput();
     c.hero!.tray!.cells = [0, 7];

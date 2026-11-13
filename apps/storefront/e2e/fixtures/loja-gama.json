@@ -164,7 +164,7 @@
       "priceCents": 700,
       "unitLabel": "unidade",
       "imageUrl": "/fotos/gama.jpg",
-      "fillingColor": null,
+      "fillingColor": "#4A4424",
       "categoryKeys": [
         "categoria-b"
       ],
@@ -180,7 +180,7 @@
       "priceCents": 750,
       "unitLabel": "unidade",
       "imageUrl": "/fotos/gama.jpg",
-      "fillingColor": null,
+      "fillingColor": "#F1B52E",
       "categoryKeys": [
         "categoria-b"
       ],
@@ -196,7 +196,7 @@
       "priceCents": 800,
       "unitLabel": "unidade",
       "imageUrl": "/fotos/gama.jpg",
-      "fillingColor": null,
+      "fillingColor": "#D9593C",
       "categoryKeys": [
         "categoria-b"
       ],
@@ -324,7 +324,7 @@
       "priceCents": 1200,
       "unitLabel": "unidade",
       "imageUrl": "/fotos/gama.jpg",
-      "fillingColor": null,
+      "fillingColor": "#C8D45A",
       "categoryKeys": [
         "categoria-d"
       ],
