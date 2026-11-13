@@ -35,7 +35,7 @@
       "phase": "F0",
       "title": "Bootstrap do monorepo, documentação, skills e storefront mínimo",
       "description": "Inicializar apenas o que é necessário para F0/F1. Não criar API, banco ou admin executáveis antes de F2. Confirmar remote catalog-platform/catalog-platform e evidências do Git.",
-      "status": "ready",
+      "status": "done",
       "priority": "high",
       "owner": "Plataforma",
       "dependsOn": [],
@@ -45,12 +45,12 @@
         "documentação local e check inicial do CI",
         "sem API/banco/admin implementados prematuramente"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f0-01-storefront-minimo",
+      "commit": "4204d62fb93cbec22a536f1b7420a6c3b1ce27e6",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/1",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": [],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR #1 mergeado (merge commit 4204d62); checks storefront e validate-kit verdes no GitHub Actions","32 testes, typecheck, lint e build verificados; build de produção falha com demo","Revisão técnica independente aprovada com ressalvas corrigidas","Débitos: sem E2E Playwright, sem revisão visual pela rubrica; imagens renderizam no F1"],
       "blockedReason": null
     },
     {
