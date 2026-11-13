@@ -29,3 +29,30 @@ export function menuSections(config: SiteConfig): MenuSection[] {
     }))
     .filter((s) => s.products.length > 0);
 }
+
+/** "5511999999999" -> "+55 11 99999-9999" (Brasil); outros formatos: "+dígitos". */
+export function formatPhone(e164: string): string {
+  const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(e164);
+  return m ? `+55 ${m[1]} ${m[2]}-${m[3]}` : `+${e164}`;
+}
+
+/** Texto com "\n" vira lista de linhas (títulos em várias linhas). */
+export function splitLines(text: string): string[] {
+  return text.split("\n");
+}
+
+/** Mensagem do CTA principal: a mensagem pré-montada do tenant, ou o texto genérico. */
+export function orderMessageText(config: SiteConfig): string {
+  const lines = config.order.messageLines;
+  return lines.length ? lines.join("\n") : "Olá! Gostaria de fazer uma encomenda.";
+}
+
+export function heroTitleLines(config: SiteConfig): string[] {
+  return config.hero.titleLines.length ? config.hero.titleLines : [config.identity.displayName];
+}
+
+/** Grade de pontos de uma caixa: até 36 em proporção 4:3; acima disso, 10 colunas. */
+export function dotsGrid(count: number): { cols: number; rows: number; small: boolean } {
+  const cols = count <= 36 ? Math.max(1, Math.ceil(Math.sqrt((count * 4) / 3))) : 10;
+  return { cols, rows: Math.ceil(count / cols), small: count > 36 };
+}

@@ -1,3 +1,4 @@
+import { effectiveFillings } from "./theme";
 import { siteConfigSchema, type SiteConfig } from "./schema";
 
 export type ValidationResult =
@@ -37,6 +38,12 @@ export function validateSiteConfig(input: unknown): ValidationResult {
   duplicates(config.categories.map((c) => c.key)).forEach((k) => errors.push(`categories: chave duplicada "${k}".`));
   duplicates(config.products.map((p) => p.key)).forEach((k) => errors.push(`products: chave duplicada "${k}".`));
   duplicates(config.products.map((p) => p.slug)).forEach((s) => errors.push(`products: slug duplicado "${s}".`));
+
+  duplicates(config.boxSizes.map((b) => b.key)).forEach((k) => errors.push(`boxSizes: chave duplicada "${k}".`));
+  const fillingCount = effectiveFillings(config).length;
+  config.hero.tray?.cells.forEach((c, i) => {
+    if (c >= fillingCount) errors.push(`hero.tray.cells[${i}]: índice ${c} fora de theme.colors.fillings (${fillingCount} cores).`);
+  });
 
   const categoryKeys = new Set(config.categories.map((c) => c.key));
   for (const p of config.products) {
