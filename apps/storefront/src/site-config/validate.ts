@@ -1,4 +1,5 @@
 import { effectiveFillings, MIN_TEXT_CONTRAST, pickTextColor, textOptions } from "./theme";
+import { MESSAGE_MARKERS } from "./order";
 import { siteConfigSchema, type SiteConfig } from "./schema";
 
 export type ValidationResult =
@@ -51,6 +52,18 @@ export function validateSiteConfig(input: unknown): ValidationResult {
   const fillingCount = effectiveFillings(config).length;
   config.hero.tray?.cells.forEach((c, i) => {
     if (c >= fillingCount) errors.push(`hero.tray.cells[${i}]: índice ${c} fora de theme.colors.fillings (${fillingCount} cores).`);
+  });
+
+  duplicates(config.order.fulfillmentOptions.map((o) => o.key)).forEach((k) =>
+    errors.push(`order.fulfillmentOptions: chave duplicada "${k}".`),
+  );
+  duplicates(config.order.timeSlots).forEach((t) => errors.push(`order.timeSlots: horário duplicado "${t}".`));
+  (config.order.messageTemplate?.match(/\{[^}]*\}/g) ?? [])
+    .filter((m) => !MESSAGE_MARKERS.includes(m.slice(1, -1)))
+    .forEach((m) => errors.push(`order.messageTemplate: marcador desconhecido ${m}.`));
+  const productKeys = new Set(config.products.map((p) => p.key));
+  config.home.highlightKeys.forEach((k) => {
+    if (!productKeys.has(k)) errors.push(`home.highlightKeys: produto inexistente "${k}".`);
   });
 
   const categoryKeys = new Set(config.categories.map((c) => c.key));

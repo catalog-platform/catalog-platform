@@ -9,6 +9,8 @@ const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Chave estável em keba
 /** Texto opcional: ausente ou null = não exibir. */
 const optText = z.string().min(1).nullable().default(null);
 
+const pageSeo = z.object({ title: z.string().min(1), description: z.string().min(1) });
+
 /**
  * schemaVersion segue 1: todos os campos adicionados na F1-02 são opcionais com default,
  * então configs antigas continuam válidas (docs/25).
@@ -62,7 +64,7 @@ export const siteConfigSchema = z.object({
       /** Linhas do título (h1). Vazio = nome de exibição. */
       titleLines: z.array(z.string().min(1)).max(4).default([]),
       lede: optText,
-      ctaLabel: z.string().min(1).default("Chamar no WhatsApp"),
+      ctaLabel: z.string().min(1).default("Encomendar"),
       ctaDisabledNote: z.string().min(1).default("ativa quando o número for aprovado"),
       secondaryLabel: optText,
       illustrationCaption: optText,
@@ -89,6 +91,10 @@ export const siteConfigSchema = z.object({
         .object({ heading: z.string().min(1).default("Tamanhos"), intro: optText, note: optText })
         .prefault({}),
       order: z.object({ heading: z.string().min(1).default("Como encomendar") }).prefault({}),
+      /** Página /encomendar (montador de pedido). */
+      builder: z
+        .object({ heading: z.string().min(1).default("Monte sua\nencomenda"), intro: optText })
+        .prefault({}),
       contact: z.object({ heading: z.string().min(1).default("Contato e encomendas") }).prefault({}),
     })
     .prefault({}),
@@ -103,6 +109,38 @@ export const siteConfigSchema = z.object({
       /** Linhas da mensagem pré-montada; também viram o texto do link de WhatsApp. */
       messageLines: z.array(z.string().min(1)).max(8).default([]),
       caption: optText,
+      /** Rótulo do botão "Enviar pelo WhatsApp" do montador. */
+      whatsappLabel: z.string().min(1).default("Enviar pelo WhatsApp"),
+      /** Substantivo do item vendido, usado em totais e validação ("Escolha ao menos uma empada"). */
+      unitNoun: z
+        .object({ singular: z.string().min(1), plural: z.string().min(1), oneText: optText })
+        .default({ singular: "empada", plural: "empadas", oneText: "uma empada" }),
+      /** Antecedência mínima, em horas, entre agora e a data/hora do pedido. 0 = sem exigência. */
+      minLeadHours: z.number().int().min(0).max(24 * 60).default(0),
+      /** Dias da semana sem encomenda (0 = domingo ... 6 = sábado). */
+      blockedWeekdays: z.array(z.number().int().min(0).max(6)).max(6).default([]),
+      /** Horários fixos ("15:00"). Vazio = campo de hora livre. */
+      timeSlots: z
+        .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM."))
+        .max(48)
+        .default([]),
+      /** Retirada/entrega. Vazio = o montador não pergunta. */
+      fulfillmentOptions: z
+        .array(z.object({ key, label: z.string().min(1) }))
+        .max(4)
+        .default([]),
+      /**
+       * Modelo da mensagem do montador. Marcadores: {marca} {itens} {data} {hora} {entrega} {nome}
+       * {observacoes} {total}. Linha cujos marcadores ficam todos vazios é omitida. Nulo = modelo padrão.
+       */
+      messageTemplate: z.string().min(1).max(1200).nullable().default(null),
+    })
+    .prefault({}),
+  /** Página inicial. highlightKeys: até 4 chaves de produto exibidas como destaques curtos. */
+  home: z
+    .object({
+      highlightHeading: z.string().min(1).default("Para começar"),
+      highlightKeys: z.array(key).max(4).default([]),
     })
     .prefault({}),
   boxSizes: z
@@ -139,6 +177,14 @@ export const siteConfigSchema = z.object({
   seo: z.object({
     title: z.string().min(1),
     description: z.string().min(1),
+    /** SEO por página (opcional); sem ele, título e descrição saem do nome da marca. */
+    pages: z
+      .object({
+        cardapio: pageSeo.nullable().default(null),
+        encomendar: pageSeo.nullable().default(null),
+        contato: pageSeo.nullable().default(null),
+      })
+      .prefault({}),
     canonicalUrl: z
       .string()
       .regex(/^https:\/\/[^\s/]+(\/[^\s]*)?$/, "Canonical deve ser uma URL https:// absoluta.")
