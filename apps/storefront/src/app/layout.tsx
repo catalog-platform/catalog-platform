@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { loadSiteConfig } from "@/site-config/load";
 import { themeVars } from "@/site-config/theme";
-import { pageMetadata } from "@/site-config/seo";
+import { globalMetadata } from "@/site-config/seo";
 import "./globals.css";
 
 // Fontes auto-hospedadas (WOFF2 no repositório, licença OFL em src/fonts); nenhuma requisição a CDN em runtime.
@@ -19,8 +19,9 @@ const bigShoulders = localFont({
   display: "swap",
 });
 
+/** Só o que é global: base das URLs, ícone e, em demonstração, noindex. Canonical, Open Graph e robots de site indexável ficam em cada página. */
 export function generateMetadata(): Metadata {
-  return pageMetadata(loadSiteConfig(), "home");
+  return globalMetadata(loadSiteConfig());
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/Storefront";
 import { loadSiteConfig } from "@/site-config/load";
 
-export const metadata: Metadata = { title: "Página não encontrada", robots: { index: false, follow: false } };
+// Só o título: o Next já emite <meta name="robots" content="noindex"> na página não encontrada (uma única meta robots).
+// Nada de canonical, og:url ou og:image herdados da home: o layout só traz o global.
+export const metadata: Metadata = {
+  title: "Página não encontrada",
+  alternates: { canonical: null },
+};
 
 /** 404 dentro do tema: mesmo cabeçalho, menu, faixa de demonstração e rodapé das demais páginas. */
 export default function NotFound() {

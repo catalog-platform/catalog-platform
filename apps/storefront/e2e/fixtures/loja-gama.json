@@ -51,7 +51,7 @@
   ],
   "contact": {
     "whatsappE164": "5511922223333",
-    "instagramUrl": null,
+    "instagramUrl": "https://www.instagram.com/gama.teste",
     "publicAddress": null,
     "hours": "Ter a sáb, 9h às 17h",
     "deliveryInfo": "Retirada na loja (fictício)",
@@ -368,7 +368,11 @@
   "seo": {
     "title": "Forneria Gama",
     "description": "Descrição SEO gama",
-    "canonicalUrl": "https://gama.example.com"
+    "canonicalUrl": "https://gama.example.com",
+    "shareImageUrl": "/share-teste.png",
+    "shareImageAlt": "Imagem de compartilhamento de teste",
+    "shareImageWidth": 1200,
+    "shareImageHeight": 630
   },
   "hero": {
     "kicker": "Encomenda por WhatsApp",

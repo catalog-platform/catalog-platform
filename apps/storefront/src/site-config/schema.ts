@@ -6,6 +6,27 @@ const safeHref = z
   .string()
   .regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, "Link deve ser interno (/...) ou https://.");
 const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Chave estável em kebab-case.");
+/**
+ * Valida e normaliza a URL canônica: https, sem espaços, query, hash, usuário/senha nem "//" no caminho.
+ * Devolve origem (host em minúsculas, sem porta padrão) + caminho sem barra final.
+ */
+export function parseCanonicalUrl(v: string): { ok: true; value: string } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  if (!v.startsWith("https://") || /\s/.test(v)) return bad("Canonical deve ser uma URL https:// absoluta, sem espaços.");
+  if (v.includes("?") || v.includes("#")) return bad("Canonical não pode ter query (?) nem hash (#).");
+  if (v.includes(String.fromCharCode(92))) return bad("Canonical não pode ter barra invertida.");
+  let u: URL;
+  try {
+    u = new URL(v);
+  } catch {
+    return bad("Canonical inválido.");
+  }
+  if (u.username || u.password) return bad("Canonical não pode ter usuário ou senha.");
+  if (!u.hostname) return bad("Canonical precisa de host.");
+  if (u.pathname.includes("//")) return bad("Canonical não pode ter // no caminho.");
+  return { ok: true, value: u.origin + u.pathname.replace(/\/+$/, "") };
+}
+
 /** Texto opcional: ausente ou null = não exibir. */
 const optText = z.string().min(1).nullable().default(null);
 
@@ -207,10 +228,25 @@ export const siteConfigSchema = z.object({
         contato: pageSeo.nullable().default(null),
       })
       .prefault({}),
+    /** Imagem de compartilhamento (Open Graph/Twitter): arquivo interno (/...). Sem ela, usa a logo, se houver. */
+    shareImageUrl: safeHref.nullable().default(null),
+    /** Texto alternativo da imagem de compartilhamento; padrão: nome de exibição. */
+    shareImageAlt: optText,
+    /** Origem https (com subcaminho opcional) do site. Sem query, hash, usuário/senha ou "//" no caminho; sai normalizada. */
     canonicalUrl: z
       .string()
-      .regex(/^https:\/\/[^\s/]+(\/[^\s]*)?$/, "Canonical deve ser uma URL https:// absoluta.")
+      .superRefine((v, ctx) => {
+        const r = parseCanonicalUrl(v);
+        if (!r.ok) ctx.addIssue({ code: "custom", message: r.error });
+      })
+      .transform((v) => {
+        const r = parseCanonicalUrl(v);
+        return r.ok ? r.value : v;
+      })
       .nullable(),
+    /** Dimensões da imagem de compartilhamento (recomendado 1200x630); viram og:image:width/height. */
+    shareImageWidth: z.number().int().positive().max(8000).nullable().default(null),
+    shareImageHeight: z.number().int().positive().max(8000).nullable().default(null),
   }),
 });
 

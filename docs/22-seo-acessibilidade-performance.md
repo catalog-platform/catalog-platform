@@ -25,3 +25,16 @@
 - Sem mistura de links, analytics ou SEO entre domínios.
 - Sem bloqueios críticos em navegação teclado/touch.
 - Corrigir imagens quebradas, overflow e botões invisíveis antes da publicação.
+
+## SEO implementado no storefront (F1-05)
+- Metadados por página (título/descrição próprios, canonical absoluto, Open Graph, Twitter), `robots.txt`, `sitemap.xml` e JSON-LD saem do `SiteConfig` (contrato em `docs/25`). Demo/preview é `noindex` em tudo, sem sitemap nem JSON-LD; o site só é indexável com `isDemo=false` e `publishable=true`.
+- Testes: unitários dos builders (`tests/seo.test.ts`), E2E por fixture (demo bloqueada, `loja-gama` indexável com canonical/OG/JSON-LD/robots/sitemap) e `check:static` conferindo `out/robots.txt`, `out/sitemap.xml` e canonical coerentes no export.
+
+### Checklist de go-live (SEO)
+1. `seo.canonicalUrl` = URL https final (domínio próprio); `isDemo=false`, `publishable=true` só após aprovação comercial.
+2. `seo.title` (<= 60), `seo.description` (<= 160) e, se quiser, `seo.pages.*` sem placeholders `[...]`; títulos distintos.
+3. `seo.shareImageUrl` com arte autorizada em **JPG ou PNG**, 1200x630 e menos de 300 KB (`shareImageWidth`/`shareImageHeight` preenchidos) e `shareImageAlt` descritivo. A logo `.webp` quadrada não é boa para WhatsApp/redes: fica só como `og:image` de reserva, com card `summary`. WhatsApp e redes guardam a imagem em cache: ao trocar a arte, publique-a com **nome de arquivo novo** (ex. `share-2027.jpg`) e atualize `shareImageUrl`.
+4. Conferir `contact.whatsappE164`, `instagramUrl` e `publicAddress` reais: entram no JSON-LD.
+5. Build `CATALOG_ENV=production` passa; abrir `/robots.txt` (Allow + Sitemap) e `/sitemap.xml` (4 URLs) no domínio final.
+6. Validar no Rich Results Test (JSON-LD) e no depurador de compartilhamento (OG), e enviar o sitemap no Search Console.
+7. Confirmar que nenhuma preview/demo ficou com `robots` liberado e que a 404 segue `noindex`.

@@ -9,6 +9,8 @@ import Link from "next/link";
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
     <main className="fallback themed-fallback" id="conteudo">
+      {/* Defesa extra: a página de erro nunca deve ser indexada, mesmo que algo a sirva com status 200. */}
+      <meta name="robots" content="noindex, nofollow" />
       <div className="state state-error" role="alert">
         <h1 className="state-title">Não conseguimos carregar esta página.</h1>
         <p>Pode ser uma falha temporária ou de conexão. Tente de novo; se continuar, volte mais tarde.</p>
