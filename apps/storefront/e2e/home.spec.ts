@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { DEMO_PHONE_LABEL, DEMO_WA_PREFIX } from "./demo-config";
 
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
 const violations = async (page: Page) => (await axe(page)).violations.map((v) => `${v.id}: ${v.help}`);
@@ -54,11 +55,11 @@ test("WhatsApp real da Lena no demo: número legível no contato e link wa.me co
   const toWa: string[] = [];
   page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
   await page.goto("/contato");
-  await expect(page.locator("#contato")).toContainText("(47) 98820-2888");
+  await expect(page.locator("#contato")).toContainText(DEMO_PHONE_LABEL);
   await expect(page.locator("#contato")).not.toContainText("+55");
   const btn = page.locator("#contato").getByRole("link", { name: "Chamar no WhatsApp" });
   const href = (await btn.getAttribute("href"))!;
-  expect(href.startsWith("https://wa.me/5547988202888?text=")).toBe(true);
+  expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
   expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Olá! Quero encomendar empadas.");
   await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
   await expect(page.locator("#contato")).not.toContainText("ativa quando o número for aprovado");

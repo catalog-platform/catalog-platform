@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { DEMO_WA_PREFIX } from "./demo-config";
 
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
@@ -228,11 +229,12 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
   });
 
   test("virada de dia com antecedência: a data mínima acompanha o relógio", async ({ page }) => {
-    // 13/11 23:58 com antecedência de 24 h: primeiro dia aceito é 14/11; depois da meia-noite passa a ser 15/11.
-    await page.clock.install({ time: new Date("2026-11-13T23:58:00-03:00") });
+    // 13/11 10:00 com 24 h de antecedência: 14/11 ainda tem horário (12:00 e 15:00); à meia-noite o dia 14 inteiro
+    // fica antes de agora + 24 h e a primeira data passa a ser 15/11.
+    await page.clock.install({ time: new Date("2026-11-13T10:00:00-03:00") });
     await page.goto("/encomendar");
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14");
-    await page.clock.fastForward("03:00");
+    await page.clock.runFor("14:00:00");
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-15");
   });
 
@@ -280,6 +282,22 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 
 test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", () => {
   test.use({ baseURL: "http://localhost:3101" });
+
+  test("o relógio avança e o horário escolhido some: select, prévia e validação o tratam como vazio", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-11-13T10:10:00-03:00") });
+    await page.goto("/encomendar");
+    await page.locator("#ob-date").fill("2026-11-13");
+    await page.locator("#ob-time").selectOption("10:30");
+    await qty(page, "Frango").first().fill("1");
+    await expect(preview(page)).toContainText("Para o dia sex, 13/11 às 10:30");
+    await page.clock.runFor("00:30:00"); // 10:40: o slot de 10:30 já passou
+    await expect(page.locator("#ob-time")).toHaveValue("");
+    await expect(page.locator("#ob-time option").nth(1)).toHaveText("11:00");
+    await expect(preview(page)).not.toContainText("10:30");
+    await expect(preview(page)).toContainText("Para o dia sex, 13/11\n");
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
+  });
 
   test("hoje, horários que já passaram saem da lista; outra data traz todos", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
@@ -347,6 +365,11 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
     await expect(page.locator("#ob-address")).toHaveCount(0);
     await page.getByRole("radio", { name: "Entrega" }).check();
     await expect(page.locator("#ob-address")).toBeVisible();
+    // Acessibilidade do campo condicional: aviso curto, aria-controls e o foco não se move.
+    await expect(page.locator("fieldset .visually-hidden[role=status]").first()).toHaveText("Campo de endereço exibido.");
+    await expect(page.getByRole("radio", { name: "Entrega" })).toHaveAttribute("aria-controls", "ob-address-block");
+    await expect(page.getByRole("radio", { name: "Entrega" })).toBeFocused();
+    await expect(page.locator("#ob-address")).not.toHaveAttribute("inputmode", /.+/);
     await expect(page.getByLabel("Endereço ou CEP")).toHaveAttribute("autocomplete", "street-address");
     await expect(page.locator("#ob-address")).toHaveAttribute("rows", "2");
     await expect(page.locator("#hint-address")).toHaveText("Ex.: Rua das Flores, 123, Centro ou 89010-000");
@@ -463,7 +486,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     expect(clip).toContain("Total estimado: R$ 21,50"); // 2 x 7,00 + 1 x 7,50
     await expect(page.locator(".ob-sum")).toContainText("preços de exemplo");
     const href = (await wa.getAttribute("href"))!;
-    expect(href.startsWith("https://wa.me/5547988202888?text=")).toBe(true);
+    expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
     expect(decodeURIComponent(href.split("?text=")[1]!).replace(/\r\n/g, "\n")).toBe(clip);
     expect(toWa).toEqual([]); // nunca abrimos nem enviamos nada ao wa.me
   });
