@@ -6,6 +6,8 @@
   display: none !important;
 }
 .cc .mt {
+  /* o html reserva 72px (scroll-padding-top, âncoras): a barra para a 12px do topo */
+  scroll-margin-top: -60px;
   --mt-field: color-mix(in srgb, var(--papel) 76%, white);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -114,6 +116,14 @@
   background: color-mix(in srgb, var(--papel) 55%, var(--forno));
   box-shadow: none;
 }
+/* marcada e zerada: segue neutra, mas com visto e contorno (continua dizendo qual ficha vale) */
+.cc .mt-ficha.zero[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--forno), 0 0 0 4px var(--papel);
+}
+.cc .mt-ficha.zero[aria-pressed="true"]::before {
+  content: "✓" / "";
+  font-weight: 900;
+}
 .cc .mt-ficha[aria-disabled="true"] {
   cursor: default;
 }
@@ -206,7 +216,7 @@
     transition: background-color 120ms linear;
   }
 }
-/* celular: fichas em grade de 2 colunas iguais ("Todos" ocupa a linha inteira) */
+/* celular: fichas em grade de 2 colunas iguais */
 @media (max-width: 599px) {
   .cc .mt-fichas {
     display: grid;
@@ -215,8 +225,24 @@
   .cc .mt-fichas .mt-ficha {
     overflow-wrap: anywhere;
   }
-  .cc .mt-fichas .mt-ficha:first-child {
-    grid-column: 1 / -1;
+  .cc .mt-fichas {
+    gap: 8px;
+  }
+  .cc .mt-fichas .mt-ficha {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  /* com filtro ativo, o cabeçalho grande da categoria sai da frente: o primeiro resultado sobe */
+  .cc .mt-lista.filtrando .cat-h .n,
+  .cc .mt-lista.filtrando .cat-h p {
+    display: none;
+  }
+  .cc .mt-lista.filtrando .cat {
+    padding: 8px 0 20px;
+    gap: 6px;
+  }
+  .cc .mt-lista.filtrando .cat-h h2 {
+    margin: 0;
   }
 }
 /* tablet: campo em uma linha e fichas abaixo, em linhas que quebram */
@@ -265,4 +291,30 @@
 }
 .cc main > .forno {
   flex: 1 0 auto;
+}
+
+.cc .mt-parcial {
+  display: block;
+  font-weight: 400;
+}
+/* celular: contagem e "Limpar filtros" na mesma linha, para a lista subir na tela */
+@media (max-width: 599px) {
+  .cc .mt-meta {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cc .mt-count {
+    min-height: 3.1em;
+    font-size: 0.9375rem;
+  }
+  .cc .mt {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cc .mt-busca {
+    gap: 2px;
+  }
+}
+/* o recorte do forno não pode cobrir o fim da marca e da navegação (alvo clicável inteiro) */
+.cc .forno::before {
+  pointer-events: none;
 }

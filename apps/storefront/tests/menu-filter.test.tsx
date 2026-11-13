@@ -49,6 +49,9 @@ describe("normalizeText e cleanQuery", () => {
     expect(cleanQuery("x".repeat(200))).toHaveLength(80);
     expect(queryTerms("  ")).toEqual([]);
     expect(queryTerms("Frango  REQUEIJÃO")).toEqual(["frango", "requeijao"]);
+    expect(queryTerms("empada de frango")).toEqual(["frango"]);
+    expect(queryTerms("Sabores da casa com o queijo e a")).toEqual(["casa", "queijo"]);
+    expect(queryTerms("empadas")).toEqual([]);
   });
 });
 
@@ -71,10 +74,37 @@ describe("filterMenu", () => {
     expect(filterMenu(c, { q: "secreto" }).count).toBe(0);
   });
 
-  it("todas as palavras precisam aparecer", () => {
+  it("todas as palavras precisam aparecer; sem nenhum sabor com todas, mostra os parciais (OR) e avisa", () => {
     const c = config();
-    expect(filterMenu(c, { q: "frango desfiado" }).count).toBe(1);
-    expect(filterMenu(c, { q: "frango limao" }).count).toBe(0);
+    const and = filterMenu(c, { q: "frango desfiado" });
+    expect(and.count).toBe(1);
+    expect(and.partial).toBe(false);
+    const part = filterMenu(c, { q: "frango limao" });
+    expect(part.partial).toBe(true);
+    expect([...part.visibleKeys].sort()).toEqual(["frango", "limao", "mini-frango"]);
+    expect(part.countsByCategory).toEqual({ trad: 1, esp: 1, mini: 1 });
+    // uma palavra sem resultado não vira parcial; duas sem nenhum acerto também não
+    expect(filterMenu(c, { q: "zzz" }).partial).toBe(false);
+    expect(filterMenu(c, { q: "zzz yyy" })).toMatchObject({ partial: false, count: 0 });
+  });
+
+  it("palavras naturais: 'empada de frango' e 'sabor de limão'; só palavras vazias mostra tudo", () => {
+    const c = config();
+    expect([...filterMenu(c, { q: "empada de frango" }).visibleKeys].sort()).toEqual(["frango", "mini-frango"]);
+    expect(filterMenu(c, { q: "empada de frango" }).partial).toBe(false);
+    expect([...filterMenu(c, { q: "sabor de limão" }).visibleKeys]).toEqual(["limao"]);
+    expect(filterMenu(c, { q: "empadas" }).count).toBe(4);
+  });
+
+  it("casa também o nome da categoria, com singular e plural simples", () => {
+    const base = config();
+    const c = { ...base, categories: base.categories.map((x) => (x.key === "esp" ? { ...x, name: "Doces" } : x)) };
+    expect([...filterMenu(c, { q: "doce" }).visibleKeys].sort()).toEqual(["camarao", "limao"]);
+    expect([...filterMenu(c, { q: "doces" }).visibleKeys].sort()).toEqual(["camarao", "limao"]);
+    expect([...filterMenu(c, { q: "doce", category: "esp" }).visibleKeys].sort()).toEqual(["camarao", "limao"]);
+    const m = { ...base, categories: base.categories.map((x) => (x.key === "mini" ? { ...x, name: "Mini" } : x)) };
+    expect([...filterMenu(m, { q: "minis" }).visibleKeys].sort()).toEqual(["camarao", "mini-frango"]);
+    expect(filterMenu(m, { q: "mini" }).countsByCategory.mini).toBe(2);
   });
 
   it("combina categoria e busca; contagem por ficha ignora a categoria escolhida", () => {
@@ -142,6 +172,7 @@ describe("highlightParts", () => {
     expect(highlightParts("Frango", [])).toEqual([{ text: "Frango", match: false }]);
     expect(highlightParts("Frango", ["zz"])).toEqual([{ text: "Frango", match: false }]);
     expect(highlightParts("abc", ["ab", "bc"])).toEqual([{ text: "abc", match: true }]);
+    expect(highlightParts("Doce de limão", ["doces"]).filter((p) => p.match).map((p) => p.text)).toEqual(["Doce"]);
   });
 });
 

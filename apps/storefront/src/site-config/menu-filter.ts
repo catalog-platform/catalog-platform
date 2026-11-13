@@ -21,17 +21,25 @@ export function cleanQuery(raw: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, MAX_QUERY).trim();
 }
 
-/** Palavras da busca, normalizadas. Todas precisam aparecer (nome ou descrição). Busca vazia = sem palavras. */
+/** Palavras sem valor de busca ("empada de frango" busca só "frango"). */
+export const STOP_WORDS: ReadonlySet<string> = new Set(["empada", "empadas", "de", "da", "do", "das", "dos", "com", "e", "sabor", "sabores", "a", "o"]);
+
+/** Palavras da busca, normalizadas e sem palavras vazias. Busca só de palavras vazias = sem palavras (mostra tudo). */
 export function queryTerms(q: string): string[] {
   const n = normalizeText(cleanQuery(q));
-  return n ? n.split(" ") : [];
+  return n ? n.split(" ").filter((t) => !STOP_WORDS.has(t)) : [];
 }
 
-function matches(product: Product, terms: string[]): boolean {
-  if (terms.length === 0) return true;
-  const hay = normalizeText(`${product.name} ${product.description ?? ""}`);
-  return terms.every((t) => hay.includes(t));
+/** Singular simples: "doces" -> "doce", "minis" -> "mini" (só com 4+ letras no plural). */
+const singular = (t: string) => (t.length >= 4 && t.endsWith("s") ? t.slice(0, -1) : t);
+
+/** Formas que valem como a palavra na hora de achar e de destacar ("doces" e "doce"). */
+export function termForms(term: string): string[] {
+  const one = singular(term);
+  return one === term ? [term] : [term, one];
 }
+
+const termMatches = (hay: string, term: string) => termForms(term).some((f) => hay.includes(f));
 
 export interface FilteredMenu {
   /** Seções com categoria e produtos que passam no filtro (categoria sem resultado não aparece). */
@@ -48,19 +56,36 @@ export interface FilteredMenu {
   countAll: number;
   /** Chave da categoria escolhida, ou nulo quando não existe no cardápio (tratado como "Todos"). */
   activeCategory: string | null;
+  /** Nenhum sabor tem todas as palavras: o resultado mostra os que têm parte delas. */
+  partial: boolean;
 }
 
 /**
- * Filtro puro do cardápio por texto (nome e descrição, sem acento/maiúscula, todas as palavras) e categoria.
- * Usa só categorias ativas e produtos publicados (as mesmas do cardápio). Config sem produtos devolve zeros.
+ * Filtro puro do cardápio por texto e categoria. O texto casa com nome, descrição e nome da categoria (sem acento nem
+ * maiúscula, singular/plural simples, palavras vazias ignoradas) e exige todas as palavras; se nenhum sabor tiver
+ * todas e a busca tiver 2+ palavras, mostra os que casam com alguma (`partial`). Usa só categorias ativas e produtos
+ * publicados (as mesmas do cardápio). Config sem produtos devolve zeros.
  */
 export function filterMenu(config: SiteConfig, filter: Partial<MenuFilter> = EMPTY_FILTER): FilteredMenu {
   const all = menuSections(config);
   const terms = queryTerms(filter.q ?? "");
   const activeCategory = filter.category && all.some((s) => s.category.key === filter.category) ? filter.category : null;
+  const catNames = new Map<string, string[]>();
+  for (const { category, products } of all) {
+    for (const p of products) catNames.set(p.key, [...(catNames.get(p.key) ?? []), normalizeText(category.name)]);
+  }
+  const hayOf = (p: Product) => normalizeText(`${p.name} ${p.description ?? ""}`) + " " + (catNames.get(p.key) ?? []).join(" ");
+  const hits = (p: Product, mode: "all" | "any") => {
+    if (terms.length === 0) return true;
+    const hay = hayOf(p);
+    return mode === "all" ? terms.every((t) => termMatches(hay, t)) : terms.some((t) => termMatches(hay, t));
+  };
+  const everyProduct = [...new Map(all.flatMap((s) => s.products).map((p) => [p.key, p])).values()];
+  const partial = terms.length >= 2 && !everyProduct.some((p) => hits(p, "all")) && everyProduct.some((p) => hits(p, "any"));
+  const mode = partial ? "any" : "all";
   const countsByCategory: Record<string, number> = {};
   const withQuery = all.map(({ category, products }) => {
-    const found = products.filter((p) => matches(p, terms));
+    const found = products.filter((p) => hits(p, mode));
     countsByCategory[category.key] = found.length;
     return { category, products: found };
   });
@@ -75,6 +100,7 @@ export function filterMenu(config: SiteConfig, filter: Partial<MenuFilter> = EMP
     countsByCategory,
     countAll: keysOf(withQuery).size,
     activeCategory,
+    partial,
   };
 }
 
@@ -151,7 +177,7 @@ function normalizeWithMap(text: string): { norm: string; starts: number[]; ends:
 
 /** Divide `text` em trechos, marcando onde as palavras (já normalizadas) aparecem. Sem palavras: um trecho só. */
 export function highlightParts(text: string, terms: readonly string[]): TextPart[] {
-  const useful = terms.filter(Boolean);
+  const useful = [...new Set(terms.filter(Boolean).flatMap(termForms))];
   if (!text || useful.length === 0) return [{ text, match: false }];
   const { norm, starts, ends } = normalizeWithMap(text);
   const ranges: [number, number][] = [];

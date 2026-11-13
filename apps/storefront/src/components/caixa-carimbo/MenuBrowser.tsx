@@ -64,6 +64,8 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
   const uid = useId();
 
   const clearTimer = () => {
@@ -112,15 +114,17 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
 
   const activeName = result.activeCategory ? (all.find((s) => s.category.key === result.activeCategory)?.category.name ?? null) : null;
   const summary = resultSummary(result.count, applied.q, activeName);
+  const partialNote = "Mostrando sabores que combinam com parte da busca";
+  const spoken = result.partial && result.count > 0 ? `${summary}. ${partialNote}` : summary;
   const filtering = cleanQuery(applied.q) !== "" || result.activeCategory !== null;
 
   // Resumo para leitor de tela: só depois de uma pausa (nada de anunciar a cada tecla).
-  const [announced, setAnnounced] = useState(summary);
+  const [announced, setAnnounced] = useState(spoken);
   useEffect(() => {
-    if (summary === announced) return;
-    const t = setTimeout(() => setAnnounced(summary), ANNOUNCE_DEBOUNCE_MS);
+    if (spoken === announced) return;
+    const t = setTimeout(() => setAnnounced(spoken), ANNOUNCE_DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [summary, announced]);
+  }, [spoken, announced]);
 
   const { heading, intro, note } = config.sections.menu;
   const pricePending = config.isDemo ? "R$ —" : null;
@@ -144,7 +148,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
         ) : (
           <>
             {/* Sem JavaScript a barra não faria nada: fica oculta até hidratar (e some com scripting: none). */}
-            <div className="mt" data-ready={ready ? "true" : "false"}>
+            <div className="mt" ref={toolsRef} data-ready={ready ? "true" : "false"}>
               <form className="mt-busca" role="search" aria-label="Buscar no cardápio" onSubmit={(e) => { e.preventDefault(); commit({ q: pendingQ(), category: applied.category }); }}>
                 <label htmlFor={`${uid}-q`}>Buscar sabor</label>
                 <div className="mt-campo">
@@ -161,6 +165,13 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     enterKeyHint="search"
                     placeholder="Ex.: frango, queijo, limão"
                     aria-controls={resultsId}
+                    onFocus={() => {
+                      // Celular: traz a barra para o topo uma vez, para a lista que muda ficar à vista acima do teclado.
+                      if (scrolled.current || window.innerWidth >= 768) return;
+                      scrolled.current = true;
+                      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      toolsRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+                    }}
                     onChange={(e) => onType(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Escape" && inputValue) {
@@ -206,7 +217,12 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
               </div>
               <div className="mt-meta">
                 <p className="mt-count" aria-hidden="true">
-                  {result.count > 0 ? summary : "Nenhum sabor"}
+                  {result.count > 0 && (
+                    <>
+                      {summary}
+                      {result.partial && <span className="mt-parcial">{partialNote}</span>}
+                    </>
+                  )}
                 </p>
                 {/* sempre no lugar (visibility) para a lista não subir e descer ao digitar */}
                 {(() => {
@@ -223,7 +239,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
               </p>
             </div>
 
-            <div id={resultsId} className="mt-lista">
+            <div id={resultsId} className={filtering ? "mt-lista filtrando" : "mt-lista"}>
               {all.map(({ category, products }) => {
                 const visible = products.filter((p) => result.visibleKeys.has(p.key));
                 const show = visible.length > 0 && (!result.activeCategory || result.activeCategory === category.key);
@@ -277,14 +293,20 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
             {result.count === 0 && (
               <div className="mt-vazio" data-testid="menu-vazio">
                 <p className="state-title">{summary}</p>
-                <p>Tente outra palavra ou veja todas as categorias.</p>
+                <p>
+                  {result.activeCategory !== null && result.countAll > 0
+                    ? "Tente outra palavra ou procure em todas as categorias."
+                    : cleanQuery(applied.q) !== ""
+                      ? "Tente outra palavra ou limpe a busca para ver todos os sabores."
+                      : "Escolha outra categoria."}
+                </p>
                 <div className="mt-vazio-acoes">
                   {cleanQuery(applied.q) !== "" && (
                     <button type="button" className="mt-btn" onClick={clearSearch}>
                       Limpar busca
                     </button>
                   )}
-                  {result.activeCategory !== null && (
+                  {result.activeCategory !== null && result.countAll > 0 && (
                     <button
                       type="button"
                       className="mt-btn"
@@ -293,7 +315,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                         inputRef.current?.focus();
                       }}
                     >
-                      Ver todas as categorias
+                      Buscar em todas as categorias
                     </button>
                   )}
                 </div>

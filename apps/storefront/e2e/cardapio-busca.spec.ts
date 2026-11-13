@@ -96,7 +96,9 @@ test("sem resultado: mensagem, orientação, limpar busca devolve o foco ao camp
   await search(page).fill("pizza");
   const vazio = page.getByTestId("menu-vazio");
   await expect(vazio).toContainText('Nenhum sabor encontrado para "pizza"');
-  await expect(vazio).toContainText("Tente outra palavra ou veja todas as categorias");
+  await expect(vazio).toContainText("Tente outra palavra ou limpe a busca para ver todos os sabores.");
+  await expect(vazio.getByRole("button")).toHaveText(["Limpar busca"]); // só busca: nada de botão que não existe
+  await expect(page.locator(".mt-count")).toHaveText(""); // o aviso aparece uma vez só (na caixa)
   expect(await visibleItems(page).count()).toBe(0);
   await expect(page.getByRole("link", { name: /^Encomendar estes sabores/ })).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
@@ -107,10 +109,14 @@ test("sem resultado: mensagem, orientação, limpar busca devolve o foco ao camp
   expect(new URL(page.url()).search).toBe("");
   // com categoria: "Ver todas as categorias"
   await ficha(page, /^Doces/).click();
-  await search(page).fill("pizza");
-  await vazio.getByRole("button", { name: "Ver todas as categorias" }).click();
+  await search(page).fill("fran");
+  await expect(vazio).toContainText("Tente outra palavra ou procure em todas as categorias.");
+  await expect(vazio.getByRole("button")).toHaveText(["Limpar busca", "Buscar em todas as categorias"]);
+  await vazio.getByRole("button", { name: "Buscar em todas as categorias" }).click();
   await expect(ficha(page, /^Todos/)).toHaveAttribute("aria-pressed", "true");
   await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveValue("fran"); // mantém a busca
+  await expect.poll(() => names(page)).toEqual(["Frango", "Frango com requeijão", "Mini frango"]);
 });
 
 test("botão apagar, Escape e 'Limpar filtros'", async ({ page }) => {
@@ -251,25 +257,158 @@ const ratio = (a: string, b: string) => {
 };
 
 test("destaque do termo aparece nas etiquetas amarela, verde, vermelha e de papel", async ({ page }) => {
-  await page.goto("/cardapio?q=a&cat=especiais");
-  await ready(page);
-  const tags = page.locator("#cardapio .tags .tag:visible");
-  expect(await tags.count()).toBe(4);
-  const info = await tags.evaluateAll((els) =>
-    els.map((el) => {
-      const m = el.querySelector("mark")!;
-      const t = getComputedStyle(el);
-      const k = getComputedStyle(m);
-      return { tag: t.backgroundColor, markBg: k.backgroundColor, markText: k.color, line: k.borderBottomColor, lineW: parseFloat(k.borderBottomWidth) };
-    }),
-  );
+  const info: { tag: string; markBg: string; markText: string; line: string; lineW: number }[] = [];
+  for (const q of ["camar", "bacalhau", "frango", "escarola"]) {
+    await page.goto(`/cardapio?q=${q}&cat=especiais`);
+    await ready(page);
+    const tag = page.locator("#cardapio .tags .tag:visible");
+    expect(await tag.count(), q).toBe(1);
+    info.push(
+      await tag.evaluate((el) => {
+        const m = el.querySelector("mark")!;
+        const t = getComputedStyle(el);
+        const k = getComputedStyle(m);
+        return { tag: t.backgroundColor, markBg: k.backgroundColor, markText: k.color, line: k.borderBottomColor, lineW: parseFloat(k.borderBottomWidth) };
+      }),
+    );
+  }
   expect(new Set(info.map((i) => i.tag)).size).toBeGreaterThanOrEqual(3); // cores de etiqueta diferentes
   for (const i of info) {
     expect(ratio(i.markText, i.markBg), `texto do destaque ${JSON.stringify(i)}`).toBeGreaterThanOrEqual(4.5);
     expect(i.lineW).toBeGreaterThanOrEqual(2);
     expect(ratio(i.line, i.tag), `sublinhado ${JSON.stringify(i)}`).toBeGreaterThanOrEqual(3);
-    expect(ratio(i.markBg, i.tag) >= 1.3 || ratio(i.line, i.tag) >= 3).toBe(true);
   }
+});
+
+test("busca casa o nome da categoria: ?q=doce&cat=doces abre com os 3 doces", async ({ page }) => {
+  await page.goto("/cardapio?q=doce&cat=doces");
+  await ready(page);
+  await expect.poll(() => names(page)).toEqual(["Limão", "Maracujá", "Morango"]);
+  await search(page).fill("doces");
+  await expect.poll(async () => (await names(page)).length).toBeGreaterThanOrEqual(3);
+  await page.goto("/cardapio?q=minis");
+  await ready(page);
+  await expect.poll(async () => (await names(page)).length).toBe(6);
+});
+
+test("palavras naturais: 'empada de frango' acha os frangos; 'frango queijo' mostra parciais com aviso", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await search(page).fill("empada de frango");
+  await expect.poll(() => names(page)).toEqual(["Frango", "Frango com requeijão", "Mini frango"]);
+  await expect(page.locator(".mt-parcial")).toHaveCount(0);
+  await search(page).fill("frango queijo");
+  await expect(page.locator(".mt-parcial")).toHaveText("Mostrando sabores que combinam com parte da busca");
+  const n = await names(page);
+  expect(n).toContain("Frango");
+  expect(n).toContain("Queijo");
+  expect(n.length).toBeGreaterThan(2);
+  await expect(page.getByRole("status")).toHaveText(/Mostrando sabores que combinam com parte da busca/);
+  await search(page).fill("frango");
+  await expect(page.locator(".mt-parcial")).toHaveCount(0);
+});
+
+test("ficha marcada e zerada continua com visto e contorno", async ({ page }) => {
+  await page.goto("/cardapio?q=zzz&cat=doces");
+  await ready(page);
+  const doces = ficha(page, /^Doces \(0\)$/);
+  await expect(doces).toHaveAttribute("aria-pressed", "true");
+  expect(await doces.evaluate((e) => getComputedStyle(e, "::before").content)).toContain("✓");
+  expect(await doces.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe("none");
+  await page.goto("/cardapio?q=zzz");
+  await ready(page);
+  const todos = ficha(page, /^Todos \(0\)$/);
+  await expect(todos).toHaveAttribute("aria-pressed", "true");
+  expect(await todos.evaluate((e) => getComputedStyle(e, "::before").content)).toContain("✓");
+  expect(await todos.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe("none");
+});
+
+test("marca e navegação: 100% do alvo clicável (nenhum elemento por cima, nos cantos e no centro)", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  const bad = await page.evaluate(() => {
+    const out: string[] = [];
+    const targets = [document.querySelector<HTMLElement>(".header .brand"), ...Array.from(document.querySelectorAll<HTMLElement>('.header nav[aria-label="Principal"] a'))];
+    for (const el of targets) {
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) continue; // nav recolhida no celular
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      // a marca é um selo redondo: cantos do retângulo ficam fora do desenho; testa o centro e o meio de cada lado
+      const pts: (readonly [number, number])[] = el.classList.contains("brand")
+        ? [[cx, cy], [cx, r.top + 2], [cx, r.bottom - 2], [r.left + 2, cy], [r.right - 2, cy]]
+        : [[r.left + 1, r.top + 1], [r.right - 1, r.top + 1], [r.left + 1, r.bottom - 1], [r.right - 1, r.bottom - 1], [cx, cy]];
+      for (const [x, y] of pts) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(el === hit || el.contains(hit))) out.push(`${el.className || el.textContent} em (${Math.round(x)},${Math.round(y)}) -> ${hit?.tagName}.${(hit as HTMLElement | null)?.className}`);
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+});
+
+test("Mini: fundo da bandeja (faixa + listras) com contraste >= 4,5:1 contra o texto no pior pixel", async ({ page }) => {
+  await page.goto("/cardapio?cat=mini");
+  await ready(page);
+  const fila = page.locator(".mini .fila");
+  const ink = await fila.locator("h3").first().evaluate((e) => getComputedStyle(e).color);
+  // sem texto nem desenhos: só o fundo, lido pixel a pixel
+  await page.addStyleTag({ content: ".mini .fila * { visibility: hidden !important; }" });
+  const png = (await fila.screenshot()).toString("base64");
+  const worstLum = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + b64;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(24, 24, c.width - 48, c.height - 48).data; // sem a borda de tinta
+    const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    let min = 9;
+    for (let i = 0; i < d.length; i += 4) min = Math.min(min, 0.2126 * lin(d[i]!) + 0.7152 * lin(d[i + 1]!) + 0.0722 * lin(d[i + 2]!));
+    return min;
+  }, png);
+  expect((worstLum + 0.05) / (lum(ink) + 0.05)).toBeGreaterThanOrEqual(4.5);
+});
+
+test("celular: ao focar o campo a barra sobe ao topo e o primeiro resultado aparece na dobra (acima do teclado)", async ({ page }) => {
+  for (const [w, h] of [[390, 844], [360, 740]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/cardapio");
+    await ready(page);
+    await search(page).click();
+    await search(page).pressSequentially("fran", { delay: 40 });
+    await expect.poll(async () => (await names(page)).length).toBe(3);
+    await page.waitForTimeout(900); // rolagem suave termina
+    const r = await page.evaluate(() => {
+      const bar = document.querySelector(".mt")!.getBoundingClientRect();
+      const first = document.querySelector(".mt-lista .product:not([hidden]) h3")!.getBoundingClientRect();
+      const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1; // página curta: não há mais o que rolar
+      return { barTop: Math.round(bar.top), firstBottom: Math.round(first.bottom), atEnd };
+    });
+    // o html tem scroll-padding-top de 72px (âncoras) + 12px da barra
+    expect(r.atEnd || r.barTop <= 96, `${w}x${h} barra no topo (${r.barTop})`).toBe(true);
+    // teclado ocupa ~40% da altura: o nome do primeiro resultado precisa ficar nos 62% de cima
+    expect(r.firstBottom, `${w}x${h} primeiro resultado`).toBeLessThanOrEqual(Math.round(h * 0.62));
+  }
+});
+
+test("celular: rolagem automática só uma vez e respeita movimento reduzido", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cardapio");
+  await ready(page);
+  await search(page).click();
+  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector(".mt")!.getBoundingClientRect().top))).toBeLessThanOrEqual(96);
+  await page.evaluate(() => scrollTo(0, 0));
+  await search(page).blur();
+  await search(page).focus(); // segunda vez: não rola de novo
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test("estado vazio: sem 'Limpar filtros' na barra, 'Todos (0)' neutra e fichas zeradas desabilitadas", async ({ page }) => {
@@ -314,16 +453,15 @@ test("rodapé encosta no fim da janela quando a página é curta", async ({ page
   expect(await page.locator("footer").evaluate((e) => Math.round(e.getBoundingClientRect().bottom + scrollY))).toBeGreaterThanOrEqual(vh - 1);
 });
 
-test("360 px: fichas em grade de 2 colunas iguais, 'Todos' na linha inteira", async ({ page }) => {
+test("360 px: fichas em grade de 2 colunas iguais", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/cardapio");
   await ready(page);
   const boxes = await page.locator(".mt-ficha").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(boxes).toHaveLength(5);
-  const w = boxes.slice(1).map((b) => Math.round(b.width));
-  expect(new Set(w).size).toBe(1);
-  expect(new Set(boxes.slice(1).map((b) => Math.round(b.left))).size).toBe(2);
-  expect(boxes[0]!.width).toBeGreaterThan(w[0]! * 1.8);
+  expect(new Set(boxes.map((b) => Math.round(b.width))).size).toBe(1);
+  expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(2);
+  expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(3); // 3 linhas: compacto
 });
 
 test.describe("360 px com fonte 130%", () => {
