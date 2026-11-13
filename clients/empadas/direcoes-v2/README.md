@@ -1,5 +1,9 @@
 # Direções de arte v2 — Empadas (demonstração)
 
+> **Status das direções após crítica visual independente (A 11/16, B 7/16):** a **Direção A é a candidata**; a **Direção B NÃO deve ser apresentada como está** (ver bloqueador abaixo). Nenhuma das duas foi aprovada; a escolha é do proprietário.
+>
+> **BLOQUEADOR (B):** o símbolo **meia-lua** é provavelmente o formato errado. A empada brasileira clássica é redonda em forminha; a meia-lua lembra pastel/empanada. B só pode seguir depois que o proprietário **confirmar o formato do produto**; se for redonda, o símbolo, o hero (corte) e as chamadas anatômicas precisam ser refeitos. Sem fotografia real, B também pontua zero em foto/produto.
+
 Substitui a v1 (reprovada por "cara de IA": caixas bege com X, texto de placeholder, serifa itálica com palavra colorida sobre creme). Nenhum dado comercial real existe: marca, telefone, preços, sabores, formatos e textos são **EXEMPLOS a validar** e estão rotulados na própria página. Marca pendente aparece como `[NOME DA MARCA — PENDENTE]`.
 
 - Pesquisa: [`PESQUISA.md`](./PESQUISA.md)
@@ -35,14 +39,22 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 **Diferenciação comercial:** vende por caixa (meia dúzia, dúzia, cento), 100% por WhatsApp.
 **Tipografia:** Big Shoulders Stencil Display 900 (letra de caixa estampada) + Courier Prime (talão/comanda). Sem serifa itálica.
 **Paleta (tokens):** papel pardo `#C99B63`, tinta `#1C1511`, forno `#2A1D15`, brasa `#E8842B` (só em grande escala), carimbo `#9C2A14`, massa `#D99A33`, recheios palmito `#7C8A3C` / camarão `#D9593C` / queijo `#F1B52E` / azeitona `#4A4424`, papel manteiga `#EBD7B0`.
-**Hero:** "tampa de caixa" — título em stencil em 3 linhas à esquerda; à direita a bandeja inclinada com fita de embalagem e carimbo de fornada sobreposto, que "bate" ao carregar.
+**Hero:** "tampa de caixa" — título em stencil à esquerda; a bandeja 4×3 inclinada com fita de embalagem **contida na própria caixa** (não sangra para fora da tela). O carimbo de fornada (decorativo, `aria-hidden`, não carrega informação) fica **fora das empadas**, no canto inferior da caixa, e "bate" ao carregar.
 **Linguagem gráfica:** stencil de caixa, carimbo com tinta falhada (filtro SVG), papelão ondulado em CSS, talão com furos, etiquetas de caixa, código de barras de etiqueta de remetente, grão de papel.
 **Ritmo:** pardo (tampa) → carvão (forno, cardápio) → amarelo (tamanhos) → pardo (comanda) → carvão (remetente). Cada categoria do cardápio tem forma própria: talão com linhas pontilhadas; etiquetas recortadas de larguras diferentes; bandeja de minis; frase corrida para doces.
 **Microcopy de exemplo:** "Sai do forno. Entra na caixa.", "Abra com fome", "a que já foi", "Do tamanho da fome". Todas com selo EXEMPLO.
 
+### Ajustes da rodada de crítica (A v2.1)
+- Carimbo fora das empadas; fita contida na caixa; bandeja na primeira dobra do mobile; barra fixa removida.
+- "Como encomendar": números 1–4 alinhados (o escalonamento parecia erro); coluna da mensagem preenchida.
+- "Doces": virou talão curto, torto e com borda serrilhada (forma própria; sem frase corrida).
+- Selos EXEMPLO reduzidos de ~15 para 2 (hero e mensagem); o aviso por seção está em frase ("de exemplo") e na faixa de demonstração. Texto de apoio com no mínimo 14 px (rótulos de ilustração e selos são menores, de propósito).
+- Botão de WhatsApp é **estado desabilitado visível**: borda tracejada, `aria-disabled`, sem `href`, com o rótulo "ativa quando o número for aprovado". Não promete funcionalidade.
+- **Grão:** o overlay `feTurbulence` fixo na página inteira com `mix-blend-mode: multiply` foi removido (força recomposição de toda a viewport a cada rolagem, custo provável em celular fraco; **não medi**, avaliei pelo mecanismo). Agora o grão é só uma imagem de fundo estática no `body`. O filtro SVG do carimbo continua (um único elemento pequeno, animado uma vez).
+
 ### Mobile × desktop (A)
-- Mobile: título primeiro, bandeja em 3 colunas abaixo, categorias empilhadas, barra fixa amarela "Montar caixa" no rodapé (sem cobrir conteúdo: o body ganha padding).
-- Desktop: hero em duas colunas com bandeja 4×3 inclinada vazando levemente à direita, cabeçalhos de categoria `sticky` à esquerda e itens à direita, rótulo de remetente em 2 colunas, caixas de dúzia/cento em escala maior ao lado do texto. Barra fixa some.
+- Mobile: título em 2 linhas e a bandeja (4×3, com fita e carimbo) completa já na primeira dobra de 390×844; texto de apoio e botão vêm depois da bandeja. **Removi a barra fixa** que duplicava o CTA do hero. Categorias empilhadas.
+- Desktop: hero em duas colunas com bandeja 4×3 inclinada vazando levemente à direita, cabeçalhos de categoria `sticky` à esquerda e itens à direita, rótulo de remetente em 2 colunas, caixas de dúzia/cento em escala maior ao lado do texto, e na coluna da mensagem de WhatsApp uma caixa de meia dúzia montada (preenche o espaço sem inventar conteúdo).
 
 ## Direção B — Corte e placa de balcão
 
@@ -56,7 +68,7 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 **Microcopy de exemplo:** "Ainda quente quando chega.", "Do zap à caixa", "Chama no WhatsApp". Todas com selo EXEMPLO.
 
 ### Mobile × desktop (B)
-- Mobile: título em 17vw, empada abaixo (um pouco maior que a coluna, com chamadas), lista de placa quebrando em linhas com pontilhado, especiais viram lista vertical, degraus empilhados, pílula fixa "Encomendar no WhatsApp".
+- Mobile: título em 17vw, empada abaixo (um pouco maior que a coluna, com chamadas), lista de placa quebrando em linhas com pontilhado, especiais viram lista vertical (também no desktop: um item por linha, sem separador solto), degraus empilhados, pílula fixa "Encomendar no WhatsApp".
 - Desktop: título ocupa a metade esquerda e a empada, enorme, entra por baixo dele à direita; tradicionais em duas colunas com título `sticky`; "100" ao lado dos minis; degraus escalonados na diagonal; pílula some.
 
 ---
@@ -80,6 +92,7 @@ Para abrir: qualquer servidor estático na pasta, ou abrir o arquivo no navegado
 - **Falta foto real.** Ilustração vetorial limpa tem um "ar de ilustração de banco de vetores" que nenhuma tipografia compensa completamente. O portfólio final precisa de fotografia autêntica; isto é só direção.
 - **A:** papel pardo + stencil + máquina de escrever é, hoje, uma combinação muito em voga para "artesanal"; a pegada é própria pela caixa/carimbo, mas o kit tipográfico é reconhecível. Visto de cima, a empada redonda lembra uma torta pequena; só o contexto (forminha, tamanho, marca de sabor) a identifica. O texto em Courier cansa em parágrafos longos (aqui só há trechos curtos). A seção "Do tamanho da fome" é a mais fraca visualmente.
 - **B:** Rammetto One + amarelo + sombra dura lembra o "retrô divertido" de muitos sites de lanchonete; o diferencial é a empada em corte, não a tipografia. As chamadas anatômicas são um recurso de infográfico, e o divisor de borda recortada se usa muito em sites de padaria. **Risco de produto:** a empada brasileira clássica é redonda (forminha); a meia-lua que desenhei lembra mais pastel/empanada. Se o proprietário vende a empada redonda de forminha, B precisa trocar o símbolo (o sistema aceita). Eu segui "meia-lua/redondo" do pedido, mas não há dado do cliente que decida.
+- **Limitações reais, as duas:** não há fotografia; a ilustração é vetorial feita em código; os slogans são voz **inventada por mim**, a validar com o proprietário; as fontes vêm do Google Fonts por CDN e devem ser auto-hospedadas em WOFF2 (famílias sob OFL); Safari, Firefox e leitor de tela não foram testados.
 - **Os dois:** a voz ("Sai do forno. Entra na caixa.", "Ainda quente quando chega.") é minha e não foi validada; pode soar como slogan. O hero mobile da B tem a ilustração menor do que eu queria. Não foi testado em Safari/Firefox, nem com leitor de tela real. Nada foi validado com o dono nem com usuário.
 
 ### (d) Tokens, mapeamento para SiteConfig (docs/25) e componentes novos
@@ -109,13 +122,14 @@ Regras: placeholders `[...]` e `R$ —` continuam bloqueando build de produção
 **Componentes novos (frontend compartilhado):** `HeroTampa` e `HeroCorte` (variantes de hero), `IllustrationEmpada` (SVG parametrizado: forma, cor do recheio, marca no topo, mordida sim/não), `SectionEdge` (reto/repulgue), `MenuCategory` com 4+ layouts por categoria (`talao`, `etiquetas`, `bandeja`, `prosa`, `placa`, `lousa`, `cento`), `SizeGuide`, `OrderSteps` (comanda/degraus), `OrderMessagePreview`, `ContactLabel`, `StickyCta` (barra ou pílula, sem cobrir controles), `Stamp` (carimbo SVG com filtro), `DemoBanner` (demonstração, não indexado).
 
 ### Pendências técnicas
-- Fontes via Google Fonts (CDN). Para produção, auto-hospedar (LGPD/performance) e conferir licença (ambas OFL).
-- Textura de grão (A) é um SVG `feTurbulence` fixo sobre a página com `mix-blend-mode: multiply`; avaliar custo em celular fraco. Carimbo usa filtro SVG.
+- Fontes via Google Fonts (CDN). Para produção, **auto-hospedar em WOFF2** (LGPD/performance); as quatro famílias são OFL, conferir os arquivos baixados.
+- Grão (A): agora estático no fundo do `body` (ver ajustes). O carimbo ainda usa filtro SVG; medir em celular fraco.
 - `mask` e `clip-path` usados nas bordas; fallback é bloco reto.
-- Links do WhatsApp são `#contato` com `data-link-pendente="whatsapp"`; ativar só com número aprovado.
+- A: botões de WhatsApp desabilitados até haver número aprovado. B: botões apontam para `#contato` (`data-link-pendente`); mesma regra de ativação.
 
 ### Verificações feitas
 - Screenshots reais (Playwright/Chromium) em 390 e 1440, olhados e iterados.
+- Sem erros de console em 1280, 1440 e 1920 (Chromium, carregando por `file://`).
 - Sem overflow horizontal em 360, 390, 414, 600, 768, 900, 999, 1000, 1024, 1280, 1440, 1600 e 1920 (nas duas direções).
 - Contraste AA calculado por script para todo texto visível (cor × fundo sólido ancestral, limiar 4,5 ou 3,0 para texto grande) em 390 e 1440: nenhuma falha. Texto sobre imagem/gradiente e texto dentro de SVG decorativo não entram nesse cálculo.
 - Foco visível: contorno de 3 px com halo em todos os links; link de pular ao cardápio.
