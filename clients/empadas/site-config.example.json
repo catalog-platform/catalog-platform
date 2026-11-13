@@ -385,7 +385,7 @@
     "stamp": {
       "arcText": "FORNADA Nº ___ · SAIU QUENTE ·",
       "centerText": "FORNO",
-      "footText": "[DATA]"
+      "footText": "data ___"
     },
     "tray": {
       "cells": [
@@ -415,7 +415,7 @@
     "sizes": {
       "heading": "Do tamanho\nda fome",
       "intro": "Cada ponto é uma empada. A caixa de cento é grande de propósito: é a encomenda de festa. Formatos de exemplo, a validar com o proprietário.",
-      "note": "Antecedência mínima, sabores por caixa e valores: [PENDENTE]."
+      "note": "Antecedência mínima, sabores por caixa e valores: a combinar com a Lena (exemplo)."
     },
     "order": {
       "heading": "Como\nencomendar"
@@ -441,11 +441,11 @@
       },
       {
         "title": "Confirme a entrega",
-        "text": "Retirada ou entrega: [A DEFINIR]."
+        "text": "Retirada ou entrega: você escolhe no pedido."
       },
       {
         "title": "Combine o pagamento",
-        "text": "Forma de pagamento: [A DEFINIR]."
+        "text": "Pagamento: combinado na conversa (exemplo)."
       }
     ],
     "messageHeading": "A mensagem já vem quase pronta",
