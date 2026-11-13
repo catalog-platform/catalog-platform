@@ -988,3 +988,66 @@
     padding-top: 56px;
   }
 }
+
+/* ===== PÁGINAS: página atual, destaques da home, cardápio/contato como primeira seção ===== */
+.cc .header nav a[aria-current="page"] {
+  border-bottom-color: var(--carimbo);
+}
+.cc .destaques {
+  padding: clamp(28px, 5vw, 56px) var(--gut) clamp(36px, 6vw, 72px);
+}
+.cc .destaques h2 {
+  margin: 0 0 18px;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+}
+.cc .destaques ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 14px;
+  max-width: 62rem;
+}
+.cc .destaques li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--papel);
+  border: 3px solid var(--ink);
+  border-left: 18px solid var(--c, var(--queijo));
+}
+.cc .destaques li strong {
+  font-family: var(--f-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.cc .destaques .sw {
+  display: none;
+}
+.cc .destaques .mais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 22px 0 0;
+}
+.cc .destaques .mais a {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.cc .contato .go .link-sub {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.cc .tampa .link-sub {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

@@ -8,7 +8,10 @@ import { WhatsAppButton } from "@/components/caixa-carimbo/WhatsAppButton";
 import { contrastRatio, pickTextColor, themeVars } from "@/site-config/theme";
 import { tenantA, tenantC } from "./fixtures";
 
-const html = (c: Parameters<typeof Storefront>[0]["config"]) => renderToStaticMarkup(<Storefront config={c} />);
+const PAGES = ["home", "menu", "order", "contact"] as const;
+/** Todas as páginas do site concatenadas: os testes de conteúdo não dependem de qual rota o mostra. */
+const html = (c: Parameters<typeof Storefront>[0]["config"]) =>
+  PAGES.map((page) => renderToStaticMarkup(<Storefront config={c} page={page} />)).join("\n");
 
 describe("Storefront família caixa-carimbo", () => {
   const out = () => html(tenantC());

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { loadSiteConfig } from "@/site-config/load";
 import { themeVars } from "@/site-config/theme";
-import { isIndexable } from "@/site-config/validate";
+import { pageMetadata } from "@/site-config/seo";
 import "./globals.css";
 
 // Fontes auto-hospedadas (WOFF2 no repositório, licença OFL em src/fonts); nenhuma requisição a CDN em runtime.
@@ -20,14 +20,7 @@ const bigShoulders = localFont({
 });
 
 export function generateMetadata(): Metadata {
-  const config = loadSiteConfig();
-  return {
-    title: config.isDemo ? `[Demonstração] ${config.seo.title}` : config.seo.title,
-    description: config.seo.description,
-    robots: isIndexable(config) ? { index: true, follow: true } : { index: false, follow: false },
-    icons: config.theme.logoUrl ? { icon: config.theme.logoUrl } : undefined,
-    alternates: config.seo.canonicalUrl ? { canonical: config.seo.canonicalUrl } : undefined,
-  };
+  return pageMetadata(loadSiteConfig(), "home");
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
