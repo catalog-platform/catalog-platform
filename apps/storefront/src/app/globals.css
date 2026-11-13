@@ -217,3 +217,123 @@ section {
 .footer p {
   margin: 0;
 }
+
+/* ---- Navegacao responsiva ---- */
+.nav-toggle {
+  display: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: var(--c-text);
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-toggle:focus-visible,
+.fallback-btn:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-wrap: nowrap;
+  }
+  .nav-toggle {
+    display: inline-block;
+  }
+  .nav {
+    position: relative;
+  }
+  .nav ul {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 12rem;
+    padding: 0.5rem 1rem;
+    background: var(--c-bg);
+    border: 1px solid color-mix(in srgb, var(--c-text) 25%, transparent);
+    border-radius: 0.25rem;
+    z-index: 10;
+  }
+  .nav ul[data-open="true"] {
+    display: flex;
+  }
+  .nav a {
+    padding: 0.75rem 0;
+  }
+}
+
+/* ---- Acessibilidade e feedback ---- */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  padding: 0.75rem 1rem;
+  background: var(--c-text);
+  color: var(--c-bg);
+  z-index: 20;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.state-error {
+  border-style: solid;
+  border-color: #9b1c1c;
+}
+
+.skeleton {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+
+.skeleton-line {
+  display: block;
+  height: 1rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 0.25rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}
+
+.fallback {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4rem 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+.fallback-btn {
+  margin-top: 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  cursor: pointer;
+}

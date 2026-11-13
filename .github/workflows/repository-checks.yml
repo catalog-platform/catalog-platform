@@ -38,6 +38,13 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/storefront
+      - name: E2E (mobile e desktop, axe)
+        run: npm run test:e2e
+        env:
+          CI: 'true'
       - name: Build (preview/demo)
         run: npm run build
         env:

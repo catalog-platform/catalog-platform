@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { formatPrice, menuSections, productMessage, whatsappLink } from "@/site-config/format";
+import { menuSections, whatsappLink } from "@/site-config/format";
+import { NavMenu } from "./NavMenu";
+import { EmptyState } from "./feedback";
+import { ProductCard } from "./ProductCard";
 
-/** Componente puro: toda marca, texto e cor vêm do SiteConfig. */
+/** Componente de composição: toda marca, texto e cor vêm do SiteConfig. */
 export function Storefront({ config }: { config: SiteConfig }) {
   const { identity, theme, contact, navigation } = config;
   const sections = menuSections(config);
@@ -18,6 +21,9 @@ export function Storefront({ config }: { config: SiteConfig }) {
 
   return (
     <div className="site" style={style}>
+      <a className="skip-link" href="#conteudo">
+        Ir para o conteúdo
+      </a>
       {config.isDemo && (
         <p className="demo-banner" role="note">
           Demonstração: conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
@@ -28,18 +34,10 @@ export function Storefront({ config }: { config: SiteConfig }) {
         <Link className="brand" href="/">
           {identity.displayName}
         </Link>
-        <nav aria-label="Principal">
-          <ul>
-            {navigation.map((item) => (
-              <li key={`${item.href}|${item.label}`}>
-                <a href={item.href}>{item.label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <NavMenu items={navigation} />
       </header>
 
-      <main>
+      <main id="conteudo">
         <section className="hero" aria-labelledby="hero-title">
           <h1 id="hero-title">{identity.displayName}</h1>
           {identity.tagline && <p className="tagline">{identity.tagline}</p>}
@@ -51,32 +49,16 @@ export function Storefront({ config }: { config: SiteConfig }) {
         <section id="cardapio" className="menu" aria-labelledby="menu-title">
           <h2 id="menu-title">Cardápio</h2>
           {sections.length === 0 ? (
-            <div className="state">
-              <p className="state-title">O cardápio ainda está sendo preparado.</p>
-              <p>Volte em breve ou fale com a gente para saber o que está disponível.</p>
-            </div>
+            <EmptyState title="O cardápio ainda está sendo preparado.">
+              Volte em breve ou fale com a gente para saber o que está disponível.
+            </EmptyState>
           ) : (
             sections.map(({ category, products }) => (
               <div key={category.key} className="category">
                 <h3>{category.name}</h3>
                 <ul className="products">
                   {products.map((p) => (
-                    <li key={p.key} className="product">
-                      <div className="product-head">
-                        <h4>{p.name}</h4>
-                        {p.priceCents !== null && (
-                          <p className="price">
-                            {formatPrice(p.priceCents)} <span>/ {p.unitLabel}</span>
-                          </p>
-                        )}
-                      </div>
-                      {p.description && <p>{p.description}</p>}
-                      {contact.whatsappE164 && (
-                        <a className="link" href={whatsappLink(contact.whatsappE164, productMessage(p.name))}>
-                          Perguntar pelo WhatsApp
-                        </a>
-                      )}
-                    </li>
+                    <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} />
                   ))}
                 </ul>
               </div>
@@ -91,10 +73,9 @@ export function Storefront({ config }: { config: SiteConfig }) {
               Chamar no WhatsApp
             </a>
           ) : (
-            <div className="state">
-              <p className="state-title">O canal de contato ainda não foi configurado.</p>
-              <p>Assim que o número for confirmado, o botão de WhatsApp aparece aqui.</p>
-            </div>
+            <EmptyState title="O canal de contato ainda não foi configurado.">
+              Assim que o número for confirmado, o botão de WhatsApp aparece aqui.
+            </EmptyState>
           )}
           <p className="note">O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</p>
           {contact.hours && <p>Horário: {contact.hours}</p>}
