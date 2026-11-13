@@ -1,0 +1,244 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Busca e filtro do /cardapio (demo das empadas, :3101). Roda em desktop 1440 e mobile 390; o bloco final cobre 360 com fonte 130%.
+test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+
+const axe = async (page: Page) =>
+  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
+    (v) => `${v.id}: ${v.help} :: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+  );
+
+const ready = (page: Page) => page.locator(".mt[data-ready=true]").waitFor();
+const search = (page: Page) => page.getByRole("searchbox", { name: "Buscar sabor" });
+const visibleItems = (page: Page) => page.locator("#cardapio .product:visible");
+const names = (page: Page) => visibleItems(page).locator("h3").evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+const ficha = (page: Page, name: RegExp) => page.getByRole("group", { name: "Filtrar por categoria" }).getByRole("button", { name });
+
+async function overflow(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const doc = document.documentElement;
+    if (doc.scrollWidth > doc.clientWidth) out.push(`pagina ${doc.scrollWidth}>${doc.clientWidth}`);
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(".mt *, .mt-vazio *, .mt-lista h2, .mt-lista h3"))) {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.display === "none" || r.width === 0 || el.closest(".visually-hidden")) continue;
+      if (r.right > window.innerWidth + 1 || r.left < -1) out.push(`${el.tagName}.${el.className} fora ${Math.round(r.left)}..${Math.round(r.right)}`);
+      if (cs.display !== "inline" && el.scrollWidth > el.clientWidth + 1) out.push(`${el.tagName}.${el.className} cortado ${el.scrollWidth}>${el.clientWidth}`);
+    }
+    return out;
+  });
+}
+async function small(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>(".mt button, .mt input, .mt-vazio button"))
+      .filter((e) => e.getBoundingClientRect().width > 0 && !e.closest("[hidden]"))
+      .map((e) => ({ n: `${e.tagName}.${e.className}`, r: e.getBoundingClientRect() }))
+      .filter((x) => x.r.height < 43.5 || x.r.width < 43.5)
+      .map((x) => `${x.n} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`),
+  );
+}
+
+test("estado inicial: todos os sabores, fichas com contagem e resumo", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  expect(await visibleItems(page).count()).toBe(17);
+  await expect(ficha(page, /^Todos \(17\)$/)).toHaveAttribute("aria-pressed", "true");
+  for (const [n, c] of [["Tradicionais", 4], ["Especiais", 4], ["Mini", 6], ["Doces", 3]] as const) {
+    await expect(ficha(page, new RegExp(`^${n} \\(${c}\\)$`))).toHaveAttribute("aria-pressed", "false");
+  }
+  await expect(page.getByRole("status")).toHaveText("17 sabores");
+  await expect(page.getByRole("link", { name: /^Encomendar estes sabores/ })).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "Do tamanho da fome" })).toBeVisible();
+});
+
+test("buscar 'fran' acha Frango sem depender de acento ou maiúscula; URL muda sem recarregar", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await page.evaluate(() => ((window as unknown as { __marca: number }).__marca = 1));
+  await search(page).fill("FRAN");
+  await expect.poll(() => names(page)).toEqual(["Frango", "Frango com requeijão", "Mini frango"]);
+  expect(new URL(page.url()).searchParams.get("q")).toBe("FRAN");
+  expect(await page.evaluate(() => (window as unknown as { __marca?: number }).__marca)).toBe(1); // sem recarregar
+  await expect(page.locator("#cardapio mark").first()).toHaveText("Fran");
+  await expect(page.getByRole("heading", { name: "Tradicionais" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Doces" })).toBeHidden();
+  await expect(page.getByRole("link", { name: /^Encomendar estes sabores/ })).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Do tamanho da fome" })).toHaveCount(0);
+  await search(page).fill("camarao");
+  await expect.poll(() => names(page)).toEqual(["Camarão", "Mini camarão"]);
+  await search(page).fill("LIMAO");
+  await expect.poll(() => names(page)).toEqual(["Limão"]);
+});
+
+test("filtra por categoria, combina com a busca e mantém as fichas coerentes", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await ficha(page, /^Mini/).click();
+  await expect(ficha(page, /^Mini/)).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await names(page)).length).toBe(6);
+  expect(new URL(page.url()).searchParams.get("cat")).toBe("mini");
+  await expect(page.getByRole("status")).toHaveText("6 sabores em Mini");
+  await search(page).fill("fran");
+  await expect.poll(() => names(page)).toEqual(["Mini frango"]);
+  await expect(ficha(page, /^Tradicionais \(1\)$/)).toBeVisible(); // contagem da ficha segue a busca
+  await expect(ficha(page, /^Doces \(0\)$/)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText('1 sabor em Mini para "fran"');
+  // 'Pedir' continua levando ao montador com o sabor
+  await page.getByRole("link", { name: "Pedir Mini frango" }).click();
+  await expect(page).toHaveURL(/\/encomendar\?sabor=mini-frango$/);
+});
+
+test("sem resultado: mensagem, orientação, limpar busca devolve o foco ao campo", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await search(page).fill("pizza");
+  const vazio = page.getByTestId("menu-vazio");
+  await expect(vazio).toContainText('Nenhum sabor encontrado para "pizza"');
+  await expect(vazio).toContainText("Tente outra palavra ou veja todas as categorias");
+  expect(await visibleItems(page).count()).toBe(0);
+  await expect(page.getByRole("link", { name: /^Encomendar estes sabores/ })).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  await vazio.getByRole("button", { name: "Limpar busca" }).click();
+  await expect(search(page)).toBeFocused();
+  await expect(search(page)).toHaveValue("");
+  expect(await visibleItems(page).count()).toBe(17);
+  expect(new URL(page.url()).search).toBe("");
+  // com categoria: "Ver todas as categorias"
+  await ficha(page, /^Doces/).click();
+  await search(page).fill("pizza");
+  await vazio.getByRole("button", { name: "Ver todas as categorias" }).click();
+  await expect(ficha(page, /^Todos/)).toHaveAttribute("aria-pressed", "true");
+  await expect(search(page)).toBeFocused();
+});
+
+test("botão apagar, Escape e 'Limpar filtros'", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await expect(page.getByRole("button", { name: "Apagar busca" })).toHaveCount(0);
+  await search(page).fill("queijo");
+  await page.getByRole("button", { name: "Apagar busca" }).click();
+  await expect(search(page)).toHaveValue("");
+  await expect(search(page)).toBeFocused();
+  await search(page).fill("queijo");
+  await search(page).press("Escape");
+  await expect(search(page)).toHaveValue("");
+  await ficha(page, /^Doces/).click();
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  expect(await visibleItems(page).count()).toBe(17);
+  await expect(page.getByRole("button", { name: "Limpar filtros" })).toHaveCount(0);
+});
+
+test("link compartilhável: ?q= e ?cat= abertos direto, e Voltar do navegador", async ({ page }) => {
+  await page.goto("/cardapio?q=fran&cat=especiais");
+  await ready(page);
+  await expect(search(page)).toHaveValue("fran");
+  await expect.poll(() => names(page)).toEqual(["Frango com requeijão"]);
+  await expect(ficha(page, /^Especiais/)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Pedir Frango com requeijão" }).click();
+  await expect(page).toHaveURL(/\/encomendar\?sabor=frango-requeijao$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cardapio\?q=fran&cat=especiais$/);
+  await ready(page);
+  await expect(search(page)).toHaveValue("fran");
+  await expect.poll(() => names(page)).toEqual(["Frango com requeijão"]);
+  // categoria inexistente na URL é ignorada
+  await page.goto("/cardapio?cat=nao-existe&q=%20");
+  await ready(page);
+  expect(await visibleItems(page).count()).toBe(17);
+});
+
+test("o filtro não cria entradas no histórico: Voltar sai do cardápio e Avançar volta filtrado", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /Ver cardápio/ }).first().click();
+  await ready(page);
+  await search(page).fill("fran");
+  await ficha(page, /^Mini/).click();
+  await expect(page).toHaveURL(/q=fran/);
+  await page.goBack();
+  await expect(page).toHaveURL(/localhost:3101\/$/);
+  await page.goForward();
+  await ready(page);
+  await expect(search(page)).toHaveValue("fran");
+  await expect(ficha(page, /^Mini/)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("resumo para leitor de tela só anuncia depois da pausa", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  const status = page.getByRole("status");
+  await search(page).pressSequentially("fran", { delay: 60 });
+  await expect(status).toHaveText("17 sabores"); // ainda não anunciou
+  await expect(status).toHaveText('3 sabores para "fran"');
+});
+
+test("teclado: Tab chega às fichas; Espaço marca a ficha e o foco fica nela", async ({ page }) => {
+  await page.goto("/cardapio");
+  await ready(page);
+  await search(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(ficha(page, /^Todos/)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(ficha(page, /^Tradicionais/)).toHaveAttribute("aria-pressed", "true");
+  await expect(ficha(page, /^Tradicionais/)).toBeFocused();
+});
+
+test("sem requisição externa nem erro de console; sem overflow; alvos >= 44px; axe limpo (com resultado e sem)", async ({ page }) => {
+  const external: string[] = [];
+  const errors: string[] = [];
+  page.on("request", (r) => {
+    if (!r.url().startsWith("http://localhost:3101") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) external.push(r.url());
+  });
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/cardapio?q=fran");
+  await ready(page);
+  expect(await overflow(page)).toEqual([]);
+  expect(await small(page)).toEqual([]);
+  expect(await axe(page)).toEqual([]);
+  await search(page).fill("zzz");
+  await expect(page.getByTestId("menu-vazio")).toBeVisible();
+  expect(await overflow(page)).toEqual([]);
+  expect(await small(page)).toEqual([]);
+  expect(await axe(page)).toEqual([]);
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("movimento reduzido: sem transições nas fichas", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cardapio");
+  await ready(page);
+  expect(await ficha(page, /^Mini/).evaluate((e) => getComputedStyle(e).transitionDuration)).toBe("0s");
+});
+
+test("HTML servido (sem JavaScript) traz todos os sabores, sem hidden nem destaque, e a busca da URL não filtra o servidor", async ({ request }) => {
+  const html = await (await request.get("/cardapio?q=fran")).text();
+  const nomes = ["Frango", "Palmito", "Carne seca", "Queijo", "Camarão", "Bacalhau", "Frango com requeijão", "Escarola com queijo", "Mini frango", "Mini ervas", "Limão", "Maracujá", "Morango"];
+  for (const n of nomes) expect(html, n).toContain(`>${n}</h3>`);
+  expect((html.match(/<li class="product/g) ?? []).length).toBe(17);
+  expect(html).not.toMatch(/<li class="product[^>]*hidden/);
+  expect(html).not.toMatch(/<div class="cat [^>]*hidden/);
+  expect(html).not.toContain("<mark");
+  expect(html).toContain('data-ready="false"');
+});
+
+test.describe("360 px com fonte 130%", () => {
+  test("estados sem corte, sem overflow, alvos >= 44px e axe limpo", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const url of ["/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini&q=queijo", "/cardapio?q=pizza"]) {
+      await page.goto(url);
+      await ready(page);
+      await page.addStyleTag({ content: "html { font-size: 130% !important; }" });
+      expect(await overflow(page), url).toEqual([]);
+      expect(await small(page), url).toEqual([]);
+      expect(await axe(page), url).toEqual([]);
+    }
+    // a barra não é fixa: nada cobre o campo em foco nem as âncoras
+    await page.goto("/cardapio");
+    await ready(page);
+    await search(page).fill("limao");
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".mt")!).position)).toBe("static");
+  });
+});

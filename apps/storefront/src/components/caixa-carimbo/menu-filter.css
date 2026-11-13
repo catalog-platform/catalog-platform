@@ -119,7 +119,7 @@
   box-shadow: 0 0 0 2px var(--forno), 0 0 0 4px var(--papel), 3px 3px 0 4px var(--brasa);
 }
 .cc .mt-ficha[aria-pressed="true"]::before {
-  content: "✓";
+  content: "✓" / "";
   font-weight: 900;
 }
 .cc .mt-meta {

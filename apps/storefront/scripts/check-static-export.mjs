@@ -58,6 +58,14 @@ for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f)
 console.log("Arquivos do export ok" + (base ? ` (basePath ${base})` : ""));
 if (process.env.SKIP_BROWSER === "1") process.exit(0);
 
+// Cardápio exportado: todos os sabores no HTML (SEO e sem JavaScript), nenhum item ou categoria escondido no servidor.
+{
+  const html = readFileSync(path.join(out, "cardapio/index.html"), "utf8");
+  const items = html.match(/<li class="product[^>]*>/g) ?? [];
+  if (items.length === 0) fail("out/cardapio/index.html sem nenhum sabor");
+  if (items.some((t) => /\shidden/.test(t)) || /<div class="cat [^>]*\shidden/.test(html)) fail("out/cardapio/index.html traz item ou categoria com hidden (o filtro só roda no cliente)");
+  if (html.includes("<mark")) fail("out/cardapio/index.html não pode ter destaque de busca");
+}
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".txt": "text/plain", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent((req.url ?? "/").split("?")[0]);
@@ -88,6 +96,23 @@ for (const name of ["Cardápio", "Encomendar", "Contato", "Início"]) {
   await page.waitForLoadState("networkidle");
   const current = await page.locator('nav [aria-current="page"]').textContent();
   if (current !== name) bad.push(`aria-current esperado ${name}, veio ${current}`);
+}
+// Busca e filtro no export: ?q= sem resultado esconde tudo, limpar volta ao cardápio inteiro e a URL fica sob o basePath.
+{
+  const total = await (async () => {
+    await page.goto(`${origin}${base}/cardapio/`, { waitUntil: "networkidle" });
+    return page.locator("#cardapio .product").count();
+  })();
+  await page.goto(`${origin}${base}/cardapio/?q=zzzzzz`, { waitUntil: "networkidle" });
+  await page.locator(".mt[data-ready=true]").waitFor({ timeout: 5000 }).catch(() => bad.push("barra de busca do cardápio não hidratou"));
+  if ((await page.locator("#cardapio .product:visible").count()) !== 0) bad.push("?q=zzzzzz deveria esconder todos os sabores");
+  if (!(await page.getByTestId("menu-vazio").isVisible())) bad.push("sem resultado: faltou o aviso");
+  await page.getByRole("button", { name: "Limpar busca" }).click();
+  if ((await page.locator("#cardapio .product:visible").count()) !== total) bad.push("limpar a busca deveria mostrar todos os sabores");
+  const after = new URL(page.url());
+  if (after.search !== "" || !after.pathname.startsWith(base + "/cardapio")) bad.push(`URL depois de limpar a busca: ${after.pathname}${after.search}`);
+  await page.locator("#cardapio input[type=search]").fill("a");
+  await page.waitForFunction(() => location.search.includes("q=a"), null, { timeout: 3000 }).catch(() => bad.push("a busca não escreveu ?q= na URL"));
 }
 const logoOk = await page.evaluate(() => {
   const i = document.querySelector(".brand-img");

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Fonte do sistema ampliada (130% e 160%) em 320 e 360 px: nada pode estourar a largura nem cortar texto, em todas as rotas.
 test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
-const ROUTES = ["/", "/cardapio", "/encomendar", "/contato", "/nao-existe"];
+const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
 
 async function bigFont(page: Page, pct: number) {

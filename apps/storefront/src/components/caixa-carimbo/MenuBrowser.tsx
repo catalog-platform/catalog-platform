@@ -180,7 +180,9 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
               </form>
               <div className="mt-fichas" role="group" aria-label="Filtrar por categoria">
                 <button type="button" className="mt-ficha" aria-pressed={result.activeCategory === null} onClick={() => chooseCategory(null)}>
-                  Todos <span className="mt-n">({result.countAll})</span>
+                  <span>
+                    Todos <span className="mt-n">({result.countAll})</span>
+                  </span>
                 </button>
                 {all.map(({ category }) => {
                   const n = result.countsByCategory[category.key] ?? 0;
@@ -192,15 +194,17 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                       aria-pressed={result.activeCategory === category.key}
                       onClick={() => chooseCategory(category.key)}
                     >
-                      {category.name} <span className="mt-n">({n})</span>
+                      <span>
+                        {category.name} <span className="mt-n">({n})</span>
+                      </span>
                     </button>
                   );
                 })}
               </div>
               <div className="mt-meta">
-                <p className="mt-count" aria-hidden="true">
+                {result.count > 0 && (<p className="mt-count" aria-hidden="true">
                   {summary}
-                </p>
+                </p>)}
                 {filtering && (
                   <button type="button" className="mt-limpar" onClick={clearAll}>
                     Limpar filtros
