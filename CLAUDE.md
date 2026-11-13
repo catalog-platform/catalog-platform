@@ -13,6 +13,9 @@
 - `docs/30-git-commits-entregas.md`: commits, push, PR e deploy.
 - `docs/31-organizacao-github.md`: monorepo privado, organização, GitHub Project e governança de releases.
 
+## Gate de interface
+Toda mudança de UI passa pelo gate do `docs/27-claude-workflow.md`: o implementador roda `node scripts/mobile-audit.mjs` e lê as imagens (skill `mobile-viewport-audit`); depois revisam, de forma independente, `mobile-qa`, `a11y-qa`, `journey-qa` (se houver fluxo) e `visual-critic`. Sem imagens lidas, o veredito é "Não executado", nunca "Aprovado".
+
 ## Política de tarefas
 1. Ler `backlog/data.json`, escolher **um cartão por vez** e declarar ID, branch e responsável.
 2. Antes de implementar UI: `brand-art-direction` + `design-authenticity`; ao terminar: `visual-qa-review` + `mobile-desktop-experience`.
