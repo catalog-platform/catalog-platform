@@ -1,0 +1,219 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.site {
+  min-height: 100vh;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-body), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+.site h1,
+.site h2,
+.site h3,
+.site h4 {
+  font-family: var(--f-heading), system-ui, sans-serif;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.site a:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 3px;
+}
+
+.demo-banner {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem clamp(1rem, 5vw, 4rem);
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 15%, transparent);
+}
+
+.brand {
+  font-family: var(--f-heading), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--c-primary);
+  text-decoration: none;
+}
+
+.header ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.header nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.header nav a:hover {
+  text-decoration: underline;
+}
+
+section {
+  padding: clamp(2.5rem, 7vw, 5rem) clamp(1rem, 5vw, 4rem);
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.hero {
+  padding-top: clamp(3rem, 10vw, 7rem);
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 7vw, 4.5rem);
+  max-width: 16ch;
+  color: var(--c-primary);
+}
+
+.tagline {
+  font-size: 1.25rem;
+  max-width: 40ch;
+  margin: 1rem 0 2rem;
+}
+
+.btn {
+  display: inline-block;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--c-primary);
+  color: var(--c-bg);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0.25rem;
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+}
+
+.menu h2,
+.story h2,
+.contact h2 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  margin-bottom: 1.5rem;
+}
+
+.category + .category {
+  margin-top: 2.5rem;
+}
+
+.category h3 {
+  font-size: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--c-secondary);
+}
+
+.products {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .products {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.product p {
+  margin: 0.25rem 0;
+}
+
+.product-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.product-head h4 {
+  font-size: 1.125rem;
+}
+
+.price {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.price span {
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.link {
+  display: inline-block;
+  padding: 0.5rem 0;
+  color: var(--c-primary);
+  font-weight: 600;
+}
+
+.state {
+  padding: 1.5rem;
+  border: 1px dashed color-mix(in srgb, var(--c-text) 40%, transparent);
+  max-width: 40rem;
+}
+
+.state p {
+  margin: 0;
+}
+
+.state-title {
+  font-weight: 700;
+  margin-bottom: 0.25rem !important;
+}
+
+.note {
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+}
+
+.footer {
+  padding: 2rem clamp(1rem, 5vw, 4rem);
+  border-top: 1px solid color-mix(in srgb, var(--c-text) 15%, transparent);
+  font-size: 0.875rem;
+}
+
+.footer p {
+  margin: 0;
+}
