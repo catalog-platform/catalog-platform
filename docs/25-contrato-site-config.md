@@ -49,3 +49,9 @@ Validações novas: `boxSizes[].key` único; `hero.tray.cells[i]` precisa aponta
 Regras de renderização: em demonstração aparecem banner, selo "exemplo" (kicker e mensagem) e "Pendente de aprovação" nos contatos ausentes; fora dela, linhas de contato sem dado são omitidas. Sem número de WhatsApp o CTA é um botão `aria-disabled` com rótulo, sem `href`. O contato nunca promete reserva de estoque.
 
 E2E: `e2e/fixtures/loja-gama.json` (marca fictícia, produtos e WhatsApp) é buildada em `NEXT_DIST_DIR=.next-gama` e servida em `:3102`, ao lado do demo das empadas em `:3101`.
+
+### Regras adicionais (revisão F1-02)
+- **Contraste de recheio:** `products[].fillingColor` e `theme.colors.fillings[]` precisam permitir texto legível (razão >= 4.5:1) com a tinta (`theme.colors.primary`) **ou** com o papel (`theme.colors.paper`, padrão `#EBD7B0`). `validateSiteConfig` rejeita cores que falham nas duas opções. Nas etiquetas de caixa o componente escolhe, por luminância, a cor de texto com maior contraste.
+- **Texto vira mensagem de WhatsApp:** `order.messageLines` é enviado como texto do CTA principal e o nome de cada produto entra na mensagem do link do produto. Não coloque nesses campos dados que não possam ir para a conversa (e lembre que placeholders `[...]` bloqueiam produção).
+- **Bandeja (`layout: bandeja`):** peças em faixa única com legenda curta (nome do produto), preço e link; a descrição do produto não é exibida nesse layout.
+- **Ilustração:** todas as empadas são fechadas (forminha de papel branca plissada e tampa dourada lisa); sabores se distinguem só pela marca de cor (`fillingColor`).
