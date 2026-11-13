@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ baseURL: "http://localhost:3102" });
 
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map(
+  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
     (v) => `${v.id}: ${v.help}`,
   );
 
