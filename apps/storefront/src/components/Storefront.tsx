@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import type { SiteConfig } from "@/site-config/schema";
+import { themeVars } from "@/site-config/theme";
 import { menuSections, whatsappLink } from "@/site-config/format";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
@@ -8,16 +8,9 @@ import { ProductCard } from "./ProductCard";
 
 /** Componente de composição: toda marca, texto e cor vêm do SiteConfig. */
 export function Storefront({ config }: { config: SiteConfig }) {
-  const { identity, theme, contact, navigation } = config;
+  const { identity, contact, navigation } = config;
   const sections = menuSections(config);
-  const style = {
-    "--c-primary": theme.colors.primary,
-    "--c-secondary": theme.colors.secondary,
-    "--c-bg": theme.colors.background,
-    "--c-text": theme.colors.text,
-    "--f-heading": theme.fontHeading,
-    "--f-body": theme.fontBody,
-  } as CSSProperties;
+  const style = themeVars(config);
 
   return (
     <div className="site" style={style}>
@@ -37,7 +30,7 @@ export function Storefront({ config }: { config: SiteConfig }) {
         <NavMenu items={navigation} />
       </header>
 
-      <main id="conteudo">
+      <main id="conteudo" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
           <h1 id="hero-title">{identity.displayName}</h1>
           {identity.tagline && <p className="tagline">{identity.tagline}</p>}

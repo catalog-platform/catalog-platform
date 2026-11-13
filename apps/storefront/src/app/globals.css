@@ -19,12 +19,15 @@ body {
   margin: 0;
 }
 
+body {
+  background: var(--c-bg, #fff);
+  color: var(--c-text, #222);
+  font-family: var(--f-body, system-ui), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
 .site {
   min-height: 100vh;
-  background: var(--c-bg);
-  color: var(--c-text);
-  font-family: var(--f-body), system-ui, sans-serif;
-  line-height: 1.6;
 }
 
 .site h1,
@@ -56,7 +59,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
-  padding: 1rem clamp(1rem, 5vw, 4rem);
+  padding: 1rem max(clamp(1rem, 5vw, 4rem), calc((100% - 72rem) / 2 + clamp(1rem, 5vw, 4rem)));
   border-bottom: 1px solid color-mix(in srgb, var(--c-text) 15%, transparent);
 }
 
@@ -209,7 +212,7 @@ section {
 }
 
 .footer {
-  padding: 2rem clamp(1rem, 5vw, 4rem);
+  padding: 2rem max(clamp(1rem, 5vw, 4rem), calc((100% - 72rem) / 2 + clamp(1rem, 5vw, 4rem)));
   border-top: 1px solid color-mix(in srgb, var(--c-text) 15%, transparent);
   font-size: 0.875rem;
 }
@@ -222,6 +225,7 @@ section {
 .nav-toggle {
   display: none;
   min-height: 2.75rem;
+  white-space: nowrap;
   padding: 0.5rem 1rem;
   background: transparent;
   color: var(--c-text);
@@ -330,7 +334,15 @@ section {
   font-family: system-ui, sans-serif;
 }
 
+.fallback a {
+  color: var(--c-primary, #8a4c35);
+}
+
 .fallback-btn {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
   margin-top: 1rem;
   min-height: 2.75rem;
   padding: 0.5rem 1.25rem;

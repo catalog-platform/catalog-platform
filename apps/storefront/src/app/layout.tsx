@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { loadSiteConfig } from "@/site-config/load";
+import { themeVars } from "@/site-config/theme";
 import { isIndexable } from "@/site-config/validate";
 import "./globals.css";
 
@@ -16,7 +17,7 @@ export function generateMetadata(): Metadata {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body style={themeVars(loadSiteConfig())}>{children}</body>
     </html>
   );
 }
