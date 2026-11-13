@@ -9,25 +9,40 @@
     "tagline": "[TEXTO APROVADO — PENDENTE]"
   },
   "theme": {
+    "family": "caixa-carimbo",
     "colors": {
-      "primary": "#8A4C35",
-      "secondary": "#D6A77A",
-      "background": "#FFF8F0",
-      "text": "#30251F"
+      "primary": "#1C1511",
+      "secondary": "#E8842B",
+      "background": "#C99B63",
+      "text": "#1C1511",
+      "accent": "#9C2A14",
+      "surfaceDark": "#2A1D15",
+      "paper": "#EBD7B0",
+      "highlight": "#F1B52E",
+      "fillings": [
+        "#7C8A3C",
+        "#D9593C",
+        "#F1B52E",
+        "#4A4424"
+      ]
     },
     "logoUrl": null,
     "heroImageUrl": null,
-    "fontHeading": "system-ui",
-    "fontBody": "system-ui"
+    "fontHeading": "Big Shoulders Display",
+    "fontBody": "Bitter"
   },
   "navigation": [
     {
-      "label": "Início",
-      "href": "/"
-    },
-    {
       "label": "Cardápio",
       "href": "/#cardapio"
+    },
+    {
+      "label": "Caixas",
+      "href": "/#caixas"
+    },
+    {
+      "label": "Encomendar",
+      "href": "/#encomendar"
     },
     {
       "label": "Contato",
@@ -39,29 +54,313 @@
     "instagramUrl": null,
     "publicAddress": null,
     "hours": null,
-    "orderMethod": "WHATSAPP_CONTACT_ONLY"
+    "orderMethod": "WHATSAPP_CONTACT_ONLY",
+    "deliveryInfo": null
   },
   "categories": [
     {
-      "key": "categoria-exemplo",
-      "name": "[NOME DA CATEGORIA]",
+      "key": "categoria-a",
+      "name": "[CATEGORIA A — PENDENTE]",
       "sortOrder": 10,
-      "active": false
+      "active": true,
+      "description": "[DESCRIÇÃO DA CATEGORIA — PENDENTE]",
+      "layout": "talao"
+    },
+    {
+      "key": "categoria-b",
+      "name": "[CATEGORIA B — PENDENTE]",
+      "sortOrder": 20,
+      "active": true,
+      "description": null,
+      "layout": "etiquetas"
+    },
+    {
+      "key": "categoria-c",
+      "name": "[CATEGORIA C — PENDENTE]",
+      "sortOrder": 30,
+      "active": true,
+      "description": null,
+      "layout": "bandeja"
+    },
+    {
+      "key": "categoria-d",
+      "name": "[CATEGORIA D — PENDENTE]",
+      "sortOrder": 40,
+      "active": true,
+      "description": null,
+      "layout": "prosa"
     }
   ],
   "products": [
     {
-      "key": "produto-exemplo",
-      "name": "[NOME DO PRODUTO]",
-      "slug": "produto-exemplo",
+      "key": "produto-a-1",
+      "name": "[PRODUTO A1 — PENDENTE]",
+      "slug": "produto-a-1",
       "description": "[DESCRIÇÃO A APROVAR]",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
+      "fillingColor": null,
       "categoryKeys": [
-        "categoria-exemplo"
+        "categoria-a"
       ],
-      "status": "DRAFT",
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-2",
+      "name": "[PRODUTO A2 — PENDENTE]",
+      "slug": "produto-a-2",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-3",
+      "name": "[PRODUTO A3 — PENDENTE]",
+      "slug": "produto-a-3",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-a-4",
+      "name": "[PRODUTO A4 — PENDENTE]",
+      "slug": "produto-a-4",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-a"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-1",
+      "name": "[PRODUTO B1 — PENDENTE]",
+      "slug": "produto-b-1",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-2",
+      "name": "[PRODUTO B2 — PENDENTE]",
+      "slug": "produto-b-2",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-3",
+      "name": "[PRODUTO B3 — PENDENTE]",
+      "slug": "produto-b-3",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-b-4",
+      "name": "[PRODUTO B4 — PENDENTE]",
+      "slug": "produto-b-4",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-b"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-1",
+      "name": "[PRODUTO C1 — PENDENTE]",
+      "slug": "produto-c-1",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-2",
+      "name": "[PRODUTO C2 — PENDENTE]",
+      "slug": "produto-c-2",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-3",
+      "name": "[PRODUTO C3 — PENDENTE]",
+      "slug": "produto-c-3",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-4",
+      "name": "[PRODUTO C4 — PENDENTE]",
+      "slug": "produto-c-4",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-5",
+      "name": "[PRODUTO C5 — PENDENTE]",
+      "slug": "produto-c-5",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-c-6",
+      "name": "[PRODUTO C6 — PENDENTE]",
+      "slug": "produto-c-6",
+      "description": "[DESCRIÇÃO A APROVAR]",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-c"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-1",
+      "name": "[PRODUTO D1 — PENDENTE]",
+      "slug": "produto-d-1",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-2",
+      "name": "[PRODUTO D2 — PENDENTE]",
+      "slug": "produto-d-2",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "produto-d-3",
+      "name": "[PRODUTO D3 — PENDENTE]",
+      "slug": "produto-d-3",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "categoria-d"
+      ],
+      "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false
     }
@@ -70,5 +369,104 @@
     "title": "[TÍTULO APROVADO]",
     "description": "[DESCRIÇÃO APROVADA]",
     "canonicalUrl": null
-  }
+  },
+  "hero": {
+    "kicker": "Encomenda por WhatsApp",
+    "titleLines": [
+      "Sai do forno.",
+      "Entra na caixa."
+    ],
+    "lede": "Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.",
+    "ctaLabel": "Montar minha caixa",
+    "ctaDisabledNote": "ativa quando o número for aprovado",
+    "secondaryLabel": "Ver sabores",
+    "illustrationCaption": "Ilustração desenhada em código; a foto real entra depois, quando houver autorização.",
+    "ribbon": "Sai quente · não empilhar · abra com fome",
+    "stamp": {
+      "arcText": "FORNADA Nº ___ · SAIU QUENTE ·",
+      "centerText": "FORNO",
+      "footText": "[DATA]"
+    },
+    "tray": {
+      "cells": [
+        3,
+        0,
+        1,
+        2,
+        1,
+        3,
+        2,
+        -1,
+        0,
+        3,
+        2,
+        1
+      ],
+      "emptyLabel": "a que já foi",
+      "ariaLabel": "Ilustração: caixa aberta com onze empadas redondas em forminha e uma casa vazia tracejada, como se alguém já tivesse pegado uma. Faixa de fita de embalagem atravessa a caixa e um carimbo de fornada com número em branco."
+    }
+  },
+  "sections": {
+    "menu": {
+      "heading": "O que sai\ndo forno",
+      "intro": "Sabores e descrições de exemplo, só para mostrar como o cardápio se organiza. Preços serão preenchidos pelo proprietário."
+    },
+    "sizes": {
+      "heading": "Do tamanho\nda fome",
+      "intro": "Cada ponto é uma empada. A caixa de cento é grande de propósito: é a encomenda de festa. Formatos de exemplo, a validar com o proprietário.",
+      "note": "Antecedência mínima, sabores por caixa e valores: [PENDENTE]."
+    },
+    "order": {
+      "heading": "Como\nencomendar"
+    },
+    "contact": {
+      "heading": "Remetente"
+    }
+  },
+  "order": {
+    "comandaLabel": "Comanda Nº ____",
+    "steps": [
+      {
+        "title": "Escolha os sabores",
+        "text": "Abra o cardápio e anote os que quer na caixa."
+      },
+      {
+        "title": "Diga quantas e para quando",
+        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+      },
+      {
+        "title": "Confirme a entrega",
+        "text": "Retirada ou entrega: [A DEFINIR]."
+      },
+      {
+        "title": "Combine o pagamento",
+        "text": "Forma de pagamento: [A DEFINIR]."
+      }
+    ],
+    "messageHeading": "A mensagem já vem quase pronta",
+    "messageLines": [
+      "Olá! Quero encomendar empadas.",
+      "Quantidade: _____ (dúzia / meia / cento)",
+      "Sabores: __________",
+      "Para o dia: _____ · retirada ou entrega?"
+    ],
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira."
+  },
+  "boxSizes": [
+    {
+      "key": "meia-duzia",
+      "label": "meia dúzia",
+      "count": 6
+    },
+    {
+      "key": "duzia",
+      "label": "dúzia",
+      "count": 12
+    },
+    {
+      "key": "cento",
+      "label": "cento",
+      "count": 100
+    }
+  ]
 }
