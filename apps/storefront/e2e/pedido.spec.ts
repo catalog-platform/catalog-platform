@@ -356,6 +356,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: "Aumentar Limão" }).click();
     await page.getByRole("button", { name: "Aumentar Limão" }).click();
+    await page.getByRole("button", { name: "Aumentar Frango", exact: true }).click();
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
     const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
@@ -363,8 +364,9 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     expect(clip).toContain("Retirada/entrega: Retirada\n");
     expect(clip).not.toContain("exemplo)");
     expect(clip).toContain("2 × Limão");
+    expect(clip).toContain("1 × Frango\n");
     expect(clip).toContain("Para o dia sex, 20/11 às 15:30");
-    expect(clip).toContain("Total estimado: R$ 14,00");
+    expect(clip).toContain("Total estimado: R$ 21,50"); // 2 x 7,00 + 1 x 7,50
     await expect(page.locator(".ob-sum")).toContainText("preços de exemplo");
   });
 

@@ -66,14 +66,24 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await expect(page.locator("#highlights-title")).toBeVisible();
 });
 
-test("cardápio demo mostra nomes pendentes, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+test("cardápio demo mostra sabores de exemplo, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
   await page.goto("/cardapio");
   await expect(page.locator("#cardapio .talao").first()).toBeVisible();
   await expect(page.locator("#cardapio .tags")).toBeVisible();
   await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
   await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
-  await expect(page.locator("#cardapio").getByText("[PRODUTO A1 — PENDENTE]")).toBeVisible();
-  await expect(page.locator(".nota-menu")).toContainText("Valores de exemplo, só para visualizar. Os preços reais serão definidos pela Lena.");
+  for (const nome of ["Frango", "Palmito", "Carne seca", "Queijo"]) {
+    await expect(page.locator("#cardapio .cat-talao").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
+  for (const nome of ["Camarão", "Bacalhau", "Frango com requeijão", "Escarola com queijo"]) {
+    await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("#cardapio .mini .fila li")).toHaveText([/Mini frango/, /Mini palmito/, /Mini carne/, /Mini camarão/, /Mini queijo/, /Mini ervas/]);
+  await expect(page.locator("#cardapio").getByText("Frango desfiado com temperos da casa.")).toBeVisible();
+  await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
+  await expect(page.locator(".nota-menu")).toContainText(
+    "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena.",
+  );
   await expect(page.locator("#cardapio .talao").first().locator(".pr").first()).toHaveText(/R\$\s7,50/);
   await expect(page.locator("#cardapio .talao.curto .pr")).toHaveText([/7,00/, /8,00/, /9,00/]);
   await expect(page.locator("#cardapio").getByText("R$ —")).toHaveCount(0);
