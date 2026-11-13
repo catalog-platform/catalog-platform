@@ -28,9 +28,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--kraft);color:var(--tinta);font-family:var(--f-text);font-size:1.0625rem;line-height:1.5;overflow-x:hidden;padding-bottom:76px}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:multiply;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .5 -.08'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+body{margin:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .5 -.08'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),var(--kraft);color:var(--tinta);font-family:var(--f-text);font-size:1.0625rem;line-height:1.5;overflow-x:hidden;}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--tinta);outline-offset:3px;box-shadow:0 0 0 6px var(--queijo)}
 .on-dark :focus-visible{outline-color:var(--queijo);box-shadow:0 0 0 6px var(--tinta)}
@@ -42,7 +40,7 @@ a{color:inherit}
 .ex{display:inline-block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid currentColor;padding:1px 6px;margin-left:.5em;vertical-align:.15em;font-weight:700;white-space:nowrap}
 
 /* faixa de demonstração */
-.demo{background:var(--tinta);color:var(--papel);font-size:.75rem;letter-spacing:.05em;padding:8px var(--gut);text-align:center;line-height:1.35}
+.demo{background:var(--tinta);color:var(--papel);font-size:.875rem;letter-spacing:.05em;padding:8px var(--gut);text-align:center;line-height:1.35}
 .demo b{color:var(--queijo)}
 
 /* cabeçalho: etiqueta da marca pendente + índice */
@@ -53,32 +51,39 @@ a{color:inherit}
 .top nav a:hover{border-bottom-color:var(--carimbo)}
 
 /* ===== HERO: tampa de caixa ===== */
-.tampa{position:relative;display:grid;grid-template-columns:1fr;gap:20px;padding:22px var(--gut) 34px;overflow:hidden}
-.tampa .txt{position:relative;z-index:3;max-width:44rem}
+.tampa{position:relative;display:grid;grid-template-columns:1fr;gap:14px;padding:14px var(--gut) 30px;overflow:hidden}
+.tampa .txt-b{margin-top:12px;order:3}
+.tampa .bandeja-wrap{order:2}
+.tampa .txt-h{order:1}
+.tampa .txt-h,.tampa .txt-b{position:relative;z-index:3;max-width:44rem}
 .kicker{font-weight:700;font-size:.8125rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 0;align-items:center}
-.tampa h1{margin:0;font-size:clamp(3.5rem,17.5vw,6.4rem)}
+.tampa h1{margin:0;font-size:clamp(2.6rem,12vw,6.4rem)}
 .tampa h1 span{display:block}
 .tampa h1 .l2{color:var(--carimbo);-webkit-text-stroke:0;margin-left:.0em}
-.lede{margin:18px 0 0;max-width:30rem;font-size:1.0625rem}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:22px}
+.lede{margin:0;max-width:30rem;font-size:1.0625rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}
 .etiqueta-btn{display:inline-flex;align-items:stretch;text-decoration:none;background:var(--tinta);color:var(--papel);font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:1.45rem;letter-spacing:.04em;line-height:1;min-height:56px}
 .etiqueta-btn i{font-style:normal;background:var(--queijo);color:var(--tinta);display:grid;place-items:center;padding:0 14px;font-family:var(--f-text);font-weight:700;font-size:.8rem;letter-spacing:.04em;border-right:3px dashed var(--tinta)}
 .etiqueta-btn span{display:grid;place-items:center;padding:0 18px}
-.etiqueta-btn:hover{background:var(--carimbo)}
+.etiqueta-btn small{display:block;font-family:var(--f-text);font-weight:700;font-size:.8125rem;letter-spacing:.02em;text-transform:none;margin-top:3px;line-height:1.15}
+.etiqueta-btn.is-off{cursor:not-allowed;background:var(--papel);color:var(--tinta);outline:3px dashed var(--tinta);outline-offset:-7px}
+.etiqueta-btn.is-off i{border-right:3px dashed var(--tinta)}
+.etiqueta-btn.is-off span{padding:10px 20px;justify-items:start;text-align:left}
 .link-sub{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.875rem}
 
-.bandeja-wrap{position:relative;z-index:1;margin:8px calc(var(--gut) * -1) 0;padding:0 var(--gut)}
-.bandeja{position:relative;background:var(--kraft-dk);padding:clamp(12px,3vw,26px);border:4px solid var(--tinta);
+.bandeja-wrap{position:relative;z-index:1;margin:0;padding:0}
+.bandeja{position:relative;background:var(--kraft-dk);padding:calc(clamp(10px,3vw,26px) + 18px) clamp(10px,3vw,26px) calc(clamp(10px,3vw,26px) + 44px);border:4px solid var(--tinta);
   background-image:repeating-linear-gradient(90deg,rgba(28,21,17,.16) 0 2px,transparent 2px 9px)}
-.bandeja .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,2vw,14px)}
+.bandeja .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,14px)}
 .bandeja .c{aspect-ratio:1;display:block}
 .bandeja .c svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(28,21,17,.35))}
 .bandeja .vazio{border:2.5px dashed rgba(28,21,17,.7);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.15;padding:10%}
-.fita{position:absolute;left:-4%;top:-12px;width:112%;transform:rotate(-5deg);background:var(--papel);border-top:2px solid var(--tinta);border-bottom:2px solid var(--tinta);padding:6px 0;overflow:hidden;white-space:nowrap;font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:1.05rem;letter-spacing:.14em;z-index:2;box-shadow:0 5px 0 rgba(28,21,17,.25);opacity:.96}
+.fita{position:absolute;left:-3px;right:-3px;top:0;transform:none;background:var(--papel);border-top:2px solid var(--tinta);border-bottom:2px solid var(--tinta);padding:3px 0;text-align:center;white-space:nowrap;overflow:hidden;font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(.72rem,3.3vw,.95rem);letter-spacing:.1em;z-index:2;line-height:1.3}
+.fita span{padding:0}
 .fita span{display:inline-block;padding-left:1.2em}
-.carimbo{position:absolute;z-index:4;width:clamp(120px,32vw,188px);right:-2%;bottom:-6%;transform:rotate(-14deg);color:var(--carimbo);mix-blend-mode:multiply;filter:url(#tinta)}
+.carimbo{position:absolute;z-index:4;width:clamp(96px,26vw,150px);right:6px;bottom:-62px;transform:rotate(-14deg);color:var(--carimbo);mix-blend-mode:multiply;filter:url(#tinta)}
 .carimbo svg{display:block;width:100%;height:auto}
-.legenda{font-size:.75rem;letter-spacing:.05em;margin:12px 0 0;opacity:.9}
+.legenda{font-size:.875rem;letter-spacing:.02em;margin:14px 0 0;padding-right:120px;min-height:44px}
 
 /* ===== CARDÁPIO: forno ===== */
 .forno{background:var(--forno);color:var(--papel);padding:clamp(40px,8vw,104px) var(--gut) clamp(48px,8vw,112px);position:relative}
@@ -89,7 +94,7 @@ a{color:inherit}
 .cat{display:grid;grid-template-columns:1fr;gap:14px 40px;padding:28px 0 38px;border-top:2px solid rgba(235,215,176,.35)}
 .cat-h .n{font-family:var(--f-display);font-weight:900;font-size:clamp(3.4rem,10vw,6.4rem);line-height:.8;color:var(--brasa);display:block}
 .cat-h h3{margin:6px 0 4px;font-size:clamp(1.8rem,4.4vw,2.6rem)}
-.cat-h p{margin:0;font-size:.9rem;max-width:20rem}
+.cat-h p{margin:0;font-size:.9375rem;max-width:20rem}
 /* 01: talão com furos */
 .talao{background:var(--papel);color:var(--tinta);position:relative;padding:12px 18px 12px 34px;
   -webkit-mask:radial-gradient(circle 7px at 0 14px,transparent 98%,#000) 0 0/100% 28px;mask:radial-gradient(circle 7px at 0 14px,transparent 98%,#000) 0 0/100% 28px}
@@ -100,7 +105,7 @@ a{color:inherit}
 .talao .sw{width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid var(--tinta);align-self:center}
 .talao b{font-size:1.05rem}
 .talao .pr{font-weight:700;white-space:nowrap}
-.talao .d{grid-column:2/4;font-size:.84rem;opacity:.88}
+.talao .d{grid-column:2/4;font-size:.875rem;opacity:.88}
 .talao .lead{height:0;border-bottom:2px dotted var(--tinta);opacity:.4;align-self:end;margin-bottom:6px;min-width:12px}
 .talao .nm{display:flex;gap:10px;align-items:baseline;grid-column:2/3}
 .talao .nm b{flex:none}
@@ -111,16 +116,18 @@ a{color:inherit}
   clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 50%)}
 .tag::before{content:"";position:absolute;left:16px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--forno)}
 .tag h4{margin:0;font-size:1.7rem}
-.tag p{margin:4px 0 8px;font-size:.84rem}
+.tag p{margin:4px 0 8px;font-size:.875rem}
 .tag .pr{font-weight:700;font-size:.9rem}
 .tag.t2{--c:var(--camarao)}.tag.t3{--c:var(--palmito);color:var(--tinta)}.tag.t4{--c:var(--papel)}
 /* 03: mini - tabuleiro */
 .mini{display:flex;flex-direction:column;gap:14px}
 .mini .fila{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;background:var(--kraft-dk);color:var(--tinta);padding:14px;border:3px solid var(--tinta);background-image:repeating-linear-gradient(90deg,rgba(28,21,17,.16) 0 2px,transparent 2px 9px)}
-.mini .fila figure{margin:0;text-align:center;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.2}
+.mini .fila figure{margin:0;text-align:center;font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.2}
 .mini .fila svg{display:block;width:78%;margin:0 auto 4px;aspect-ratio:1}
 .mini p{margin:0;font-size:.95rem}
 /* 04: doces em frase corrida */
+.talao.curto{max-width:25rem;padding-bottom:26px;transform:rotate(-1.2deg);box-shadow:none}
+.talao.curto::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:linear-gradient(135deg,var(--forno) 50%,transparent 50%) 0 0/16px 12px,linear-gradient(225deg,var(--forno) 50%,transparent 50%) 0 0/16px 12px}
 .prosa{font-size:1.15rem;margin:0;max-width:34rem}
 .prosa b{font-family:var(--f-display);font-size:1.5em;font-weight:900;text-transform:uppercase;letter-spacing:.02em;line-height:1}
 
@@ -133,12 +140,12 @@ a{color:inherit}
 .cx .dots{width:calc(var(--cell)*var(--cols) + 26px);height:calc(var(--cell)*var(--rows) + 26px);padding:10px;border:3px solid var(--tinta);background-color:var(--kraft-dk);
   background-image:radial-gradient(circle,var(--massa) 0 38%,var(--massa-dk) 40% 46%,transparent 48%);background-size:var(--cell) var(--cell);background-origin:content-box;background-clip:content-box;box-shadow:inset 0 0 0 10px var(--kraft-dk)}
 .cx .n{display:block;font-family:var(--f-display);font-weight:900;font-size:3.4rem;line-height:.85;margin-top:8px}
-.cx .l{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.cx .l{font-size:.875rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
 .cx.m{--cols:6;--rows:1}.cx.m{--cols:3;--rows:2}
 .cx.d{--cols:4;--rows:3}
 .cx.c{--cell:9px;--cols:10;--rows:10}
 .cx.c .dots{background-image:radial-gradient(circle,var(--massa) 0 40%,transparent 44%)}
-.nota-cx{margin-top:26px;font-size:.84rem;max-width:36rem}
+.nota-cx{margin-top:26px;font-size:.875rem;max-width:36rem}
 
 /* ===== COMO ENCOMENDAR ===== */
 .como{padding:clamp(40px,7vw,100px) var(--gut);display:grid;grid-template-columns:1fr;gap:34px 56px}
@@ -148,17 +155,19 @@ a{color:inherit}
 .comanda ol{list-style:none;margin:0;padding:0;counter-reset:p}
 .comanda li{counter-increment:p;display:grid;grid-template-columns:3.2rem 1fr;gap:0 10px;padding:12px 0;border-bottom:1px dotted var(--tinta)}
 .comanda li::before{content:counter(p);font-family:var(--f-display);font-weight:900;font-size:3.1rem;line-height:.8;color:var(--carimbo)}
-.comanda li:nth-child(2){margin-left:10px}
-.comanda li:nth-child(3){margin-left:20px}
-.comanda li:nth-child(4){margin-left:6px;border:0}
+.comanda li:last-child{border:0}
+.comanda li::before{text-align:center}
 .comanda strong{display:block;font-size:1.05rem;text-transform:uppercase;letter-spacing:.03em}
-.comanda span{font-size:.92rem}
+.comanda span{font-size:.9375rem}
 .zap{position:relative;align-self:start}
 .zap h3{margin:0 0 10px;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase}
-.bolha{background:var(--tinta);color:var(--papel);padding:18px 18px 20px;border-radius:2px 18px 18px 18px;font-size:.95rem;position:relative;transform:rotate(-1.2deg)}
+.bolha{background:var(--tinta);color:var(--papel);padding:18px 18px 20px;border-radius:2px 18px 18px 18px;font-size:1rem;position:relative;transform:rotate(-1.2deg)}
 .bolha p{margin:0 0 .6em}
 .bolha .cur{display:inline-block;width:.6em;height:1.1em;background:var(--queijo);vertical-align:-.2em;animation:pisca 1.1s steps(2) infinite}
 @keyframes pisca{50%{opacity:0}}
+.caixa-fechada p{margin:12px 0 0;font-size:.875rem;font-weight:700}
+.bandeja.peq{max-width:330px;transform:rotate(-1.8deg);padding:calc(10px + 18px) 10px 10px !important;background-color:var(--kraft-dk)}
+.bandeja.peq .grid{gap:6px}
 .bolha .campo{border-bottom:2px dashed var(--kraft-hi)}
 
 /* ===== CONTATO ===== */
@@ -167,19 +176,16 @@ a{color:inherit}
 .rotulo{background:var(--papel);color:var(--tinta);display:grid;grid-template-columns:1fr;max-width:62rem;border:3px solid var(--papel);outline:2px solid var(--tinta);outline-offset:-8px}
 .rotulo>div{padding:18px 22px 18px;border-bottom:3px solid var(--tinta)}
 .rotulo>div:last-child{border:0}
-.rotulo dt{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.rotulo dt{font-size:.8125rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 .rotulo dd{margin:2px 0 0;font-weight:700;font-size:1.15rem}
 .rotulo .big{font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(1.9rem,6vw,3.2rem);line-height:1}
 .barras{height:54px;background:repeating-linear-gradient(90deg,var(--tinta) 0 2px,transparent 2px 5px,var(--tinta) 5px 9px,transparent 9px 11px,var(--tinta) 11px 12px,transparent 12px 17px,var(--tinta) 17px 21px,transparent 21px 23px);margin-top:12px;max-width:260px}
 .rotulo .go{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
-footer{background:var(--tinta);color:var(--papel);padding:0 var(--gut) 30px;font-size:.8rem}
+footer{background:var(--tinta);color:var(--papel);padding:0 var(--gut) 30px;font-size:.875rem}
 footer .l{border-top:1px dashed rgba(235,215,176,.5);padding-top:16px;display:flex;flex-wrap:wrap;gap:6px 28px;justify-content:space-between}
 footer p{margin:0;max-width:44rem}
 
 /* barra fixa: fita de caixa (mobile) */
-.fita-fixa{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--queijo);border-top:3px solid var(--tinta);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--gut);font-weight:700;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase}
-.fita-fixa a{background:var(--tinta);color:var(--papel);text-decoration:none;font-family:var(--f-display);font-size:1.25rem;font-weight:900;padding:10px 16px;letter-spacing:.05em;min-height:44px;display:inline-flex;align-items:center}
-.fita-fixa a:hover{background:var(--carimbo)}
 
 /* animação única: o carimbo bate. Respeita reduced motion. */
 .carimbo{animation:bate .5s cubic-bezier(.3,1.6,.5,1) .4s both}
@@ -204,15 +210,15 @@ footer p{margin:0;max-width:44rem}
 
 /* ===== Desktop: a tampa abre ao lado, o cardápio vira duas colunas ===== */
 @media (min-width:1000px){
-  body{padding-bottom:0}
-  .fita-fixa{display:none}
-  .tampa{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:0 28px;align-items:center;padding-top:44px;min-height:min(820px,calc(100vh - 100px));padding-bottom:56px}
+  .tampa{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);grid-template-rows:auto auto;gap:0 44px;padding-top:44px;min-height:min(820px,calc(100vh - 100px));padding-bottom:64px}
+  .tampa .txt-h{grid-column:1;grid-row:1;align-self:end}
+  .tampa .txt-b{grid-column:1;grid-row:2;align-self:start}
+  .bandeja-wrap{grid-column:2;grid-row:1/3;align-self:center}
   .tampa h1{font-size:clamp(6rem,10.6vw,10.8rem)}
-  .bandeja-wrap{margin:0;padding:0}
-  .bandeja{transform:rotate(2.5deg) translateX(-2%);width:100%;margin-right:-1%}
-  .bandeja .grid{grid-template-columns:repeat(4,1fr)}
-  .fita{top:-14px;font-size:1.2rem;transform:rotate(-3deg)}
-  .carimbo{right:auto;left:-7%;bottom:-6%;width:clamp(170px,14vw,230px)}
+  .tampa .txt-b{margin-top:22px}
+  .bandeja{transform:rotate(2deg);width:96%;margin:0 auto}
+  .carimbo{right:14px;bottom:-104px;width:clamp(150px,12vw,180px)}
+  .legenda{padding-right:200px;min-height:60px}
   .cat{grid-template-columns:minmax(0,.36fr) minmax(0,.64fr)}
   .cat-h{position:sticky;top:20px;align-self:start}
   .mini .fila svg{width:84%}
@@ -221,7 +227,7 @@ footer p{margin:0;max-width:44rem}
   .caixas .fila-cx{grid-column:2;grid-row:1/3;justify-content:flex-end;flex-wrap:nowrap}
   .cx{--cell:34px}.cx.c{--cell:15px}
   .como{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}
-  .zap{margin-top:88px}
+  .zap{margin-top:0;display:grid;gap:30px}
   .rotulo{grid-template-columns:1.3fr 1fr}
   .rotulo .w{grid-column:1/-1}
   .rotulo>div{border-bottom:3px solid var(--tinta)}
@@ -247,7 +253,7 @@ footer p{margin:0;max-width:44rem}
 </svg>
 
 <a class="skip" href="#cardapio">Pular para o cardápio</a>
-<div class="demo"><b>DEMONSTRAÇÃO DE DIREÇÃO DE ARTE.</b> Marca, sabores, preços, formatos e textos são <b>EXEMPLOS a validar</b> com o proprietário. Nenhum dado aqui é real.</div>
+<div class="demo"><b>DEMONSTRAÇÃO DE DIREÇÃO DE ARTE.</b> Marca, sabores, preços e textos são <b>EXEMPLOS a validar</b>. Nada aqui é dado real.</div>
 
 <div class="top">
   <a class="marca" href="#">[NOME DA MARCA — PENDENTE]</a>
@@ -260,12 +266,14 @@ footer p{margin:0;max-width:44rem}
 </div>
 
 <header class="tampa">
-  <div class="txt">
+  <div class="txt-h">
     <p class="kicker">Encomenda por WhatsApp <span class="ex">exemplo</span></p>
     <h1 class="stencil"><span>Sai do forno.</span><span class="l2">Entra na caixa.</span></h1>
-    <p class="lede">Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada. <span class="ex">texto de exemplo</span></p>
+  </div>
+  <div class="txt-b">
+    <p class="lede">Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.</p>
     <div class="cta-row">
-      <a class="etiqueta-btn" href="#contato" data-link-pendente="whatsapp"><i>ZAP</i><span>Montar minha caixa</span></a>
+      <a class="etiqueta-btn is-off" role="link" aria-disabled="true"><i>ZAP</i><span>Montar minha caixa<small>ativa quando o número for aprovado</small></span></a>
       <a class="link-sub" href="#cardapio">Ver sabores ↓</a>
     </div>
   </div>
@@ -285,13 +293,13 @@ footer p{margin:0;max-width:44rem}
         <span class="c"><svg viewBox="0 0 100 100" style="--m:#F1B52E"><use href="#empada"/></svg></span>
         <span class="c"><svg viewBox="0 0 100 100" style="--m:#D9593C"><use href="#empada"/></svg></span>
       </div>
-      <div class="fita" aria-hidden="true"><span>Sai quente · não empilhar · abra com fome · sai quente · não empilhar · abra com fome · sai quente · não empilhar ·</span></div>
+      <div class="fita" aria-hidden="true"><span>Sai quente · não empilhar · abra com fome</span></div>
       <div class="carimbo" aria-hidden="true">
         <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
           <defs><path id="arco" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs>
           <circle cx="100" cy="100" r="95" stroke-width="6"/><circle cx="100" cy="100" r="58" stroke-width="2.5"/>
-          <text font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="22" letter-spacing="3.2" fill="currentColor" stroke="none"><textPath href="#arco" startOffset="0">FORNADA Nº ___ · SAIU DO FORNO ·</textPath></text>
-          <text x="100" y="94" text-anchor="middle" font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="34" fill="currentColor" stroke="none">QUENTE</text>
+          <text font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="24" letter-spacing="2.4" fill="currentColor" stroke="none"><textPath href="#arco" startOffset="0">FORNADA Nº ___ · SAIU QUENTE ·</textPath></text>
+          <text x="100" y="94" text-anchor="middle" font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="34" fill="currentColor" stroke="none">FORNO</text>
           <path d="M62 105h76" stroke-width="3"/>
           <text x="100" y="132" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="14" fill="currentColor" stroke="none">[DATA]</text>
         </svg>
@@ -309,7 +317,7 @@ footer p{margin:0;max-width:44rem}
   </div>
 
   <div class="cat">
-    <div class="cat-h"><span class="n" aria-hidden="true">01</span><h3 class="stencil">Tradicionais</h3><p>O pedido de sempre. Cada bolinha colorida é a marca que vai no topo da empada, para você achar o sabor na caixa. <span class="ex">exemplo</span></p></div>
+    <div class="cat-h"><span class="n" aria-hidden="true">01</span><h3 class="stencil">Tradicionais</h3><p>O pedido de sempre. Cada bolinha colorida é a marca que vai no topo da empada, para você achar o sabor na caixa.</p></div>
     <div class="talao"><ul>
       <li style="--c:#F1B52E"><span class="sw"></span><span class="nm"><b>Frango com requeijão</b><span class="lead"></span></span><span class="pr">R$ —</span><span class="d">Descrição de exemplo a validar.</span></li>
       <li style="--c:#7C8A3C"><span class="sw"></span><span class="nm"><b>Palmito</b><span class="lead"></span></span><span class="pr">R$ —</span><span class="d">Descrição de exemplo a validar.</span></li>
@@ -319,7 +327,7 @@ footer p{margin:0;max-width:44rem}
   </div>
 
   <div class="cat">
-    <div class="cat-h"><span class="n" aria-hidden="true">02</span><h3 class="stencil">Especiais</h3><p>Sabores de ocasião, etiquetados como numa caixa de encomenda. <span class="ex">exemplo</span></p></div>
+    <div class="cat-h"><span class="n" aria-hidden="true">02</span><h3 class="stencil">Especiais</h3><p>Sabores de ocasião, etiquetados como numa caixa de encomenda.</p></div>
     <div class="tags">
       <article class="tag t1" style="--c:#F1B52E"><h4 class="stencil">Queijo e cebola caramelizada</h4><p>Descrição de exemplo a validar.</p><span class="pr">R$ —</span></article>
       <article class="tag t2"><h4 class="stencil">Bacalhau</h4><p>Descrição de exemplo.</p><span class="pr">R$ —</span></article>
@@ -329,7 +337,7 @@ footer p{margin:0;max-width:44rem}
   </div>
 
   <div class="cat">
-    <div class="cat-h"><span class="n" aria-hidden="true">03</span><h3 class="stencil">Mini, para festa</h3><p>Vendidas por cento, na bandeja. <span class="ex">exemplo</span></p></div>
+    <div class="cat-h"><span class="n" aria-hidden="true">03</span><h3 class="stencil">Mini, para festa</h3><p>Vendidas por cento, na bandeja.</p></div>
     <div class="mini">
       <div class="fila" role="img" aria-label="Ilustração: seis mini empadas na bandeja, cada uma com a marca de um sabor">
         <figure><svg viewBox="0 0 100 100" style="--m:#F1B52E"><use href="#empada"/></svg>frango</figure>
@@ -339,13 +347,19 @@ footer p{margin:0;max-width:44rem}
         <figure><svg viewBox="0 0 100 100" style="--m:#F1B52E"><use href="#empada"/></svg>queijo</figure>
         <figure><svg viewBox="0 0 100 100" style="--m:#7C8A3C"><use href="#empada"/></svg>ervas</figure>
       </div>
-      <p>Cento sortido ou de um sabor só · <b>R$ —</b> <span class="ex">exemplo</span></p>
+      <p>Cento sortido ou de um sabor só · <b>R$ —</b></p>
     </div>
   </div>
 
   <div class="cat" style="padding-bottom:0">
-    <div class="cat-h"><span class="n" aria-hidden="true">04</span><h3 class="stencil">Doces</h3></div>
-    <p class="prosa">Para fechar a caixa: <b>coco queimado</b>, <b>goiabada com queijo</b> e <b>chocolate</b>, cada um <b>R$ —</b>. <span class="ex">sabores de exemplo</span></p>
+    <div class="cat-h"><span class="n" aria-hidden="true">04</span><h3 class="stencil">Doces</h3><p>Para fechar a caixa.</p></div>
+    <div class="talao curto">
+      <ul>
+        <li style="--c:#8E5217"><span class="sw"></span><span class="nm"><b>Coco queimado</b><span class="lead"></span></span><span class="pr">R$ —</span></li>
+        <li style="--c:#D9593C"><span class="sw"></span><span class="nm"><b>Goiabada com queijo</b><span class="lead"></span></span><span class="pr">R$ —</span></li>
+        <li style="--c:#4A2A1A"><span class="sw"></span><span class="nm"><b>Chocolate</b><span class="lead"></span></span><span class="pr">R$ —</span></li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -380,6 +394,19 @@ footer p{margin:0;max-width:44rem}
       <p>Sabores: <span class="campo">__________</span></p>
       <p>Para o dia: <span class="campo">_____</span> · retirada ou entrega?<span class="cur" aria-hidden="true"></span></p>
     </div>
+    <div class="caixa-fechada" aria-hidden="true">
+      <div class="bandeja peq"><div class="grid">
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#F1B52E"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#7C8A3C"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#D9593C"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#4A4424"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#D9593C"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#F1B52E"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#4A4424"><use href="#empada"/></svg></span>
+        <span class="c"><svg viewBox="0 0 100 100" style="--m:#7C8A3C"><use href="#empada"/></svg></span>
+      </div></div>
+      <p>Meia dúzia montada: é isso que a comanda ao lado vira.</p>
+    </div>
   </div>
 </section>
 
@@ -390,7 +417,7 @@ footer p{margin:0;max-width:44rem}
     <div><dt>WhatsApp</dt><dd class="big">[NÚMERO — PENDENTE]</dd></div>
     <div><dt>Horário de atendimento</dt><dd>[PENDENTE]</dd></div>
     <div><dt>Retirada / entrega / área</dt><dd>[PENDENTE]</dd></div>
-    <div class="w"><dt>Pedido</dt><dd class="go"><a class="etiqueta-btn" href="#contato" data-link-pendente="whatsapp"><i>ZAP</i><span>Montar minha caixa</span></a><span>Link ativo só quando o número for aprovado.</span></dd><div class="barras" aria-hidden="true"></div></div>
+    <div class="w"><dt>Pedido</dt><dd class="go"><a class="etiqueta-btn is-off" role="link" aria-disabled="true"><i>ZAP</i><span>Montar minha caixa<small>ativa quando o número for aprovado</small></span></a><span>Link ativo só quando o número for aprovado.</span></dd><div class="barras" aria-hidden="true"></div></div>
   </dl>
 </section>
 </main>
@@ -402,6 +429,5 @@ footer p{margin:0;max-width:44rem}
   </div>
 </footer>
 
-<div class="fita-fixa"><span>Encomenda por WhatsApp</span><a href="#contato" data-link-pendente="whatsapp">Montar caixa</a></div>
 </body>
 </html>
