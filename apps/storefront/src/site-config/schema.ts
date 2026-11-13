@@ -126,7 +126,15 @@ export const siteConfigSchema = z.object({
         .default([]),
       /** Retirada/entrega. Vazio = o montador não pergunta. */
       fulfillmentOptions: z
-        .array(z.object({ key, label: z.string().min(1) }))
+        .array(
+          z.object({
+            key,
+            /** Rótulo na tela (pode levar "(exemplo)"). */
+            label: z.string().min(1),
+            /** Texto que entra na mensagem; sem ele, usa label. */
+            messageLabel: optText,
+          }),
+        )
         .max(4)
         .default([]),
       /**

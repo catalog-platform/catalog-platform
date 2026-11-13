@@ -17,7 +17,7 @@ export const DEFAULT_MESSAGE_TEMPLATE = [
   "Olá! Quero encomendar na {marca}:",
   "{itens}",
   "{quando}",
-  "{entrega}",
+  "Retirada/entrega: {entrega}",
   "Nome: {nome}",
   "Obs.: {observacoes}",
   "Total estimado: {total}",
@@ -150,12 +150,20 @@ export function buildOrderMessage(config: SiteConfig, state: OrderState): string
     quando,
     data: date,
     hora: time,
-    entrega: fulfillment?.label ?? "",
+    entrega: fulfillment ? (fulfillment.messageLabel ?? fulfillment.label) : "",
     nome: state.name.trim().replace(/\s+/g, " "),
     observacoes: state.notes.trim().replace(/\s*\n\s*/g, " "),
     total: totalCents === null ? "" : formatPrice(totalCents).replace(/ /g, " "),
   };
   return fillTemplate(config.order.messageTemplate ?? DEFAULT_MESSAGE_TEMPLATE, values);
+}
+
+/** Acima disso o link wa.me pode ser cortado pelo WhatsApp/navegador: orientamos a copiar a mensagem. */
+export const WA_LINK_MAX = 1800;
+export const WA_TOO_LONG_TEXT = "Pedido muito grande, use Copiar mensagem.";
+
+export function waLinkTooLong(href: string): boolean {
+  return href.length > WA_LINK_MAX;
 }
 
 export type OrderField = "date" | "time" | "fulfillment" | "items" | "name" | "notes";

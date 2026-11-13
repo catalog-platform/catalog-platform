@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPrice, menuSections, whatsappLink } from "@/site-config/format";
@@ -8,6 +8,7 @@ import {
   MAX_NAME,
   MAX_NOTES,
   MAX_QUANTITY,
+  WA_TOO_LONG_TEXT,
   buildOrderMessage,
   clampQuantity,
   emptyOrderState,
@@ -16,6 +17,7 @@ import {
   orderTotals,
   pluralUnits,
   validateOrder,
+  waLinkTooLong,
   type OrderErrors,
   type OrderField,
   type OrderState,
@@ -32,6 +34,9 @@ const serverNow = () => 0;
 
 type Status = { kind: "ok" | "error"; text: string } | null;
 
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * Montador de pedido. O estado vive só neste componente (navegador): nada é guardado nem enviado a
  * servidor, não há estoque, reserva, carrinho persistente nem pagamento. O resultado é um texto.
@@ -42,9 +47,12 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [target, setTarget] = useState<string>("");
+  const [sumVisible, setSumVisible] = useState(false);
   const minute = useSyncExternalStore(subscribeMinute, minuteNow, serverNow);
   const refs = useRef<Partial<Record<OrderField, HTMLElement | null>>>({});
   const previewRef = useRef<HTMLPreElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const sumRef = useRef<HTMLDivElement>(null);
 
   const sections = menuSections(config);
   const message = buildOrderMessage(config, state);
@@ -53,6 +61,29 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   const errors: OrderErrors = submitted && now ? validateOrder(config, state, now) : {};
   const minDate = now ? minOrderDate(config, now) : undefined;
   const e164 = contact.whatsappE164;
+  const waHref = e164 ? whatsappLink(e164, message) : null;
+  const tooLong = waHref ? waLinkTooLong(waHref) : false;
+  const waOn = !!waHref && !tooLong;
+
+  // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
+  const summary =
+    totals.units === 0
+      ? `${pluralUnits(config, 0)}.`
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}` : ""}.`;
+  const [announced, setAnnounced] = useState(summary);
+  useEffect(() => {
+    const id = setTimeout(() => setAnnounced(summary), 800);
+    return () => clearTimeout(id);
+  }, [summary]);
+
+  // A barra fixa do mobile some quando o resumo já está na tela.
+  useEffect(() => {
+    const el = sumRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setSumVisible(!!entry?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const set = (patch: Partial<OrderState>) => {
     setState((s) => ({ ...s, ...patch }));
@@ -60,6 +91,14 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
   };
   const setQty = (key: string, qty: number) =>
     set({ quantities: { ...state.quantities, [key]: clampQuantity(qty) } });
+
+  /** Mostra o resultado de uma ação e traz o status para a tela (o botão pode estar rente à borda). */
+  function announce(next: Status) {
+    setStatus(next);
+    requestAnimationFrame(() =>
+      statusRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }),
+    );
+  }
 
   /** Valida no momento da ação; mostra erros, leva o foco ao primeiro e devolve se está tudo certo. */
   function check(): boolean {
@@ -87,13 +126,14 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
 
   async function copy() {
     if (!check()) return;
+    const ok: Status = { kind: "ok", text: "Mensagem copiada. Cole no WhatsApp." };
     try {
       // Sem foco na aba, a Clipboard API pode ficar pendente: após 1,5 s cai para a cópia por seleção.
       await Promise.race([
         navigator.clipboard.writeText(message),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 1500)),
       ]);
-      setStatus({ kind: "ok", text: "Mensagem copiada. Cole no WhatsApp." });
+      announce(ok);
       return;
     } catch {
       // Sem permissão ou sem API (http, navegador antigo): tenta copiar a seleção.
@@ -105,15 +145,22 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
     } catch {
       copied = false;
     }
-    setStatus(
-      copied
-        ? { kind: "ok", text: "Mensagem copiada. Cole no WhatsApp." }
-        : { kind: "error", text: "Não foi possível copiar. Selecione o texto e copie." },
-    );
+    announce(copied ? ok : { kind: "error", text: "Não foi possível copiar. Selecione o texto e copie." });
   }
 
   function onWhatsApp(e: MouseEvent<HTMLAnchorElement>) {
-    if (!check()) e.preventDefault();
+    if (!check()) {
+      e.preventDefault();
+      return;
+    }
+    announce({ kind: "ok", text: "Abrindo o WhatsApp. Se não abrir, use Copiar mensagem." });
+  }
+
+  function goToSummary(e: MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    const h = document.getElementById("ob-sum-title");
+    h?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    h?.focus({ preventScroll: true });
   }
 
   const err = (f: OrderField) => errors[f];
@@ -128,6 +175,28 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
 
   const flat = sections.flatMap((s) => s.products);
   const targetKey = target || flat[0]?.key || "";
+
+  const copyBtn = (primary: boolean) => (
+    <button type="button" className={`ob-btn${primary ? " ob-primary" : ""}`} onClick={copy}>
+      Copiar mensagem
+    </button>
+  );
+  const waBtn = waOn ? (
+    <a
+      className="ob-btn ob-primary"
+      href={waHref!}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onWhatsApp}
+    >
+      {order.whatsappLabel}
+    </a>
+  ) : (
+    <button type="button" className="ob-btn is-off" aria-disabled="true" aria-describedby="ob-wa-note">
+      {order.whatsappLabel}
+      <small id="ob-wa-note">{tooLong ? WA_TOO_LONG_TEXT : config.hero.ctaDisabledNote}</small>
+    </button>
+  );
 
   return (
     <div className="ob">
@@ -225,7 +294,7 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
           </p>
           {config.boxSizes.length > 0 && flat.length > 0 && (
             <div className="ob-shortcuts" role="group" aria-label="Atalhos de caixa">
-              <label htmlFor="ob-target">Somar ao sabor</label>
+              <label htmlFor="ob-target">Somar caixa a:</label>
               <select id="ob-target" value={targetKey} onChange={(e) => setTarget(e.target.value)}>
                 {flat.map((p) => (
                   <option key={p.key} value={p.key}>
@@ -246,60 +315,62 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
               </div>
             </div>
           )}
-          {sections.map(({ category, products }, ci) => (
-            <div key={category.key} className="ob-cat" role="group" aria-label={category.name}>
-              <h3>{category.name}</h3>
-              <ul>
-                {products.map((p, pi) => {
-                  const q = state.quantities[p.key] ?? 0;
-                  return (
-                    <li key={p.key} className="ob-item">
-                      <div className="ob-name">
-                        <span>{p.name}</span>
-                        {p.priceCents !== null && (
-                          <small>
-                            {formatPrice(p.priceCents)} / {p.unitLabel}
-                          </small>
-                        )}
-                      </div>
-                      <div className="ob-step" role="group" aria-label={`Quantidade de ${p.name}`}>
-                        <button
-                          type="button"
-                          aria-label={`Diminuir ${p.name}`}
-                          aria-disabled={q <= 0}
-                          onClick={() => q > 0 && setQty(p.key, q - 1)}
-                        >
-                          <span aria-hidden="true">−</span>
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          autoComplete="off"
-                          maxLength={3}
-                          aria-label={`Quantidade de ${p.name}`}
-                          ref={(el) => {
-                            if (ci === 0 && pi === 0) refs.current.items = el;
-                          }}
-                          value={String(q)}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) => setQty(p.key, Number(e.target.value.replace(/\D/g, "")))}
-                        />
-                        <button
-                          type="button"
-                          aria-label={`Aumentar ${p.name}`}
-                          aria-disabled={q >= MAX_QUANTITY}
-                          onClick={() => q < MAX_QUANTITY && setQty(p.key, q + 1)}
-                        >
-                          <span aria-hidden="true">+</span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          <div className="ob-cats">
+            {sections.map(({ category, products }, ci) => (
+              <div key={category.key} className="ob-cat" role="group" aria-label={category.name}>
+                <h2>{category.name}</h2>
+                <ul>
+                  {products.map((p, pi) => {
+                    const q = state.quantities[p.key] ?? 0;
+                    return (
+                      <li key={p.key} className="ob-item">
+                        <div className="ob-name">
+                          <span>{p.name}</span>
+                          {p.priceCents !== null && (
+                            <small>
+                              {formatPrice(p.priceCents)} / {p.unitLabel}
+                            </small>
+                          )}
+                        </div>
+                        <div className="ob-step" role="group" aria-label={`Quantidade de ${p.name}`}>
+                          <button
+                            type="button"
+                            aria-label={`Diminuir ${p.name}`}
+                            aria-disabled={q <= 0}
+                            onClick={() => q > 0 && setQty(p.key, q - 1)}
+                          >
+                            <span aria-hidden="true">−</span>
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            autoComplete="off"
+                            maxLength={3}
+                            aria-label={`Quantidade de ${p.name}`}
+                            ref={(el) => {
+                              if (ci === 0 && pi === 0) refs.current.items = el;
+                            }}
+                            value={String(q)}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => setQty(p.key, Number(e.target.value.replace(/\D/g, "")))}
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Aumentar ${p.name}`}
+                            aria-disabled={q >= MAX_QUANTITY}
+                            onClick={() => q < MAX_QUANTITY && setQty(p.key, q + 1)}
+                          >
+                            <span aria-hidden="true">+</span>
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
           {errEl("items")}
         </fieldset>
 
@@ -348,24 +419,28 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
         </fieldset>
       </form>
 
-      <div className="ob-sum" role="region" aria-labelledby="ob-sum-title">
-        <h2 id="ob-sum-title">Sua mensagem</h2>
-        <div aria-live="polite" aria-atomic="false" className="ob-live">
-          <p className="ob-totals">
-            <strong>{pluralUnits(config, totals.units)}</strong>
-            {totals.totalCents !== null && (
-              <>
-                {" · "}
-                <span>
-                  Total estimado: <strong>{formatPrice(totals.totalCents)}</strong>
-                </span>
-              </>
-            )}
-          </p>
-          <pre ref={previewRef} className="ob-preview" tabIndex={0} aria-label="Pré-visualização da mensagem">
-            {message}
-          </pre>
-        </div>
+      <div className="ob-sum" ref={sumRef} role="region" aria-labelledby="ob-sum-title">
+        <h2 id="ob-sum-title" tabIndex={-1}>
+          Sua mensagem
+        </h2>
+        <p className="ob-totals">
+          <strong>{pluralUnits(config, totals.units)}</strong>
+          {totals.totalCents !== null && (
+            <>
+              {" · "}
+              <span>
+                Total estimado: <strong>{formatPrice(totals.totalCents)}</strong>
+              </span>
+            </>
+          )}
+        </p>
+        {/* Anúncio curto e atrasado para leitores de tela; a mensagem inteira não é uma região viva. */}
+        <p className="visually-hidden" role="status" data-testid="ob-summary-status">
+          {announced}
+        </p>
+        <pre ref={previewRef} className="ob-preview" tabIndex={0} role="region" aria-label="Pré-visualização da mensagem">
+          {message}
+        </pre>
         {totals.totalCents !== null && (
           <p className="ob-hint">
             Valor estimado, só para você ter uma ideia
@@ -373,27 +448,24 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
           </p>
         )}
         <div className="ob-actions">
-          {e164 ? (
-            <a
-              className="ob-btn ob-primary"
-              href={whatsappLink(e164, message)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onWhatsApp}
-            >
-              {order.whatsappLabel}
-            </a>
+          {waOn ? (
+            <>
+              {waBtn}
+              {copyBtn(false)}
+            </>
           ) : (
-            <button type="button" className="ob-btn ob-primary is-off" aria-disabled="true" aria-describedby="ob-wa-note">
-              {order.whatsappLabel}
-              <small id="ob-wa-note">{config.hero.ctaDisabledNote}</small>
-            </button>
+            <>
+              {copyBtn(true)}
+              {waBtn}
+            </>
           )}
-          <button type="button" className="ob-btn" onClick={copy}>
-            Copiar mensagem
-          </button>
         </div>
-        <p className={`ob-status${status?.kind === "error" ? " is-error" : ""}`} role="status">
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          role="status"
+          className={`ob-status${status?.kind === "error" ? " is-error" : ""}`}
+        >
           {status?.text}
         </p>
         <p className="ob-fixed">O pedido não reserva produtos: a disponibilidade é confirmada na conversa.</p>
@@ -401,6 +473,16 @@ export function OrderBuilder({ config }: { config: SiteConfig }) {
           Nada do que você preenche aqui é guardado ou enviado: a mensagem só existe neste aparelho até você copiar
           ou abrir o WhatsApp.
         </p>
+      </div>
+
+      <div className="ob-bar" data-hidden={sumVisible} data-testid="ob-bar">
+        <p>
+          <strong>{pluralUnits(config, totals.units)}</strong>
+          {totals.totalCents !== null && <> · {formatPrice(totals.totalCents)} (estimado)</>}
+        </p>
+        <a className="ob-btn" href="#ob-sum-title" onClick={goToSummary}>
+          Ver mensagem
+        </a>
       </div>
     </div>
   );

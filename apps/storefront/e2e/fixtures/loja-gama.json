@@ -472,7 +472,8 @@
     ],
     "blockedWeekdays": [
       0
-    ]
+    ],
+    "minLeadHours": 24
   },
   "boxSizes": [
     {

@@ -459,11 +459,13 @@
     "fulfillmentOptions": [
       {
         "key": "retirada",
-        "label": "Retirada (opção de exemplo)"
+        "label": "Retirada (opção de exemplo)",
+        "messageLabel": "Retirada"
       },
       {
         "key": "entrega",
-        "label": "Entrega (opção de exemplo)"
+        "label": "Entrega (opção de exemplo)",
+        "messageLabel": "Entrega"
       }
     ]
   },
