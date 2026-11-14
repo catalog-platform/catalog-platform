@@ -130,6 +130,7 @@ for (const width of WIDTHS) {
     });
 
     test("/encomendar: avisos de limite, pedido restaurado, confirmação de limpar e sabor inexistente", async ({ page }) => {
+      test.setTimeout(75_000); // seis passagens do axe em estados diferentes
       await page.goto("/encomendar?sabor=nao-existe");
       await page.locator(".ob[data-ready=true]").waitFor();
       await expect(page.locator(".ob-pre-warn")).toBeVisible();
