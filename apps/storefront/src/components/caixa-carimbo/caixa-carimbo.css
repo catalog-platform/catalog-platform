@@ -173,7 +173,7 @@
 }
 .cc .tampa h1 {
   margin: 0;
-  font-size: clamp(2.6rem, 12vw, 6.4rem);
+  font-size: min(clamp(2.6rem, 12vw, 6.4rem), 15vw);
   color: var(--ink);
 }
 .cc .tampa h1 span {
@@ -383,7 +383,7 @@
 }
 .cc .cab-sec h2 {
   margin: 0;
-  font-size: clamp(2.7rem, 9vw, 5.6rem);
+  font-size: min(clamp(2.7rem, 9vw, 5.6rem), 15vw);
 }
 .cc .cab-sec p {
   margin: 0;
@@ -605,7 +605,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .mini .fila .pr {
   margin-top: auto;
@@ -626,7 +626,7 @@
 }
 .cc .caixas h2 {
   margin: 0 0 6px;
-  font-size: clamp(2.6rem, 8vw, 5rem);
+  font-size: min(clamp(2.6rem, 8vw, 5rem), 15vw);
 }
 .cc .caixas .cab-cx p {
   margin: 0 0 30px;
@@ -686,7 +686,7 @@
 }
 .cc .como h2 {
   margin: 0 0 18px;
-  font-size: clamp(2.6rem, 8vw, 5rem);
+  font-size: min(clamp(2.6rem, 8vw, 5rem), 15vw);
 }
 .cc .comanda {
   background: var(--papel);
@@ -789,7 +789,7 @@
 }
 .cc .contato h2 {
   margin: 0 0 26px;
-  font-size: clamp(2.6rem, 9vw, 6rem);
+  font-size: min(clamp(2.6rem, 9vw, 6rem), 15vw);
 }
 .cc .rotulo {
   background: var(--papel);
@@ -821,7 +821,7 @@
   margin: 2px 0 0;
   font-weight: 700;
   font-size: 1.15rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);
@@ -1074,7 +1074,7 @@
   .cc .mini .fila h3 {
     font-size: 0.8125rem;
     overflow-wrap: normal;
-    hyphens: auto;
+    hyphens: manual;
   }
 }
 @media (min-width: 480px) and (max-width: 699px) {
@@ -1109,7 +1109,7 @@
 }
 .cc .etiqueta-btn span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 @media (min-width: 700px) and (max-width: 999px) {
   /* tablet: 6 minis em uma fileira ficam espremidos; 3 por linha mantém nome, preço e link em uma leitura */
@@ -1125,7 +1125,7 @@
 }
 .cc .nf h1 {
   margin: 0 0 14px;
-  font-size: clamp(2.6rem, 12vw, 6.4rem);
+  font-size: min(clamp(2.6rem, 12vw, 6.4rem), 15vw);
   color: var(--ink);
 }
 .cc .nf .lede {
@@ -1154,7 +1154,7 @@
 }
 .cc .talao h3,
 .cc .tag h3 {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   min-width: 0;
 }
 .cc .talao .pr {
@@ -1213,7 +1213,7 @@
     font-size: 2.6rem;
   }
   .cc .cx .l {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
   }
 }
 @media (min-width: 700px) and (max-width: 999px) {
@@ -1231,7 +1231,7 @@
 
 /* fonte ampliada / 320 px: títulos quebram em vez de vazar, destaques e tamanhos encolhem */
 .cc .display {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .cx .n {
   font-size: min(2.6rem, 11vw);
@@ -1245,4 +1245,11 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* regra do site: nenhuma palavra é partida no meio (sem hífen automático nem quebra em qualquer ponto) */
+.cc,
+.cc * {
+  hyphens: manual;
+  -webkit-hyphens: manual;
 }

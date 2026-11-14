@@ -4,12 +4,14 @@
  * Uso:
  *   node scripts/mobile-audit.mjs --base http://localhost:3000 --routes / /cardapio /encomendar /contato \
  *        --out <pasta fora do repo> [--widths 320,360,390,412,768] [--fonts 100,130,160] [--step 600]
- * Gera PNGs viewport a viewport (NÃO fullPage) e report.json/report.md. Sai com código 1 se houver achados bloqueantes.
+ * Achados: overflow-x, alvo-pequeno, fora-da-tela, campo-fora-do-tema, texto-cortado, coberto-por-fixo e palavra-partida
+ * (palavra quebrada no meio entre duas linhas). Gera PNGs viewport a viewport (NÃO fullPage) e report.json/report.md. Sai com código 1 se houver achados bloqueantes.
  * Os screenshots DEVEM ser lidos por quem revisa: métricas não substituem olhar a tela (ver .claude/skills/mobile-viewport-audit).
  */
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { findBrokenWords } from "./broken-words.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -121,6 +123,10 @@ for (const w of widths) {
         await page.screenshot({ path: path.join(out, file) });
         for (const f of await page.evaluate(probe)) seen.set(`${f.kind}|${f.el}|${f.detail}`, { ...f, scrollY: yy, shot: file });
         if (yy >= total - h) break;
+      }
+      // Classe "palavra-partida": nenhuma palavra pode ser quebrada no meio (ver scripts/broken-words.mjs).
+      for (const b of await page.evaluate(findBrokenWords)) {
+        seen.set(`palavra-partida|${b.el}|${b.word}`, { kind: "palavra-partida", sev: "alta", el: b.el, detail: `"${b.word}" em "${b.context}"`, scrollY: 0, shot: `${w}_f${font}_${slug}_00.png` });
       }
       const list = [...seen.values()];
       blocking += list.filter((f) => f.sev === "bloqueante" || f.sev === "alta").length;
