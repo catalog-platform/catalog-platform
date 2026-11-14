@@ -212,7 +212,7 @@
       "phase": "F1",
       "title": "Receber briefing, marca e imagens reais aprovadas",
       "description": "",
-      "status": "blocked",
+      "status": "in_review",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [],
@@ -224,8 +224,8 @@
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
-      "blockedReason": "Recebido do proprietario: nome Lena, logo, WhatsApp (47) 98820-2888, doces limao/maracuja/morango, fotos de exemplo (sem fotos por produto). Faltam: sabores salgados reais, precos, horario de atendimento, area de entrega/retirada, formas de pagamento, historia/FAQ e fotos definitivas; aceite comercial do casal."
+      "evidence": ["Material recebido do proprietario em 13/11/2026 e considerado suficiente para o preview: nome Lena, logo, WhatsApp, doces limao/maracuja/morango, fotos de exemplo, forma das empadas (forminha, fechadas), direcao A aprovada","Decisao do proprietario: dados reais (sabores salgados, precos, horario, entrega, pagamento, fotos definitivas) serao atualizados depois; ate la sabores/precos/opcoes sao de EXEMPLO e o site segue demo/noindex","Pendente: aceite comercial do casal e substituicao dos dados de exemplo pelos reais (bloqueia apenas a publicacao em producao, nao o desenvolvimento)"],
+      "blockedReason": null
     },
     {
       "id": "F1-02",
@@ -255,7 +255,7 @@
       "phase": "F1",
       "title": "Cardápio por categorias com busca e cards",
       "description": "",
-      "status": "in_progress",
+      "status": "done",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [
@@ -265,12 +265,12 @@
       "acceptance": [
         "categorias/filtro/páginas E2E"
       ],
-      "branch": "feat/f1-paginas-e-pedido",
-      "commit": null,
-      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/14",
+      "branch": "feat/f1-03-busca-filtro-cardapio",
+      "commit": "ad2ead1521da716585a82a358f1265a0e7fa4754",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/19",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": ["Entregue: /cardapio com categorias (talao, etiquetas, bandeja, prosa), tamanhos de caixa, Pedir por sabor, E2E mobile/desktop (PR 14 e 16)","Pendente: busca e filtro por categoria no cardapio; sabores/precos reais do casal"],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR 19 mergeado: /cardapio com categorias, busca (nome, descricao e categoria, sem acento, frases naturais) e filtro, estado na URL, progressive enhancement; CI verde","Gate de interface: a11y-qa e journey-qa aprovaram com ressalvas, corrigidas; mobile-audit sem achados","Refinos PR 22 (a7a1441): home sem destaques, montador com pedido na aba, sem palavra partida; mobile-qa aprovou","Demo publica: https://catalog-platform.github.io/empadas-previews/lena/cardapio/ ; sabores e precos de EXEMPLO ate o casal enviar os reais"],
       "blockedReason": null
     },
     {
@@ -292,7 +292,7 @@
       "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/14",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": ["Entregue: pagina /contato (remetente, WhatsApp real, comanda, como encomendar) no PR 14/16","Pendente: Sobre e FAQ (sem conteudo real, nada inventado), horario de atendimento e area de entrega verificados com o casal"],
+      "evidence": ["Entregue: pagina /contato (remetente, WhatsApp real, comanda, como encomendar) nos PRs 14, 16 e 22; mobile-qa, a11y-qa e journey-qa aprovaram","Pendente: Sobre e FAQ (sem conteudo real, nada inventado), horario de atendimento e area de entrega verificados com o casal"],
       "blockedReason": null
     },
     {
@@ -300,7 +300,7 @@
       "phase": "F1",
       "title": "SEO, meta compartilhamento, sitemap, robots e canonical",
       "description": "",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "owner": "Frontend",
       "dependsOn": [
@@ -309,12 +309,12 @@
       "acceptance": [
         "URLs públicas e prévias"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f1-05-seo",
+      "commit": "44d248b2b866d5b94aff06ea04f03018f5d6aa31",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/18",
       "previewUrl": null,
-      "completedAt": null,
-      "evidence": [],
+      "completedAt": "2026-11-13",
+      "evidence": ["PR 18 mergeado: canonical absoluto, Open Graph/Twitter, robots.txt e sitemap.xml (demo = noindex/Disallow), JSON-LD so com campos reais, canonicalUrl normalizado, imagem de compartilhamento JPG/PNG; CI verde","Revisao tecnica independente: aprovada com ressalvas, todas aplicadas","Pendente para go-live: imagem de compartilhamento 1200x630 JPG/PNG e dominio canonico real"],
       "blockedReason": null
     },
     {
