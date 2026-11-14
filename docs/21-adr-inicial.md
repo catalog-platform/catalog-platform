@@ -65,3 +65,9 @@ Uma base de código atende várias lojas e domínios. O maior risco é servir ou
 
 ## Condição de revisão
 Ao introduzir a API (F2), ao automatizar domínios (F4) ou se surgir exigência regulatória de isolamento mais forte.
+
+---
+
+# ADR-0003 — proposta
+
+Autenticação, sessão, papéis, contexto de tenant, RLS e esqueleto da API da F2: **PROPOSTA**, texto completo em `docs/35-adr-0003-auth-sessao-tenant-f2.md`; plano do F2-01 em `docs/36-plano-f2-01.md`. Ainda não aprovada pelo proprietário.

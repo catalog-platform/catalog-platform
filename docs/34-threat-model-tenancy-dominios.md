@@ -1,6 +1,7 @@
 # 34 — Threat model: tenancy e domínios (F0-05)
 
 **Status:** aprovada pelo proprietário em 2026-11-13 (ADR-0002 aceito); decisões abertas ao final continuam pendentes.
+**Planejamento F2-01 (2026-11-14):** controles marcados "em F2-01" na seção abaixo estão **planejados** no ADR-0003 (PROPOSTA, `docs/35`) e no plano `docs/36`; nenhum está implementado nem aprovado.
 **Escopo:** resolução de tenant por hostname, isolamento entre lojas, cache, sessões, uploads e onboarding de domínios. Decisão correspondente: ADR-0002 em `docs/21-adr-inicial.md`. Base: `docs/05`, `docs/10` e `docs/11`.
 
 ## O que existe hoje (F1) e o que é requisito futuro
@@ -52,6 +53,29 @@ Fase: quando o controle precisa existir. Estado: **Impl.** (já no código) ou *
 
 Controles gerais de F2: CSP e cabeçalhos de segurança (doc 11) como barreira contra XSS entre tenants.
 
+## Estado planejado em F2-01 (ADR-0003 e plano `docs/36`)
+Nada abaixo é entregue: a coluna "Estado" da tabela de ameaças continua **Req.** até haver código, teste verde e revisão. "Em F2-01" quer dizer que o cartão F2-01 deve entregar e provar o controle; a fatia é a do plano.
+
+| # | Situação no planejamento | Fatia do plano | Observação |
+|---|---|---|---|
+| T1, T2, T3 | **Em F2-01** | S2 | Resolução na API por `X-Catalog-Host` + chave de serviço; `X-Forwarded-Host` ignorado; normalizador com tabela de entradas |
+| T4 | **Em F2-01** (parcial) | S1, S4 | FK composta e RLS nas tabelas de tenancy; o padrão vale para o catálogo (F2-03+), que ainda não existe |
+| T5 | **Em F2-01** | S4 | Tenant só do contexto da sessão |
+| T6 | **Em F2-01** (parcial) | S2 | Chave do cache de resolução; cache de dados do catálogo fica para F2-03/F2-06 |
+| T7, T8 | **Em F2-01** (parcial) | S5c | Verificação por operador com MFA e auditoria; prova de controle de DNS segue manual (F1) e automática na F4. Notas para a F4: a verificação automática precisa tratar SSRF (resolver/consultar só hosts públicos, sem redirects, DNS fixado) e *squatting* de hostname (`pending` expira em 7 dias; hostname único entre domínios não removidos) |
+| T11 | **Em F2-01** | S0, S3–S6 | 404 idêntico entre inexistente e sem acesso; login/reset sem diferença |
+| T13 | **Em F2-01** | S0 | Redação de log com teste de sentinelas |
+| T15 | **Em F2-01** (decisão proposta: SIM) | S1, S4 | RLS com `set_config(..., true)` por transação; teste de pool |
+| T17 | **Em F2-01** | S3, S7 | Cookie `__Host-cat.sid` com `SameSite=Strict` (proposta: refina o "Lax ou Strict" da tabela); domínios de lojas fora do domínio registrável do admin/API; teste de cabeçalho cru e de navegador |
+| T18 | **Em F2-01** | S3 | Allowlist exata, CSRF em três camadas |
+| T21 | **Em F2-01** | S2, S3, S5a | Rate limit, lockout, cache negativo ≤30 s, purge por NOTIFY |
+| T22 | **Em F2-01** | S5b | `platform_access_grant` com aceite do owner (emergência só leitura ≤ 1 h), MFA obrigatório, auditoria imutável |
+| T9, T10, T20 | Fora de F2-01 (F2-05) | — | Upload; T20 também cobre SSRF da verificação automática de domínio (F4) |
+| T16 | Fora de F2-01 (F2-06) | — | Depende do `proxy.ts` e do storefront |
+| T19 | Parcial/fora | — | `returnTo` e canonical de F2 entram quando houver redirect no admin; bug `//host` segue o follow-up |
+| T12, T14 | Sem mudança | — | F1 |
+| T23 | Fora de F2-01 (parcial em S8, job de retenção) | — | Offboarding e runbook ficam para F2/F4 |
+
 ## Casos adversos para a suíte (F2–F4)
 Os de `docs/05` mais: `Host` duplicado ou com `@`/`#`/controle, IDN homógrafo, requisição direta ao IP do origin, `Host` diferente do SNI, previews `*.vercel.app`, cookie de A enviado a B, `Origin` de outro tenant, redirect aberto, URL de upload para `169.254.169.254`, tenant suspenso com cache quente, domínio removido com cache quente, dois tenants com mesmo slug, CNAME de domínio alheio, mudança concorrente do domínio primário.
 
@@ -62,9 +86,9 @@ Os de `docs/05` mais: `Host` duplicado ou com `@`/`#`/controle, IDN homógrafo, 
 ## Decisões a tomar antes da F2 (com dono)
 | Decisão | Dono | Quando |
 |---|---|---|
-| Quem é o operador autorizado a habilitar domínios e acessar dados de tenant | Proprietário | Antes de iniciar a F2 |
-| Retenção de logs (prazo) | Proprietário + orientação jurídica | Antes de iniciar a F2 |
-| Adotar RLS (T15) | Tech Lead, com ADR | Início da F2 |
+| Quem é o operador autorizado a habilitar domínios e acessar dados de tenant | Proprietário | Antes de iniciar a F2 — **proposta de papel no ADR-0003 (Q3); a pessoa segue pendente** |
+| Retenção de logs (prazo) | Proprietário + orientação jurídica | Antes de iniciar a F2 — **prazos propostos no ADR-0003 (Q1); pendente** |
+| Adotar RLS (T15) | Tech Lead, com ADR | Início da F2 — **proposta SIM no ADR-0003 (Q4); aguarda aprovação** |
 
 ## Revisão técnica
 - **Revisor:** agente de segurança independente (não autor do documento). **Commit revisado:** `10a75a7`.
