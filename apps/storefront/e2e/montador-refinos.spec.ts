@@ -1,13 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+/** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
+const settle = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))).then(() => undefined);
+
 // Refinos do montador (demo das empadas, :3101): pedido guardado na aba, ?sabor= limpo da URL, avisos de limite,
 // resumo de erros, linha "Como receber" e aviso sem JavaScript.
 test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const NOW = new Date("2026-11-13T10:00:00-03:00");
 const axe = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
+  (await settle(page).then(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze())).violations.map(
     (v) => `${v.id}: ${v.help} :: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
   );
 const ready = (page: Page) => page.locator(".ob[data-ready=true]").waitFor();
@@ -53,25 +57,43 @@ test.describe("pedido guardado nesta aba", () => {
     await page.getByRole("link", { name: "Pedir Frango", exact: true }).click();
     await ready(page);
     await expect(qty(page, "Frango")).toHaveValue("4");
-    await expect(page.locator(".ob-pre")).toContainText("Frango adicionado ao pedido (4 unidades)");
+    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 4 de Frango). Pedido: 4 empadas. Pedido anterior mantido.");
   });
 
-  test("'Limpar pedido' pede confirmação, limpa tudo e esvazia o armazenamento", async ({ page }) => {
+  test("'Limpar pedido': confirmação com o tamanho, foco em 'Manter', Escape cancela, 'Desfazer' restaura", async ({ page }) => {
     await open(page);
     await expect(page.getByRole("button", { name: "Limpar pedido" })).toHaveCount(0);
-    await qty(page, "Limão").fill("12");
+    await qty(page, "Limão").fill("100");
     await page.locator("#ob-name").fill("Bia");
     await page.getByRole("button", { name: "Limpar pedido" }).click();
+    await expect(page.getByText("Limpar o pedido de 100 empadas?")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Manter" })).toBeFocused(); // a opção segura
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Limpar pedido" })).toBeFocused();
+    await expect(qty(page, "Limão")).toHaveValue("100");
+    await page.getByRole("button", { name: "Limpar pedido" }).click();
     await page.getByRole("button", { name: "Manter" }).click();
-    await expect(qty(page, "Limão")).toHaveValue("12");
     await expect(page.getByRole("button", { name: "Limpar pedido" })).toBeFocused();
     await page.getByRole("button", { name: "Limpar pedido" }).click();
     await page.getByRole("button", { name: "Sim, limpar" }).click();
     await expect(qty(page, "Limão")).toHaveValue("0");
     await expect(page.locator("#ob-name")).toHaveValue("");
-    await expect(page.locator("#ob-date")).toBeFocused();
-    await expect(page.locator(".ob-status")).toHaveText("Pedido limpo.");
+    // feedback visível junto de onde a pessoa está, com Desfazer em foco (a tela não rola para longe)
+    await expect(page.locator(".ob-undo-msg")).toHaveText("Pedido limpo.");
+    await expect(page.getByRole("button", { name: "Desfazer" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Desfazer" })).toBeInViewport();
+    await expect(page.getByTestId("ob-summary-status")).toHaveText("Escolha os sabores."); // sem segundo anúncio
     expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("catalog-order")))).toEqual([]);
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(qty(page, "Limão")).toHaveValue("100");
+    await expect(page.locator("#ob-name")).toHaveValue("Bia");
+    await expect(page.locator(".ob-status")).toHaveText("Pedido de volta.");
+    // limpar de novo e deixar o Desfazer expirar
+    await page.getByRole("button", { name: "Limpar pedido" }).click();
+    await page.getByRole("button", { name: "Sim, limpar" }).click();
+    await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
+    await page.clock.fastForward(11_000);
+    await expect(page.getByRole("button", { name: "Desfazer" })).toHaveCount(0);
     await page.reload();
     await ready(page);
     await expect(qty(page, "Limão")).toHaveValue("0");
@@ -127,12 +149,12 @@ test.describe("?sabor=", () => {
   test("soma 1, sai da URL e recarregar não soma de novo", async ({ page }) => {
     await open(page, "/encomendar?sabor=frango");
     await expect(qty(page, "Frango")).toHaveValue("1");
-    await expect(page.locator(".ob-pre")).toContainText("Frango adicionado ao pedido (1 unidade)");
+    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 1 de Frango). Pedido: 1 empada.");
     await expect.poll(() => new URL(page.url()).search).toBe("");
     await page.reload();
     await ready(page);
     await expect(qty(page, "Frango")).toHaveValue("1");
-    await expect(page.locator(".ob-pre-warn, .ob-pre").filter({ hasText: "adicionado" })).toHaveCount(0);
+    await expect(page.locator(".ob-pre").filter({ hasText: "+1 Frango" })).toHaveCount(0);
   });
 
   test("outros parâmetros ficam na URL", async ({ page }) => {
@@ -179,6 +201,35 @@ test.describe("limites e avisos", () => {
     await qty(page, "Palmito").fill("10");
     await expect(page.getByText("Pedido grande: combine prazo e entrega na conversa")).toHaveCount(0);
   });
+});
+
+test.describe("avisos perto do foco e resumo à vista", () => {
+  test("999: o aviso fica na linha do sabor (à vista) e o resumo atrasado não repete o anúncio", async ({ page }) => {
+    await open(page);
+    await qty(page, "Palmito").fill("5000");
+    const row = page.locator("#item-palmito").getByRole("status");
+    await expect(row).toHaveText("Máximo de 999 por sabor");
+    await expect(row).toBeInViewport();
+    await page.waitForTimeout(1200);
+    await expect(page.getByTestId("ob-summary-status")).toHaveText("Escolha os sabores."); // sem terceiro anúncio
+    // o aviso de pedido grande não é uma segunda região viva enquanto o de 999 está ativo
+    await expect(page.getByText("Pedido grande: combine prazo e entrega na conversa")).not.toHaveAttribute("role", "status");
+  });
+
+  for (const [w, h] of [[360, 740], [390, 844]] as const) {
+    test(`${w}x${h}: ao tocar em Copiar com erros, o resumo 'Faltam:' fica à vista e com o foco`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page);
+      await qty(page, "Frango").fill("2");
+      await page.getByRole("button", { name: "Copiar mensagem" }).click();
+      const sum = page.locator(".ob-errsum");
+      await expect(sum).toBeFocused();
+      await expect(sum).toBeInViewport({ ratio: 1 });
+      await expect(sum).toContainText("Faltam:");
+      await sum.getByRole("link", { name: "data" }).click();
+      await expect(page.locator("#ob-date")).toBeFocused();
+    });
+  }
 });
 
 test.describe("erros", () => {

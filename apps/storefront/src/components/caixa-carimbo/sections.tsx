@@ -54,8 +54,8 @@ export function Hero({ config }: { config: SiteConfig }) {
           </Link>
           <Link className="link-sub" href="/cardapio">
             {hero.secondaryLabel ?? "Ver cardápio"}
-            <svg className="seta" viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false">
-              <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <svg className="seta" viewBox="0 0 14 12" width="14" height="12" aria-hidden="true" focusable="false">
+              <path d="M1 6h11M7.5 1.5 12 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
             </svg>
           </Link>
         </div>

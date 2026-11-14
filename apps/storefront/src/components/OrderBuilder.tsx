@@ -110,7 +110,6 @@ function readBoot(config: SiteConfig): Boot {
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
   return { id: "c", saved, flavor, flavorOk: !!flavor && orderableProducts(config).some((p) => p.key === flavor) };
 }
-const pluralWord = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const flatName = (config: SiteConfig, key: string) => orderableProducts(config).find((p) => p.key === key)?.name ?? "";
 const isTextField = (t: EventTarget) =>
   t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "radio";
@@ -129,7 +128,10 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const [state, setState] = useState<OrderState>(() => initialState(boot));
   const [restored] = useState(() => boot.saved !== null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [qtyWarn, setQtyWarn] = useState(false);
+  const [qtyWarnKey, setQtyWarnKey] = useState<string | null>(null);
+  const [undo, setUndo] = useState<OrderState | null>(null);
+  const [topShown, setTopShown] = useState(false);
+  const [focusTick, setFocusTick] = useState(0);
   const [notesCut, setNotesCut] = useState(false);
   const [editing, setEditing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -143,6 +145,9 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const sumRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const clearBtnRef = useRef<HTMLButtonElement>(null);
+  const keepBtnRef = useRef<HTMLButtonElement>(null);
+  const undoBtnRef = useRef<HTMLButtonElement>(null);
+  const errsumRef = useRef<HTMLDivElement>(null);
 
   /** Controle focado (teclado) que ficaria sob a barra fixa: rola a página para ele ficar acima da barra. */
   function keepClearOfBar(target: EventTarget) {
@@ -188,10 +193,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
   }, [persist, boot.flavor]);
   const [announced, setAnnounced] = useState(summary);
+  const hasOwnNotice = qtyWarnKey !== null || notesCut || totals.units >= BIG_ORDER_UNITS;
   useEffect(() => {
+    if (hasOwnNotice) return; // o aviso próximo já foi anunciado: um anúncio só
     const id = setTimeout(() => setAnnounced(summary), 800);
     return () => clearTimeout(id);
-  }, [summary]);
+  }, [summary, hasOwnNotice]);
 
   // A barra fixa do mobile some quando o resumo já está na tela.
   useEffect(() => {
@@ -207,18 +214,64 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     setStatus(null);
   };
   const setQty = (key: string, qty: number) => {
-    setQtyWarn(qty > MAX_QUANTITY);
+    setQtyWarnKey(qty > MAX_QUANTITY ? key : null);
+    // O aviso de 999 fica na linha do sabor: traz a linha inteira para a tela (sem rolar à toa se já estiver à vista).
+    if (qty > MAX_QUANTITY) {
+      requestAnimationFrame(() =>
+        document.getElementById(`item-${key}`)?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }),
+      );
+    }
     set({ quantities: { ...state.quantities, [key]: clampQuantity(qty) } });
   };
   function clearOrder() {
+    const previous = state;
     setState(emptyOrderState());
     setSubmitted(false);
-    setStatus({ kind: "ok", text: "Pedido limpo." });
+    setStatus(null);
     setConfirmClear(false);
-    setQtyWarn(false);
+    setQtyWarnKey(null);
     setNotesCut(false);
-    refs.current.date?.focus();
+    setUndo(previous);
+    setAnnounced("Escolha os sabores."); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
+    requestAnimationFrame(() => undoBtnRef.current?.focus());
   }
+  function undoClear() {
+    if (!undo) return;
+    setState(undo);
+    setUndo(null);
+    setStatus({ kind: "ok", text: "Pedido de volta." });
+    requestAnimationFrame(() => clearBtnRef.current?.focus());
+  }
+  function cancelClear() {
+    setConfirmClear(false);
+    requestAnimationFrame(() => clearBtnRef.current?.focus());
+  }
+  // O "Desfazer" fica por alguns segundos; se o foco estiver nele quando some, volta para o início do formulário.
+  useEffect(() => {
+    if (!undo) return;
+    const id = setTimeout(() => {
+      if (document.activeElement === undoBtnRef.current) refs.current.date?.focus({ preventScroll: true });
+      setUndo(null);
+    }, 10_000);
+    return () => clearTimeout(id);
+  }, [undo]);
+  // Ao abrir a confirmação o foco vai para a opção segura ("Manter").
+  useEffect(() => {
+    if (confirmClear) keepBtnRef.current?.focus();
+  }, [confirmClear]);
+  // Avisos do topo (restaurado, ?sabor=): a região já existe vazia e o texto entra ~300 ms depois, para ser anunciado.
+  useEffect(() => {
+    const id = setTimeout(() => setTopShown(true), 300);
+    return () => clearTimeout(id);
+  }, []);
+  // Erro ao enviar/copiar: o foco vai ao resumo "Faltam: ...", que fica junto dos botões, e ele é trazido para a tela.
+  useEffect(() => {
+    if (focusTick === 0) return;
+    const el = errsumRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [focusTick]);
 
   /** Mostra o resultado de uma ação e traz o status para a tela (o botão pode estar rente à borda). */
   function announce(next: Status) {
@@ -236,7 +289,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     setSubmitted(true);
     if (first) {
       setStatus(null);
-      refs.current[first]?.focus();
+      setFocusTick((t) => t + 1);
       return false;
     }
     return true;
@@ -372,12 +425,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
       </noscript>
       {/* Região viva sempre presente: o aviso entra depois e é anunciado. */}
       <div className="ob-top" role="status">
-        {boot.flavor !== null &&
+        {topShown && boot.flavor !== null &&
           (initialKey ? (
             <p className="ob-pre">
               <span>
-                {flatName(config, initialKey)} adicionado ao pedido (
-                {pluralWord(initialState(boot).quantities[initialKey] ?? 1, "unidade", "unidades")}).
+                +1 {flatName(config, initialKey)} (agora {initialState(boot).quantities[initialKey] ?? 1} de {flatName(config, initialKey)}). Pedido:{" "}
+                {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
                 Ver o sabor
@@ -386,7 +439,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           ) : (
             <p className="ob-pre ob-pre-warn">{UNKNOWN_FLAVOR_TEXT}</p>
           ))}
-        {restored && boot.flavor === null && (
+        {topShown && restored && boot.flavor === null && (
           <p className="ob-pre ob-restored">Seu pedido anterior foi restaurado (guardado só neste aparelho, nesta aba).</p>
         )}
       </div>
@@ -442,7 +495,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 aria-invalid={err("time") ? true : undefined}
                 aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
               >
-                <option value="">Escolha o horário</option>
+                <option value="">Escolha</option>
                 {slots.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -617,6 +670,10 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                             <span aria-hidden="true">+</span>
                           </button>
                         </div>
+                        {/* O aviso aparece na própria linha do sabor, perto do campo em foco. */}
+                        <p className="ob-warn ob-row-warn" role="status">
+                          {qtyWarnKey === p.key ? MAX_QTY_TEXT : ""}
+                        </p>
                       </li>
                     );
                   })}
@@ -624,10 +681,6 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </div>
             ))}
           </div>
-          {/* Avisa quando o número digitado passou do máximo e foi corrigido. */}
-          <p className="ob-warn" role="status">
-            {qtyWarn ? MAX_QTY_TEXT : ""}
-          </p>
           {errEl("items")}
         </fieldset>
 
@@ -698,7 +751,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             </>
           )}
         </p>
-        <p className="ob-warn" role="status">
+        <p className="ob-warn" role={qtyWarnKey !== null ? undefined : "status"}>
           {totals.units >= BIG_ORDER_UNITS ? BIG_ORDER_TEXT : ""}
         </p>
         {/* Anúncio curto e atrasado para leitores de tela; a mensagem inteira não é uma região viva. */}
@@ -715,7 +768,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           </p>
         )}
         {failed.length > 0 && (
-          <div className="ob-errsum" role="alert">
+          <div className="ob-errsum" role="alert" ref={errsumRef} tabIndex={-1}>
             <strong>Faltam:</strong>{" "}
             {failed.map((f, i) => (
               <Fragment key={f}>
@@ -753,26 +806,39 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         <p className="ob-fixed">
           Nada é enviado a servidor. O pedido fica só neste aparelho, nesta aba, até você fechar a aba ou limpar o pedido.
         </p>
+        <div className="ob-undo">
+          <p className="ob-undo-msg" role="status">
+            {undo ? "Pedido limpo." : ""}
+          </p>
+          {undo && (
+            <button type="button" ref={undoBtnRef} className="ob-btn ob-secondary" onClick={undoClear}>
+              Desfazer
+            </button>
+          )}
+        </div>
         {!isEmptyOrder(state) &&
           (confirmClear ? (
-            <div className="ob-confirm" role="group" aria-label="Confirmar limpeza do pedido">
-              <p>Limpar todo o pedido?</p>
-              <button type="button" className="ob-btn" onClick={clearOrder}>
+            <div
+              className="ob-confirm"
+              role="group"
+              aria-label="Confirmar limpeza do pedido"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  cancelClear();
+                }
+              }}
+            >
+              <p>{totals.units > 0 ? `Limpar o pedido de ${pluralUnits(config, totals.units)}?` : "Limpar o pedido?"}</p>
+              <button type="button" className="ob-btn ob-secondary" onClick={clearOrder}>
                 Sim, limpar
               </button>
-              <button
-                type="button"
-                className="ob-btn"
-                onClick={() => {
-                  setConfirmClear(false);
-                  requestAnimationFrame(() => clearBtnRef.current?.focus());
-                }}
-              >
+              <button type="button" ref={keepBtnRef} className="ob-btn" onClick={cancelClear}>
                 Manter
               </button>
             </div>
           ) : (
-            <button type="button" ref={clearBtnRef} className="ob-clear" onClick={() => setConfirmClear(true)}>
+            <button type="button" ref={clearBtnRef} className="ob-btn ob-secondary ob-clear" onClick={() => setConfirmClear(true)}>
               Limpar pedido
             </button>
           ))}

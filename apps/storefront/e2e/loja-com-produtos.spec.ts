@@ -40,7 +40,7 @@ test("cardápio: 'Pedir' por item leva ao montador com 1 unidade e há um CTA po
   await expect(page).toHaveURL(/\/encomendar\/?$/); // o ?sabor= é consumido e sai da URL
   await page.locator(".ob[data-ready=true]").waitFor();
   await expect(page.getByRole("textbox", { name: "Quantidade de Produto Talão 1 Gama" })).toHaveValue("1");
-  await expect(page.locator(".ob-pre")).toContainText("Produto Talão 1 Gama adicionado ao pedido");
+  await expect(page.locator(".ob-pre")).toContainText("+1 Produto Talão 1 Gama (agora 1 de Produto Talão 1 Gama). Pedido:");
   await expect(page.locator("#item-produto-a-1")).toHaveAttribute("data-picked", "true");
   await page.goto("/cardapio");
   await expect(page.locator("#cardapio").getByText("R$ 5,00 / unidade")).toBeVisible();

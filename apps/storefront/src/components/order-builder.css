@@ -172,6 +172,9 @@
   box-shadow: 0 0 0 6px var(--ob-hi);
 }
 /* erro: borda e barra lateral de carimbo, além do texto "Atenção" (não só cor) */
+.ob input[aria-invalid="true"],
+.ob select[aria-invalid="true"],
+.ob textarea[aria-invalid="true"],
 .ob [aria-invalid="true"] {
   border-color: var(--ob-stamp);
   border-width: 3px;
@@ -703,4 +706,57 @@
   .ob .ob-bar {
     display: none;
   }
+}
+
+/* ===== refinos 2: avisos na linha do sabor, desfazer, botão secundário, rótulos longos ===== */
+.ob-row-warn {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.ob-btn.ob-secondary {
+  background: transparent;
+  border-width: 3px;
+  box-shadow: 3px 3px 0 var(--ob-shadow);
+}
+.ob-clear {
+  margin-top: 12px;
+  width: 100%;
+  border-bottom-width: 3px;
+}
+.ob-sum .ob-btn.ob-secondary {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.ob-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.ob-undo-msg {
+  margin: 0;
+  font-weight: 700;
+}
+.ob-undo-msg:empty {
+  display: none;
+}
+.ob-confirm p {
+  font-size: 1.125rem;
+}
+/* rádio alinhado ao topo quando o rótulo ocupa várias linhas */
+.ob-radio {
+  align-items: flex-start;
+}
+.ob-radio input {
+  margin-top: 4px;
+}
+.ob-errsum:focus-visible {
+  outline: 3px solid var(--ob-hi);
+  outline-offset: 2px;
+}
+.ob-btn.ob-secondary,
+.ob-clear {
+  border-style: solid;
 }

@@ -167,7 +167,7 @@ test.describe("revisão mobile: detalhes", () => {
     await page.locator(".ob[data-ready=true]").waitFor();
     const note = page.locator(".ob-pre");
     await expect(page.locator(".ob-top")).toHaveAttribute("role", "status"); // região viva sempre presente; o aviso entra nela
-    await expect(note).toContainText("Frango adicionado ao pedido");
+    await expect(note).toContainText("+1 Frango (agora 1 de Frango). Pedido: 1 empada.");
     expect((await note.boundingBox())!.y).toBeLessThan(700); // no topo, na primeira dobra
     await expect(page.locator("#item-frango")).toHaveAttribute("data-picked", "true");
     await note.getByRole("link", { name: "Ver o sabor" }).click();
