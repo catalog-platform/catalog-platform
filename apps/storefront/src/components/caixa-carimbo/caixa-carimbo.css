@@ -1276,3 +1276,21 @@
     min-height: calc(0.85 * clamp(96px, 26vw, 150px) - 8px);
   }
 }
+
+/* fonte ampliada em tela estreita: título da etapa e telefone cabem sem partir palavra nem sair do cartão */
+.cc .comanda li {
+  grid-template-columns: minmax(2.4rem, 3.2rem) minmax(0, 1fr);
+}
+.cc .comanda strong {
+  font-size: min(1.05rem, 5vw);
+}
+.cc .rotulo .big {
+  font-size: min(clamp(1.9rem, 6vw, 3.2rem), 9.2vw);
+  white-space: nowrap; /* telefone nunca quebra no hífen */
+}
+@media (max-width: 999px) {
+  /* a legenda abre espaço para o carimbo que pende da bandeja */
+  .cc .legenda {
+    padding-right: calc(clamp(96px, 26vw, 150px) + 12px);
+  }
+}
