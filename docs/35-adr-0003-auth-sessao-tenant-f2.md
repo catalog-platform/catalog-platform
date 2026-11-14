@@ -1,243 +1,268 @@
 # ADR-0003 — Autenticação, sessão, papéis, contexto de tenant, RLS e esqueleto da API (F2)
 
-- **Status:** PROPOSTA (não aprovada; nada aqui está implementado)
+- **Status:** PROPOSTA (não aprovada; nada aqui está implementado). Revisão 2 (2026-11-14), após a primeira revisão independente de segurança, que aprovou a direção e apontou 7 bloqueadores (B1–B7) e 12 itens importantes (I1–I12), todos tratados abaixo.
 - **Data:** 2026-11-14
 - **Autor:** Claude (Tech Lead / Arquiteto)
-- **Revisor técnico:** pendente — exige agente de segurança independente (AGENTS.md: auth e tenancy)
+- **Revisor técnico:** agente de segurança independente (1ª rodada: não aprovou a forma, aprovou a direção). A revisão 2 precisa de nova rodada.
 - **Aprovador:** pendente — proprietário do projeto, no chat da sessão
-- **Relaciona-se com:** ADR-0001 e ADR-0002 (`docs/21-adr-inicial.md`), `docs/34-threat-model-tenancy-dominios.md` (T1–T23), decisão D-12 de `docs/18-decisoes-pendentes.md`, cartão F2-01.
-- **Escopo:** só o que o F2-01 precisa e o que ele deixa pronto para F2-02 em diante. Sem catálogo, estoque nem painel.
+- **Relaciona-se com:** ADR-0001 e ADR-0002 (`docs/21-adr-inicial.md`), `docs/34` (T1–T23), D-12 de `docs/18`, cartão F2-01, plano `docs/36`.
+- **Escopo:** o que o F2-01 precisa e o que ele deixa pronto para F2-02 em diante. Sem catálogo, estoque nem painel.
 
 ## Contexto
-A F2 introduz a primeira API, o primeiro banco e o primeiro login da plataforma. Até aqui nada disso existe: o storefront lê um `SiteConfig` em arquivo (`docs/34`, "O que existe hoje"). O maior risco continua sendo servir ou alterar dados da loja errada (AGENTS.md, invariante 1). Este ADR fecha as decisões que o F2-01 precisa para começar sem retrabalho: como o admin se autentica, como o tenant entra no contexto, como o host público vira tenant, se haverá RLS, quanto tempo guardar logs, e qual é o esqueleto .NET.
+A F2 introduz a primeira API, o primeiro banco e o primeiro login. Até aqui o storefront lê um `SiteConfig` em arquivo (`docs/34`). O maior risco continua sendo servir ou alterar dados da loja errada (AGENTS.md, invariante 1). Este ADR fecha as decisões de que o F2-01 precisa: autenticação do admin, entrada do tenant no contexto, host público → tenant, RLS, retenção de logs e esqueleto .NET.
 
-Restrições herdadas: .NET 10 LTS, EF Core 10, PostgreSQL (Neon), API em Fly.io, storefront e admin em Vercel (`docs/04`, `docs/12`); tenant nunca vem do corpo (`docs/05`); erros em RFC 9457 com códigos estáveis (`docs/07`); PostgreSQL real nos testes (`docs/10`); sem segredos no repositório (AGENTS.md, invariante 5).
+Restrições herdadas: .NET 10 LTS, EF Core 10, PostgreSQL (Neon), API no Fly.io, storefront e admin na Vercel (`docs/04`, `docs/12`); tenant nunca vem do corpo (`docs/05`); erros em RFC 9457 com códigos estáveis (`docs/07`); PostgreSQL real nos testes (`docs/10`); sem segredos no repositório.
 
-Convenção deste documento: **Decisão** = o que se recomenda adotar; **Pergunta ao proprietário** = decisão de negócio ou jurídica que este ADR não toma. Valores numéricos de limites e prazos são **parâmetros iniciais configuráveis**, não fatos medidos.
+Convenção: **Decisão** = recomendação a adotar. Valores numéricos de limites e prazos são **parâmetros iniciais configuráveis**, não fatos medidos. Fatos de produto/provedor trazem a fonte; o que não foi confirmado está marcado **verificar**.
+
+### Fontes oficiais consultadas em 2026-11-14
+| Fato | Fonte |
+|---|---|
+| O pooler do Neon é PgBouncer em `pool_mode=transaction`; sem suporte a `SET`/`RESET` de sessão, `LISTEN/NOTIFY`, `PREPARE` SQL, advisory locks de sessão; `SET LOCAL` dentro de transação é o contorno indicado; prepared statements de protocolo são suportados (PgBouncer ≥ 1.22, `max_prepared_statements=1000`); migrations devem usar conexão direta | https://neon.com/docs/connect/connection-pooling |
+| Papel padrão do projeto (ex.: `neondb_owner`) e papéis criados no Console/API/CLI são membros de `neon_superuser`, que inclui `BYPASSRLS` (projetos criados após 15/08/2023); papéis criados por `CREATE ROLE` em SQL **não** recebem `neon_superuser` e só têm privilégios básicos | https://neon.com/docs/manage/roles |
+| Identity: `PasswordHasherOptions.IterationCount` padrão é 100000 (ASP.NET Core 10); lockout padrão 5 tentativas / 5 min; `RequireConfirmedEmail` padrão `false`; "sair de todos" = `UpdateSecurityStampAsync`; o validador do stamp roda **em intervalos** e o exemplo oficial reduz o intervalo para 1 min | https://learn.microsoft.com/aspnet/core/security/authentication/identity-configuration?view=aspnetcore-10.0 |
+| PBKDF2-HMAC-SHA512: 220.000 iterações; PBKDF2-HMAC-SHA256: 600.000; Argon2id mínimo m=19 MiB, t=2, p=1 | https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html |
 
 ---
 
 ## (a) Autenticação do admin
 
 ### Decisão
-**ASP.NET Core Identity (somente o núcleo, `AddIdentityCore` + `SignInManager`, sem Identity UI e sem os endpoints prontos) com sessão em cookie**, hospedado na própria API. Endpoints de auth próprios, no padrão Result/ProblemDetails.
+**ASP.NET Core Identity (núcleo: `AddIdentityCore` + `SignInManager`, sem Identity UI)** com sessão em cookie, hospedado na API, endpoints próprios no padrão Result/ProblemDetails.
 
 | Aspecto | Decisão |
 |---|---|
-| Armazenamento | Identity com EF Core no mesmo PostgreSQL. A entidade `AppUser` de `docs/06` **é** o usuário do Identity (`app_user`); `AuthProviderSubject` permanece nulo e reservado para uma futura troca por OIDC. |
-| Senha | Mínimo de 12 caracteres, sem regras de composição, bloqueio de senhas comuns (lista local versionada) e da própria identidade (e-mail). Hasher padrão do Identity (PBKDF2); no F2-01 conferir `IterationCount` contra a recomendação vigente da OWASP e subir se estiver abaixo. Nunca guardar ou logar a senha. |
-| Cookie de sessão | `Set-Cookie: __Host-cat.sid=<ticket protegido>; Path=/; Secure; HttpOnly; SameSite=Strict` — **sem** `Domain` (host-only, exigência do prefixo `__Host-`) e sem `Max-Age` (cookie de sessão do navegador; a validade real é do ticket no servidor). Sem "lembrar de mim" no F2. |
-| Ticket | Cookie authentication do ASP.NET Core com Data Protection. As chaves do Data Protection ficam persistidas no banco (tabela `data_protection_key`) e protegidas em repouso com chave vinda do cofre do provedor, porque a API roda em mais de uma máquina e o ticket tem que valer em todas. |
-| Expiração (parâmetros iniciais) | Usuário de tenant: ociosidade 2 h deslizante, absoluta 12 h. `PlatformOperator`: ociosidade 15 min, absoluta 8 h, e MFA recente (≤10 min) para ações sensíveis (habilitar domínio, abrir acesso a tenant). |
-| Revogação | `SecurityStamp` do Identity validado a cada 1 min (mesmo teto de 60 s do cache de tenant) e **status da membership revalidado** na mesma janela. Trocar senha, redefinir senha, desativar MFA ou remover membership invalida as sessões em até 1 min. Logout apaga o cookie e rotaciona o stamp daquela sessão. |
-| CSRF | Três camadas nas mutações (`POST/PUT/PATCH/DELETE`): (1) `SameSite=Strict`; (2) checagem de `Origin` contra a allowlist e, na falta dele, `Sec-Fetch-Site: same-origin\|same-site`; (3) token antiforgery do ASP.NET Core em cabeçalho `X-XSRF-TOKEN`, obtido por `GET /api/v1/session/csrf` e ligado ao cookie `__Host-cat.csrf`. Falha → `403 CSRF_INVALID` ou `ORIGIN_NOT_ALLOWED`. Mutação por `GET` é proibida. |
-| MFA | TOTP (RFC 6238, chave do Identity) + 10 códigos de recuperação de uso único. **Obrigatório para `PlatformOperator`**: sem MFA cadastrado, a sessão só alcança os endpoints de cadastro de MFA. Para `TenantOwner`: oferecido no F2, **obrigatório é pergunta ao proprietário** (Q2). Passkeys/WebAuthn: avaliar depois do F2-01 (o Identity do .NET 10 tem suporte; conferir a maturidade no momento). |
-| Redefinição de senha | Fluxo por e-mail: token de uso único gerado pelo Identity, validade 30 min, guardado só como hash, resposta idêntica exista ou não a conta (anti-enumeração, T11/T21), e-mail sem a senha. Concluir invalida todas as sessões. |
-| Rate limit e bloqueio | Rate limiter do ASP.NET Core particionado por IP+rota **e** por conta; lockout do Identity por conta (persistido no banco, vale em todas as máquinas). Parâmetros iniciais: login 10/min por IP; 5 falhas em 15 min bloqueiam a conta por 15 min com backoff; reset 5/h por IP e 3/h por e-mail; convite/MFA 10/h por usuário. Excesso → `429 AUTH_RATE_LIMITED` com `Retry-After`. O IP vem só do proxy confiável (Fly: `Fly-Client-IP`); `X-Forwarded-For` de cliente é ignorado. Os contadores em memória valem **por máquina**; o lockout por conta é a barreira global (risco R6 do plano). |
-| Eventos de segurança | Tabela `auth_event` (login ok/falha, lockout, reset pedido/concluído, MFA, troca de papel) sem senha, token nem e-mail em texto: usa `user_id` e o hash do identificador tentado. |
+| Armazenamento | Identity/EF Core no mesmo PostgreSQL. `AppUser` de `docs/06` **é** o usuário do Identity (`app_user`); `auth_provider_subject` nulo e reservado para OIDC futuro. |
+| Conexão de auth | As tabelas de identidade são acessadas por papel de banco **próprio** `catalog_auth` (segundo `DbContext`/connection string); o papel `catalog_app` (dados de tenant) enxerga de `app_user` só colunas não sensíveis (seção d, I8). |
+| Senha (I1) | Mínimo 12 e máximo 256 caracteres após normalização Unicode **NFKC**; sem regras de composição; bloqueio de lista local de senhas comuns e da própria identidade. `PasswordHasherOptions.IterationCount = 220_000` (PBKDF2-HMAC-SHA512 do Identity V3, valor atual da OWASP; o padrão do .NET 10 é 100.000), **configurável**; `SuccessRehashNeeded` faz rehash transparente no login. Argon2id (OWASP: m=19 MiB, t=2, p=1) fica como ADR futuro, pois exige pacote externo. |
+| Cookie de sessão | `Set-Cookie: __Host-cat.sid=<ticket>; Path=/; Secure; HttpOnly; SameSite=Strict`, sem `Domain` e sem `Max-Age`. Sem "lembrar de mim". |
+| Ticket e Data Protection (I3) | Cookie authentication + Data Protection. Chaves no banco (`data_protection_key`) **cifradas em repouso** com chave-mestra vinda dos **secrets do Fly.io** (destino concreto); **uma chave-mestra e um anel de chaves por ambiente**, incluindo preview (previews nunca leem o anel de produção); `SetApplicationName("catalog-api")` fixo; rotação de chave a cada 90 dias (padrão do framework, configurável). Teste: ticket emitido pela instância 1 é aceito pela 2 e **rejeitado** por outro ambiente. |
+| Expiração | Usuário de tenant: ociosidade 2 h deslizante, absoluta 12 h. `PlatformOperator`: ociosidade 15 min, absoluta 8 h e MFA recente (≤ 10 min) para ações de plataforma. A **absoluta** é imposta em `OnValidatePrincipal` comparando `IssuedUtc` com `TimeProvider` (o cookie deslizante sozinho não a garante). |
+| Revogação (B3) | **Decisão [A]: aceitar a limitação no F2.** O `SecurityStamp` é **por usuário**: logout apaga o cookie do navegador, mas **não invalida** um ticket copiado até expirar ou até o stamp mudar. "Sair de todos os dispositivos", troca/redefinição de senha, desativar/regenerar MFA e desativar o usuário **rotacionam o stamp**. `SecurityStampValidatorOptions.ValidationInterval = 1 min` (o padrão do framework é bem maior — **verificar** o valor exato no código-fonte do ASP.NET Core 10 no PR S3; a documentação oficial só mostra que ele é periódico e que o exemplo usa 1 min). Aceite: após rotacionar o stamp, o ticket antigo é recusado em **≤ 2 min** (1 min do validador + 1 min do cache de membership); a mudança de membership/tenant/grant limpa o cache na hora por NOTIFY (seção c). Revogar **uma** sessão isolada e listar sessões exigem tabela `user_session` (`session_id` no ticket, checada a cada validação): **fica fora do F2** (alternativa D abaixo), reavaliar no F3. Justificativa: poucos usuários, custo de uma consulta extra por requisição e mais código de segurança; o risco residual (ticket roubado vale até 12 h/8 h) é mitigado por HttpOnly, Strict, expiração curta de operador e "sair de todos". |
+| CSRF (B5) | Camada 1: `SameSite=Strict`. Camada 2 (mutações **e** login): aceita **somente** `Sec-Fetch-Site: same-origin`, ou `Origin` **exatamente igual** a uma origem da allowlist; mutação com `Origin: null`, sem `Origin` e sem `Sec-Fetch-Site`, ou `Sec-Fetch-Site: cross-site/same-site` fora da allowlist, é negada (`ORIGIN_NOT_ALLOWED`). Camada 3: token antiforgery em `X-XSRF-TOKEN` (cookie `__Host-cat.csrf`; `GET /api/v1/session/csrf` é anônimo), exigido também no `POST` de login; o token é **regenerado depois do login** e do logout. Mutação por `GET` é proibida. `AllowedHosts` é lista explícita (hosts da API), nunca `*`. |
+| Segundo fator (B5) | O cookie intermediário do 2º fator é configurado como `__Host-cat.2fa; Path=/; Secure; HttpOnly; SameSite=Strict`, validade 5 min, e some após o uso. |
+| Link de e-mail e Strict | Navegação vinda de e-mail é cross-site: o cookie **não** é enviado na primeira requisição. Por isso páginas de reset/convite/entrada **não dependem de sessão no primeiro carregamento**: o SPA carrega e então chama a API do mesmo site. Teste E2E obrigatório (plano S7). |
+| MFA (I2) | TOTP (RFC 6238) com códigos de recuperação. A **chave TOTP é protegida em repouso** (`IPersonalDataProtector`/Data Protection); códigos de recuperação guardados **só como hash**; o time-step já usado é gravado e **não pode ser reaproveitado**; o 2º fator tem **lockout e rate limit próprios** (5 erros → bloqueia 15 min); **desativar ou regenerar** MFA exige senha **e** 2º fator. **Obrigatório para `PlatformOperator`**; sem MFA a sessão só alcança o cadastro de MFA. Bootstrap do operador: a CLI cria a conta e **emite o cadastro de MFA no ato** (QR exibido uma vez no terminal) ou um token de cadastro fora de banda de uso único, nunca por e-mail. MFA do `TenantOwner`: Q2. Passkeys: avaliar depois. |
+| Redefinição de senha (B4) | O token do Identity (`DataProtectionTokenProvider`) **não é armazenado**: é um valor protegido, válido por `TokenLifespan = 30 min` (o padrão do framework é 1 dia; **configurar**) e de uso efetivamente único porque a troca de senha rotaciona o stamp ao qual ele está atrelado (verificar no teste). O e-mail é enviado **de forma assíncrona** (fila interna) para que a resposta, o status e a latência sejam iguais exista ou não a conta. O link é montado com a **URL base da configuração**, nunca com o `Host` da requisição. Concluir invalida todas as sessões. |
+| Anti-enumeração do login (B4) | Lockout **também por `identifier_hash`** (HMAC-SHA256 do e-mail normalizado com segredo do servidor, tabela `auth_lockout`) para contas **inexistentes**, com a **mesma resposta** (`AUTH_INVALID_CREDENTIALS`, sem informar bloqueio). O hasher roda **nos dois caminhos** (usuário inexistente verifica contra um hash fictício de mesmo custo); teste de unidade confirma que `VerifyHashedPassword` é chamado em ambos. |
+| E-mail confirmado (B4) | `SignIn.RequireConfirmedEmail = true`. Aceitar convite **confirma** o e-mail pelo token (prova da caixa postal). Se já existir conta com aquele e-mail, o convite só é aceito por quem **já fez login** nela com e-mail confirmado; nunca anexa membership a uma conta por mera coincidência de e-mail (evita sequestro por convite). |
+| Rate limit e bloqueio | Particionado por IP+rota e por conta; lockout do Identity persistido no banco. Parâmetros iniciais: login 10/min por IP; 5 falhas em 15 min → bloqueio de 15 min com backoff; reset 5/h por IP e 3/h por e-mail; convite/MFA 10/h por usuário. Excesso → `429 AUTH_RATE_LIMITED` + `Retry-After`. IP vem só do proxy confiável (Fly: `Fly-Client-IP`). Contadores em memória valem por máquina; a barreira global é o lockout no banco. |
+| Eventos e avisos (I11) | `auth_event` sem senha/token/e-mail em texto. **E-mail de aviso** ao usuário em troca de senha, ativação/desativação de MFA e novo papel. Ação sensível (mudar papel, remover membro, desativar MFA) exige **reautenticação por senha** recente (≤ 5 min). |
 
 ### Alternativas analisadas
 | Opção | Prós | Contras | Veredito |
 |---|---|---|---|
-| **A. Identity local + cookie (escolhida)** | Sem terceiro no caminho do login, sem custo por usuário, controle total do modelo `AppUser`/membership, cookie HttpOnly resolve D-12, TOTP e lockout prontos | Nós operamos reset, e-mail, MFA e resposta a abuso; precisa de provedor de e-mail (Q5) | Escolhida: poucos usuários, um stack, menor superfície de integração |
-| B. OIDC externo (ex.: provedor gerenciado de identidade) | MFA, reset, detecção de credencial vazada e conformidade ficam com o provedor | Custo por usuário ativo e plano (não estimado aqui), lock-in, mais um operador de dados pessoais sob a LGPD (transferência internacional a verificar), login passa a depender de terceiro, mapeamento externo→membership continua nosso | Reavaliar se o número de usuários crescer ou se um cliente exigir SSO. A coluna `AuthProviderSubject` mantém a porta aberta |
-| C. JWT próprio | Sem estado no servidor | Revogação difícil, tendência a guardar token em `localStorage`/JS (XSS rouba sessão), reinventa refresh, rotação e logout | Rejeitada |
-| D. Sessão opaca em tabela própria | Revogação trivial | Reimplementa o que o cookie auth + `SecurityStamp` já dão | Rejeitada; reconsiderar só se a revalidação de 1 min não bastar |
+| **A. Identity local + cookie** | Sem terceiro no login, sem custo por usuário, controle do modelo, resolve D-12 | Operamos reset, e-mail, MFA, abuso | Escolhida |
+| B. OIDC externo | MFA/reset/credencial vazada ficam com o provedor | Custo e plano (não estimados), lock-in, mais um operador de dados sob a LGPD (transferência internacional a verificar), dependência no login | Reavaliar com SSO ou crescimento. `auth_provider_subject` mantém a porta |
+| C. JWT próprio | Sem estado | Revogação ruim, tendência a token em JS, reinventa refresh | Rejeitada |
+| D. Sessão opaca em tabela (`user_session`) | Revoga e lista sessão individual, logout real | Consulta a mais por validação, mais código crítico | Fora do F2 (decisão B3 [A]); reavaliar no F3 |
 
 ### Consequências
-Mais código de auth para testar (cobre T17, T18, T21). Reset e convite dependem de um serviço de e-mail ainda inexistente: no F2-01 entra a porta `IEmailSender` com implementação falsa para teste, e **produção fica bloqueada** até o proprietário escolher o provedor (Q5). Domínio da plataforma (Q6) é pré-requisito do desenho de cookie abaixo.
+Reset/convite dependem de provedor de e-mail inexistente: no F2-01 entra `IEmailSender` com implementação falsa; **produção bloqueada** até Q5. O domínio da plataforma (Q6) é pré-requisito do desenho de cookie.
 
 ---
 
-## (b) Papéis, membership e como o tenant entra no contexto
+## (b) Papéis, membership e contexto de tenant
 
 ### Papéis
 | Papel | Escopo | Onde fica | Pode (resumo) |
 |---|---|---|---|
-| `PlatformOperator` | Plataforma | `app_user.platform_role = 'operator'` (nulo para os demais) | Criar/suspender tenant, registrar e **verificar** domínio (T7/T8), convidar o primeiro `TenantOwner`. **Não lê nem altera dados de tenant** sem um acesso concedido e registrado (T22). |
-| `TenantOwner` | Um tenant | `tenant_membership.role = 'owner'` | Tudo do tenant: membros e convites, marca, publicação, pedido de domínio (não verifica). Não pode remover/rebaixar o último owner. |
-| `TenantEditor` | Um tenant | `tenant_membership.role = 'editor'` | Catálogo, conteúdo e uploads do tenant. Sem gestão de membros, sem domínio. (Estoque entra na F3; a política `inventory.adjust` é decidida lá.) |
+| `PlatformOperator` | Plataforma | `app_user.platform_role = 'operator'` | Criar/suspender/reativar tenant, registrar e **verificar** domínio, convidar o primeiro `TenantOwner`. **Não lê nem altera dados de tenant** sem grant (abaixo). |
+| `TenantOwner` | Um tenant | `tenant_membership.role='owner'` | Tudo do tenant: membros e convites, marca, publicação, pedido de domínio (não verifica), aprovar grants. Último owner não é removido nem rebaixado. |
+| `TenantEditor` | Um tenant | `tenant_membership.role='editor'` | Catálogo, conteúdo e uploads. Sem gestão de membros nem domínio. |
 
-Papéis são mapeados a **permissões** (`members.manage`, `catalog.write`, `platform.domains.verify`, …) por uma tabela estática no código. Endpoints declaram **políticas de autorização** por permissão, nunca `if (role == …)` espalhado. Papéis por tenant em tabela configurável ficam fora do F2.
+Papéis mapeiam a **permissões** (`members.manage`, `catalog.write`, `platform.domains.verify`, …) em tabela estática; endpoints usam políticas por permissão. **`TenantContext.Role` nunca concede permissão de plataforma**: ações de plataforma usam `PlatformContext` separado, derivado de `platform_role` + MFA recente (≤ 10 min). Um operador que também é `owner` do tenant A não ganha nada em B.
 
-### Modelo de dados essencial (esquema lógico; nomes físicos em snake_case)
-`docs/06` continua sendo a referência das demais entidades. O F2-01 cria:
-
+### Modelo de dados essencial (snake_case)
 | Tabela | Colunas essenciais | Constraints e notas |
 |---|---|---|
-| `tenant` | `id uuid pk`, `slug text`, `display_name`, `status` (`active\|suspended\|offboarding`), `time_zone`, `currency` default `BRL`, `created_at` | `unique(slug)` em minúsculas; sem RLS (consultada antes de existir contexto) |
-| `tenant_domain` | `id`, `tenant_id fk`, `hostname text` (normalizado), `status` (`pending\|verified\|removed`), `is_primary`, `verification_token_hash`, `verification_expires_at`, `verified_at`, `verified_by fk app_user`, `created_at` | `unique(hostname) where status <> 'removed'`; `unique(tenant_id) where is_primary and status='verified'`; check `hostname = lower(hostname)` e sem `:`, espaço, `@`, `#`; sem RLS |
-| `app_user` | `id`, `email_normalized`, `password_hash`, `security_stamp`, `lockout_end`, `access_failed_count`, `two_factor_enabled`, `platform_role null`, `auth_provider_subject null`, `status` | `unique(email_normalized)`; demais colunas padrão do Identity; sem RLS (identidade é global, `docs/05`) |
-| `tenant_membership` | `tenant_id fk`, `user_id fk`, `role` (`owner\|editor`), `status` (`active\|disabled`), `created_at`, `created_by` | `pk(tenant_id, user_id)`; check de `role`; **RLS** (abaixo); índice `(user_id)` |
-| `tenant_invitation` | `id`, `tenant_id`, `email_normalized`, `role`, `token_hash`, `expires_at`, `accepted_at`, `invited_by` | token só em hash, validade 72 h, uso único; **RLS** |
-| `platform_access_grant` | `id`, `tenant_id`, `operator_user_id`, `reason text`, `scope` (`read\|write`), `starts_at`, `expires_at` (máx. 4 h), `revoked_at` | Concedido por `TenantOwner` **ou**, na falta dele, pelo próprio operador com motivo e alerta ao owner (Q3); todo uso grava `audit_log`; **RLS** |
-| `audit_log` | `id`, `tenant_id null`, `actor_user_id`, `actor_kind` (`user\|operator\|system`), `action`, `entity_type`, `entity_id`, `at_utc`, `trace_id`, `metadata_safe jsonb` | Append-only: `REVOKE UPDATE, DELETE`; **RLS** de `INSERT`/`SELECT`; sem segredo nem PII além de ids |
-| `auth_event` | `id`, `at_utc`, `user_id null`, `identifier_hash`, `kind`, `ip`, `trace_id` | Sem RLS; acesso só de operador; retenção em (e) |
-| `data_protection_key` | `friendly_name`, `xml` | Chaves do ticket (protegidas em repouso) |
+| `tenant` | `id uuid pk`, `slug`, `display_name`, `status` (`active\|suspended\|offboarding`), `time_zone`, `currency` `BRL`, `created_at` | `unique(lower(slug))`; sem RLS |
+| `tenant_domain` | `id`, `tenant_id`, `hostname` (normalizado), `status` (`pending\|verified\|removed`), `is_primary`, `verification_token_hash`, `verification_expires_at`, `verified_at`, `verified_by` | `unique(hostname) where status<>'removed'`; um primário verificado por tenant; check de hostname minúsculo sem `:`, espaço, `@`, `#`; `pending` expira em 7 dias (evita *squatting* de hostname); sem RLS |
+| `app_user` | `id`, `email_normalized`, `email_confirmed`, `password_hash`, `security_stamp`, `lockout_end`, `access_failed_count`, `two_factor_enabled`, `totp_key_protected`, `platform_role null`, `auth_provider_subject null`, `status` | `unique(email_normalized)`; sem RLS (identidade global); `catalog_app` lê só `id, email_normalized, status, platform_role` |
+| `auth_lockout` | `identifier_hash pk`, `failed_count`, `locked_until` | Contas existentes e inexistentes; sem RLS |
+| `tenant_membership` | `tenant_id`, `user_id`, `role` (`owner\|editor`), `status`, `created_at`, `created_by` | `pk(tenant_id,user_id)`; RLS |
+| `tenant_invitation` | `id`, `tenant_id`, `email_normalized`, `role`, `token_hash`, `expires_at` (72 h), `accepted_at`, `invited_by` | Uso único; **máx. 20 pendentes por tenant**; RLS; aceite por função `SECURITY DEFINER` (seção d) |
+| `platform_access_grant` | `id`, `tenant_id`, `operator_user_id`, `reason`, `scope` (`read\|write`), `emergency bool`, `approved_by_owner_id null`, `starts_at`, `expires_at`, `revoked_at` | **Ver abaixo**; RLS |
+| `audit_log` | `id`, `tenant_id`, `actor_user_id`, `actor_kind` (`user\|operator\|system`), `action`, `entity_type`, `entity_id`, `at_utc`, `trace_id`, `metadata_safe jsonb` | Append-only; RLS |
+| `platform_audit_log` | `id`, `actor_user_id`, `action`, `target_tenant_id null`, `at_utc`, `trace_id`, `metadata_safe` | Ações de plataforma sem tenant (criar tenant, verificar domínio, grant de emergência); tabela e política próprias (seção d) |
+| `auth_event` | `id`, `at_utc`, `user_id null`, `identifier_hash`, `kind`, `ip`, `trace_id` | Sem RLS; só operador lê |
+| `service_client` | `id`, `name`, `environment`, `key_hash_1`, `key_hash_2 null`, `status`, `rotated_at` | Chave de serviço do storefront (seção c); sem RLS |
+| `data_protection_key` | `friendly_name`, `xml` | Cifrado em repouso |
 
-Mudanças em `docs/06` quando este ADR for aceito: `tenant_domain` ganha `removed`, `verification_*` e `verified_by`; `tenant_membership` ganha `created_by`; entram `tenant_invitation`, `platform_access_grant`, `auth_event`, `data_protection_key`.
+### Grants do operador (B6, corrige contradição anterior)
+- **Grant normal** exige **aceite do `TenantOwner`** (`approved_by_owner_id` preenchido) antes de valer. `scope=read` por padrão; **`write` sempre exige aceite do owner e nunca é auto-grant**.
+- **Auto-grant de emergência** (`emergency=true`): só `read`, **≤ 1 h**, com motivo obrigatório, **notificação imediata ao owner** (e-mail + registro visível), alerta interno e linha em `platform_audit_log`. Existência dessa válvula é a Q9.
+- `CHECK (expires_at - starts_at <= interval '4 hours')` e `CHECK (NOT emergency OR (scope='read' AND expires_at - starts_at <= interval '1 hour' AND approved_by_owner_id IS NULL))`; `CHECK (scope='read' OR approved_by_owner_id IS NOT NULL)`.
+- O `active_tenant` do operador carrega `grant_id`; o middleware **revalida o grant a cada requisição, sem cache** (consulta por chave primária). Grant expirado, revogado ou de outro tenant → `404`.
+- Teste obrigatório: operador que é `owner` em A e **sem grant** em B recebe `404` em B.
+- Operação em produção e quem opera: Q3.
 
 ### Como o tenant entra no contexto (NUNCA do corpo)
-1. **Sessão do admin.** O ticket do cookie identifica o **usuário**. O tenant ativo é um claim `active_tenant` que o **servidor** grava ao escolher a membership: automático quando o usuário tem uma só, ou por `POST /api/v1/session/tenant` quando tem várias. O corpo desse `POST` só pode conter o id **para ser validado contra as memberships do usuário**; um id sem membership responde `404`, igual ao inexistente (T11).
-2. **A cada requisição** o middleware `TenantContextMiddleware` lê o claim, confirma `tenant.status = active` e `tenant_membership.status = active` (cache de 60 s no máximo, mesma janela do stamp) e monta `TenantContext { TenantId, UserId, Role }` com o **papel vindo da membership, não do claim**. Sem membership válida: `401/404`. Cabeçalho `X-Tenant-Id`, campo `tenantId` no corpo, query string ou rota **nunca** definem escopo: se presentes são ignorados e, em ambiente de teste, geram falha (T5).
-3. **Operador** não tem tenant ativo por padrão. Para tocar dados de um tenant ele precisa de um `platform_access_grant` vigente; só então o contexto é montado (somente leitura se `scope=read`) e cada requisição grava `audit_log` com `actor_kind='operator'`. Sem impersonação: o ator registrado é sempre o operador.
-   *Nota:* `scope=read` autoriza apenas consultas; `scope=write` exige que o `TenantOwner` tenha confirmado o grant (Q3). No F2-01 só `read` é implementado para consultas de membership/auditoria; escrita por operador fica para quando existirem dados de catálogo.
-4. **Rotas públicas** (storefront): o tenant sai do hostname verificado (seção c), nunca de slug/id enviado.
-5. **Acesso a recurso por id** é sempre `WHERE tenant_id = @ctx AND id = @id` e, quando o recurso é de outro tenant, a resposta é a mesma do inexistente (404). `403 TENANT_ACCESS_DENIED` só aparece quando o usuário **é** membro e falta permissão (ex.: editor chamando gestão de membros).
+1. O ticket identifica o **usuário**. O tenant ativo é o claim `active_tenant`, gravado pelo **servidor**: automático com uma só membership; senão `POST /api/v1/session/tenant`, cujo corpo traz um id **só para ser validado** contra as memberships (sem membership → `404`, igual ao inexistente).
+2. A cada requisição o `TenantContextMiddleware` confirma `tenant.status='active'` e `tenant_membership.status='active'` (cache ≤ 60 s, purgado por NOTIFY) e monta `TenantContext{TenantId,UserId,Role}` com o **papel da membership**, não do claim. Cabeçalho `X-Tenant-Id`, `tenantId` no corpo/query/rota **nunca** definem escopo: são ignorados e, nos testes, falham (T5). **DTOs de entrada não têm `tenantId` nem `role`** (teste por reflexão sobre os tipos de request).
+3. Operador: sem tenant por padrão; só com grant vigente (acima). Cada requisição grava `audit_log` (`actor_kind='operator'`). Sem impersonação.
+4. Rotas públicas: tenant do hostname verificado (seção c).
+5. Acesso por id: sempre `WHERE tenant_id=@ctx AND id=@id`; recurso de outro tenant responde **igual ao inexistente** (404). `403 TENANT_ACCESS_DENIED` só para membro sem permissão.
 
 ---
 
 ## (c) Resolução de tenant por hostname verificado (T1–T3)
 
 ### Decisão
-Implementa o ADR-0002 na API.
-
-- **Quem informa o host.** O navegador nunca chama a API pública. O **servidor** do storefront (Next, `proxy.ts`/server components) chama a API com (i) credencial de serviço `X-Service-Key` (segredo só em variável de servidor da Vercel; a API guarda apenas o hash SHA-256 e compara em tempo constante, rotação por duas chaves ativas) e (ii) o host como recebido da Vercel em `X-Catalog-Host`. A API **ignora** `X-Forwarded-Host`, `Forwarded` e o próprio `Host` da requisição para decidir tenant (T2). Sem credencial válida → `401`.
-- **Normalização** em função pura `HostNormalizer` no Domain: aceita só minúsculas, porta, ponto final e IDN→punycode; rejeita (`400 HOST_INVALID`) lista de hosts, vírgula, espaço, `@`, `#`, `/`, `\`, caracteres de controle e hosts de comprimento inválido (T3). A mesma função normaliza o cadastro de `tenant_domain` e a chave de cache (um único ponto de verdade). Rejeição de homóglifos mistos no cadastro: política "um script por rótulo" mais lista curta de bloqueio; revisar no PR do cadastro.
-- **Resolução:** `SELECT … FROM tenant_domain d JOIN tenant t … WHERE d.hostname = @h AND d.status='verified' AND t.status='active'`. Qualquer outro caso (desconhecido, pendente, removido, tenant suspenso ou em offboarding) devolve **a mesma resposta**: `404 SITE_NOT_FOUND`, mesmo corpo, mesmos cabeçalhos, sem `Retry-After` (T1). Sem fallback e sem tenant padrão em nenhuma configuração.
-- **Cache** (`IMemoryCache` por máquina; chave = hostname normalizado → `{tenantId, publicationVersion}`; **TTL positivo ≤ 60 s, negativo ≤ 30 s**, teto de entradas e `SizeLimit` para que Hosts aleatórios não encham a memória; T21). A chave de cache de **dados** deriva sempre de `tenantId` + hostname + versão de publicação (T6); nunca só do hostname nem tag global.
-- **Purge ativo.** Suspender tenant, remover/despromover domínio ou trocar o primário: dentro da mesma transação grava a mudança e executa `NOTIFY tenant_domain_changed, '<hostname>'`; cada máquina da API faz `LISTEN` e remove a entrada. O TTL de 60 s é o **limite superior** se a notificação se perder (reconexão do listener recarrega tudo). Isso fecha a lacuna de várias máquinas Fly que um purge local não cobriria. `LISTEN/NOTIFY` não passa por PgBouncer em modo transação: o listener usa conexão **direta/não-pooled** (a verificar no Neon, risco R4).
-- **Rate limit** do endpoint de resolução por IP do storefront+host (T21): rajada de Hosts aleatórios não gera consulta ilimitada, porque o cache negativo e o limite absorvem.
-- **Verificação de domínio** (`pending→verified`) é ação de `PlatformOperator` com MFA recente, grava `audit_log` e `verified_by` (T7/T8). A prova de controle/HTTPS continua manual na F1 e automatizada na F4 (`docs/05`).
+- **Quem informa o host (I4).** O navegador nunca chama a API pública. O servidor do storefront (BFF) usa `X-Service-Key` + `X-Catalog-Host`, onde o host é o **verificado pela Vercel** (cabeçalho que a Vercel entrega, nunca um valor do cliente). A API ignora `X-Forwarded-Host`, `Forwarded` e o próprio `Host` para decidir tenant (T2). Endpoints públicos **reresolvem o tenant por `X-Catalog-Host` a cada chamada** e **não aceitam `tenantId`** em nenhum parâmetro.
+- **Chave de serviço (I4).** Uma chave **por ambiente** (`service_client`), guardada como hash SHA-256 com comparação em tempo constante; **duas chaves ativas** para rotação com sobreposição; tentativas inválidas têm rate limit (10/min por IP de origem) e geram alerta; **escopo restrito**: só os endpoints públicos de leitura; **sessão/cookie não é aceita** nesses endpoints e **a chave não é aceita** nos endpoints de admin. `X-Service-Key` é **redigida** dos logs. `X-Catalog-Host` é normalizado e limitado a 253 caracteres antes de qualquer uso, log ou chave de cache.
+- **Normalização** em `HostNormalizer` (Domain, função pura): só minúsculas, porta, ponto final e IDN→punycode; rejeita (`400 HOST_INVALID`) lista, vírgula, espaço, `@`, `#`, `/`, `\`, controle e comprimento inválido (T3). Mesma função no cadastro de `tenant_domain` e na chave de cache. Homóglifos no cadastro: um script por rótulo + lista de bloqueio.
+- **Resolução.** `JOIN tenant_domain/tenant WHERE hostname=@h AND d.status='verified' AND t.status='active'`. Desconhecido, pendente, removido, suspenso ou offboarding → **a mesma resposta** `404 SITE_NOT_FOUND`, mesmo corpo e cabeçalhos (T1). Sem tenant padrão.
+- **Cache** por máquina (`IMemoryCache`): hostname normalizado → `{tenantId, publicationVersion}`; TTL positivo ≤ 60 s, negativo ≤ 30 s; `SizeLimit` de 10.000 entradas. Cache de dados: chave com `tenantId`+hostname+versão (T6).
+- **Rate limit (I5).** Particionado por **(`service_client` + host normalizado)** e por `service_client` para misses; **não** por IP (o IP visto é o da Vercel). Orçamento de misses: 60 consultas/min por `service_client`; excedente → `429 RATE_LIMITED`.
+- **Purge (I6).** `NOTIFY tenant_changed` na **mesma transação** da mudança, com payload JSON `{"tenantId":"…","hosts":["a.com","www.a.com"]}` (≤ 8 KB; acima disso, `{"tenantId":"…","all":true}`). Dispara em: suspender/reativar tenant, domínio **verificado**, removido, trocado de primário, mudança de membership e criação/revogação/expiração de grant — o purge cobre **também** o cache de membership e de grants. Cada máquina faz `LISTEN`; o TTL de 60 s é o teto se a notificação se perder; reconexão do listener **limpa todo o cache**. **Fato verificado:** `LISTEN/NOTIFY` não funciona no endpoint pooled do Neon, então o listener usa **conexão direta** (fonte na tabela de fontes). **Verificar:** se uma conexão `LISTEN` permanente impede o compute de suspender por inatividade (custo); alternativa registrada: tabela `change_seq` consultada a cada 10 s no lugar do `LISTEN`. Teste: suspender o compute (ou derrubar a conexão) e confirmar que o listener reconecta, esvazia o cache e a suspensão posterior vale em ≤ 60 s.
+- **Verificação de domínio** (`pending→verified`): ação de `PlatformOperator` com MFA recente, em `platform_audit_log`, `verified_by` (T7/T8). A verificação automática de F4 deve tratar SSRF e *squatting* (notas em `docs/34`).
 
 ### Alternativas
-Fallback para loja padrão (rejeitada no ADR-0002); resolver o host dentro do Next sem a API (duplica a regra e o cache, divide a verdade); cache distribuído (Redis) para o purge (mais um serviço; `LISTEN/NOTIFY` + TTL curto basta nesta escala; reavaliar em 10+ máquinas ou se o NOTIFY falhar nos testes); tenant por cabeçalho em chamada pública (viola ADR-0002).
+Fallback para loja padrão (rejeitada, ADR-0002); resolver o host só no Next (duplica regra e cache); Redis para o purge (mais um serviço; revisar com 10+ máquinas); tenant por cabeçalho em chamada pública (viola ADR-0002). Compatibilidade com `proxy.ts` (ADR-0002 §4): o segmento de rota por tenant deve derivar do **host verificado devolvido por esta API**, nunca de entrada do cliente.
 
 ---
 
 ## (d) RLS no PostgreSQL
 
 ### Decisão
-**SIM, como defesa em profundidade, a partir do F2-01, restrita a tabelas com `tenant_id` de dados do tenant** (`tenant_membership`, `tenant_invitation`, `platform_access_grant`, `audit_log` agora; toda tabela `tenant_id` futura **nasce** com RLS). A aplicação continua obrigada a escopar por tenant: RLS **não** a substitui (`docs/05`). Tabelas de resolução e identidade global (`tenant`, `tenant_domain`, `app_user`, `auth_event`) ficam **fora** de RLS por serem lidas antes de existir contexto; o acesso a elas é por caminhos de código estreitos e testados.
+**SIM, como defesa em profundidade, a partir do F2-01**, nas tabelas de dados de tenant. A aplicação continua obrigada a escopar (`docs/05`). **Allowlist explícita de tabelas isentas** (corrige a regra anterior, que contradizia o modelo): `tenant`, `tenant_domain`, `app_user` e demais tabelas do Identity, `auth_lockout`, `auth_event`, `service_client`, `platform_audit_log`, `data_protection_key`. O teste de arquitetura falha se uma tabela com `tenant_id` fora dessa lista não tiver RLS; a lista só cresce por PR com justificativa.
 
-**Por que já agora:** custa pouco antes de existirem dados, e o teste "INSERT/SELECT cross-tenant falha no banco" do T4/T15 fica completo. Depois de haver catálogo, ligar RLS é migração arriscada e cheia de lock.
-
-### Papéis do banco (essencial)
-- `catalog_migrator`: dono dos objetos, roda migrations; conexão **direta** (não-pooled) por causa de locks de migration.
-- `catalog_app`: papel de runtime, `NOSUPERUSER NOBYPASSRLS`, só DML; **não é dono**. Tabelas com `FORCE ROW LEVEL SECURITY` para que nem o dono contorne por engano.
-- Testes de integração conectam como `catalog_app`. **Armadilha:** o usuário padrão do contêiner PostgreSQL é superusuário e ignora RLS; um teste que use esse papel prova nada. O fixture cria `catalog_app` e a suíte tem um teste que falha se a conexão de teste for superusuária ou tiver `BYPASSRLS`.
+### Papéis do banco (B1) — achado crítico verificado
+No Neon, o papel padrão e os papéis criados no Console/API herdam `neon_superuser`, que inclui **`BYPASSRLS`** (fonte na tabela). Um runtime conectado com esses papéis **ignora toda a RLS**. Logo:
+1. `catalog_app` e `catalog_auth` são criados **por SQL**: `CREATE ROLE catalog_app LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEROLE NOCREATEDB NOREPLICATION` (papéis de SQL não ganham `neon_superuser`). `catalog_migrator` é dono dos objetos; conexão **direta**.
+2. **Checagem no startup e em `/health/ready`:** a API **recusa subir** (e o ready falha) se a conexão tiver `rolsuper`, `rolbypassrls` ou `pg_has_role(current_user,'neon_superuser','member')`; consulta `pg_roles`/`pg_auth_members`.
+3. `FORCE ROW LEVEL SECURITY` sujeita **também o dono** (`catalog_migrator`). Decisão: **não** criar papel com `BYPASSRLS` (**verificar** se o Neon permite criá-lo; mesmo permitindo, evitamos). Seeds e backfills rodam **por tenant**, como `catalog_app` com `set_config` do tenant; passos de migration que precisam atravessar tenants usam política **explícita** `… TO catalog_migrator USING (true)` presente só nas tabelas que a migration toca, fora do runtime.
+4. `ALTER DEFAULT PRIVILEGES` do `catalog_migrator` concede a `catalog_app` só DML nas tabelas novas; `REVOKE ALL … FROM PUBLIC`.
+5. **Smoke obrigatório** contra o Neon de staging, no **endpoint pooled**, rodando a suíte de RLS (quando o staging existir; antes disso a lacuna fica registrada no PR). Conexão com `SSL Mode=VerifyFull` (equivalente a `sslmode=verify-full`).
+6. Testes de integração conectam como `catalog_app`; um teste falha se a conexão for superusuária ou tiver `BYPASSRLS` (o usuário padrão do contêiner é superusuário).
 
 ### Contexto por conexão/pool
-Um `SET` de sessão **vaza** quando a conexão volta ao pool (Npgsql) ou é multiplexada (PgBouncer em modo transação, o que o endpoint pooled do Neon usa — **verificar na documentação do provedor no F2-01**). Logo, a regra é **escopo de transação**:
-
+`SET` de sessão vaza pelo pool do Npgsql e não funciona no PgBouncer em modo transação do Neon (fonte). Regra: **escopo de transação**, nesta ordem:
 ```sql
--- primeira instrução de toda unidade de trabalho com acesso a tenant
-SELECT set_config('app.tenant_id', @tenant_id::text, true);  -- true = LOCAL: some no COMMIT/ROLLBACK
-SELECT set_config('app.user_id',   @user_id::text,   true);
+SET TRANSACTION READ ONLY;    -- só quando app.access_mode será 'read' (grant de leitura)
+SELECT set_config('app.tenant_id',   @tenant_id::text, true);   -- true = local à transação
+SELECT set_config('app.user_id',     @user_id::text,   true);
+SELECT set_config('app.access_mode', @mode,            true);   -- 'write' | 'read'
 ```
+- `ITenantUnitOfWork.BeginAsync(TenantContext)` abre a transação e executa isso. Com `EnableRetryOnFailure`, usa-se `strategy.ExecuteAsync(async () => { tx; set_config; … })` (I9): transação manual dentro da estratégia de execução, nunca fora.
+- **Falha fechada:** ausente → `NULL` → zero linhas; `INSERT` negado por `WITH CHECK`. Um `DbCommandInterceptor` falha o comando de um `DbContext` de tenant **fora de transação com contexto**; teste prova a falha.
+- Parâmetro `uuid`, nunca concatenado, nunca do usuário.
+- Npgsql com PgBouncer: prepared statements de protocolo são suportados (fonte); **verificar** a combinação `Max Auto Prepare`/multiplexing recomendada na versão do Npgsql do PR S1.
 
-- Toda leitura/escrita de dados de tenant passa por `ITenantUnitOfWork.BeginAsync(TenantContext)`, que abre a transação e executa o `set_config` antes de qualquer coisa. Um `DbTransactionInterceptor`/guarda registra erro se um `DbContext` de tenant executar fora de transação com contexto.
-- **Falha fechada:** as funções leem `current_setting('app.tenant_id', true)`; ausente ou vazio vira `NULL`, o predicado é falso e a consulta devolve zero linhas (e `INSERT` é negado pelo `WITH CHECK`). Esquecer o contexto produz tela vazia, não vazamento.
-- O valor é sempre passado como parâmetro `uuid` (nunca concatenado) e nunca vem do usuário: é o `TenantContext` já validado.
-
-### Esboço das políticas
+### Esboço das políticas (predicado com `(SELECT …)` para avaliar uma vez por consulta)
 ```sql
-CREATE SCHEMA IF NOT EXISTS app;
-CREATE FUNCTION app.current_tenant_id() RETURNS uuid
-  LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid $$;
-CREATE FUNCTION app.current_user_id() RETURNS uuid
-  LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('app.user_id', true), '')::uuid $$;
+CREATE FUNCTION app.current_tenant_id() RETURNS uuid LANGUAGE sql STABLE
+  AS $$ SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid $$;
+CREATE FUNCTION app.current_user_id() RETURNS uuid LANGUAGE sql STABLE
+  AS $$ SELECT NULLIF(current_setting('app.user_id', true), '')::uuid $$;
+CREATE FUNCTION app.can_write() RETURNS boolean LANGUAGE sql STABLE
+  AS $$ SELECT current_setting('app.access_mode', true) = 'write' $$;
 
 ALTER TABLE tenant_membership ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenant_membership FORCE  ROW LEVEL SECURITY;
-CREATE POLICY membership_by_tenant ON tenant_membership FOR ALL TO catalog_app
-  USING (tenant_id = app.current_tenant_id())
-  WITH CHECK (tenant_id = app.current_tenant_id());
--- no login ainda não há tenant ativo: o usuário enxerga as PRÓPRIAS memberships (políticas permissivas somam por OR)
-CREATE POLICY membership_own ON tenant_membership FOR SELECT TO catalog_app
-  USING (user_id = app.current_user_id());
+CREATE POLICY m_by_tenant ON tenant_membership FOR ALL TO catalog_app
+  USING (tenant_id = (SELECT app.current_tenant_id()))
+  WITH CHECK (tenant_id = (SELECT app.current_tenant_id()) AND (SELECT app.can_write()));
+CREATE POLICY m_own ON tenant_membership FOR SELECT TO catalog_app          -- login lista as próprias
+  USING (user_id = (SELECT app.current_user_id()));
 
-ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit_log FORCE  ROW LEVEL SECURITY;
-CREATE POLICY audit_select ON audit_log FOR SELECT TO catalog_app USING (tenant_id = app.current_tenant_id());
-CREATE POLICY audit_insert ON audit_log FOR INSERT TO catalog_app WITH CHECK (tenant_id = app.current_tenant_id());
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM catalog_app;   -- append-only
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;  ALTER TABLE audit_log FORCE ROW LEVEL SECURITY;
+CREATE POLICY a_sel ON audit_log FOR SELECT TO catalog_app USING (tenant_id = (SELECT app.current_tenant_id()));
+CREATE POLICY a_ins ON audit_log FOR INSERT TO catalog_app WITH CHECK (tenant_id = (SELECT app.current_tenant_id()));
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM catalog_app;              -- append-only
+
+-- grants: o operador enxerga os PRÓPRIOS (B2); o owner enxerga os do tenant
+CREATE POLICY g_operator ON platform_access_grant FOR SELECT TO catalog_app USING (operator_user_id = (SELECT app.current_user_id()));
+CREATE POLICY g_tenant   ON platform_access_grant FOR ALL    TO catalog_app USING (tenant_id = (SELECT app.current_tenant_id()))
+  WITH CHECK (tenant_id = (SELECT app.current_tenant_id()) AND (SELECT app.can_write()));
 ```
-Eventos de plataforma sem tenant (`tenant_id null`) usam um caminho separado, com papel/função próprios e revisão específica; não entram no escopo permissivo acima.
+### Caminhos anteriores ao contexto (B2) — cada um com política ou função estreita
+| Caminho | Mecanismo |
+|---|---|
+| Aceitar convite (a pessoa ainda não tem membership) | Função `app.accept_invitation(token_hash bytea, user_id uuid)` `SECURITY DEFINER SET search_path = pg_catalog, public`, dona `catalog_definer` (**NOLOGIN, sem BYPASSRLS**) com políticas explícitas `TO catalog_definer` apenas para `SELECT` do convite por `token_hash` e `INSERT` da membership; `REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO catalog_app`. A função valida validade, uso único e e-mail confirmado. |
+| Login listando memberships | Política `m_own` (acima) |
+| Operador lê seus grants | Política `g_operator` |
+| Ações de plataforma sem tenant | `platform_audit_log` com `INSERT` liberado a `catalog_app` e `SELECT` só quando o usuário do contexto é operador (`EXISTS` em `app_user` com `platform_role='operator'`); sem `UPDATE/DELETE` |
+| Grant `read` imposto **no banco** | Transação `READ ONLY` + `app.access_mode='read'` + `WITH CHECK (… AND can_write())` em todas as políticas de escrita |
+| Retenção e exclusão | Papel `catalog_retention` (I7), seção e |
 
-### Como testar (obrigatório no PR que liga RLS)
-1. Mesma tabela, dois tenants, conexão `catalog_app`: com contexto A só vê A; com B só vê B; sem contexto vê 0; `INSERT` de linha do tenant B no contexto A falha.
-2. **Poluição de pool:** `Maximum Pool Size=1`, 200 requisições alternando A/B/sem-contexto, em paralelo e sequencial; nunca aparece linha do outro. Repetir contra um **PgBouncer em modo transação** no Testcontainers (se a imagem estiver disponível; senão registrar como lacuna).
-3. Teste de arquitetura: toda tabela com coluna `tenant_id` tem `relrowsecurity` **e** `relforcerowsecurity` e ao menos uma política (consulta a `pg_class`/`pg_policies`); quebra o CI se uma migration futura esquecer.
-4. Conexão de teste não é superusuária nem `BYPASSRLS`.
-5. Custo: medir o `set_config` por transação num teste de carga pequeno; critério de reversão se o p95 piorar sem justificativa (risco R5 do plano).
+### Mais regras (I8)
+Views sobre tabelas de tenant só com `security_invoker = true`; funções `SECURITY DEFINER` sempre com `SET search_path`; **FK composta** `(tenant_id, id)` em toda tabela filha de entidade de tenant (T4); `catalog_app` não é dono de nada.
+
+### Como testar (obrigatório no PR S1; cada caminho da tabela acima tem teste)
+1. Dois tenants, conexão `catalog_app`: A só vê A, B só vê B, sem contexto 0 linhas, INSERT cross-tenant falha.
+2. **Poluição de pool:** `Maximum Pool Size=1`, 200 requisições alternando A/B/sem contexto, em paralelo e em sequência; e **contra PgBouncer em modo transação no Testcontainers — obrigatório (I9)**, não opcional.
+3. Teste de arquitetura com a allowlist de isentas (I8); conexão não superusuária/BYPASSRLS; startup recusa papel com `neon_superuser`.
+4. Comando fora de transação com contexto falha; grant `read` tenta `INSERT` → erro do banco; convite aceito por função estreita não lê convite de outro tenant.
+5. Custo do `set_config` medido em S1: critério de reversão = acréscimo de mais de 5 ms por transação no p50 em teste local de 1.000 transações, ou decisão do revisor.
 
 ### Alternativas
-**NÃO** (só aplicação): mais simples, mas T4/T15 ficam sem rede de segurança e um esquecimento de filtro vira vazamento. **SÓ DEPOIS** do catálogo: mais tarde é mais caro e arriscado (`docs/05` já admite RLS "após testes robustos"; este ADR define esses testes). **Banco por tenant**: rejeitado no ADR-0001. **`SET` de sessão com `RESET` ao devolver**: frágil com PgBouncer e com exceções no meio; rejeitado.
-
-### Condição para recuar
-Se a medição ou o PgBouncer do provedor tornarem o `SET LOCAL` inviável, a alternativa é conexão não-pooled por requisição de tenant ou desligar RLS, mantendo a suíte cross-tenant. Qualquer recuo exige emenda a este ADR.
+NÃO (só aplicação), SÓ DEPOIS do catálogo, banco por tenant (ADR-0001) e `SET` de sessão com `RESET` (frágil no pooler) foram rejeitadas. **Recuo:** se o pooler ou a medição inviabilizarem, conexão direta por requisição de tenant ou desligar RLS por migration reversível, mantendo a suíte cross-tenant; exige emenda a este ADR.
 
 ---
 
-## (e) Retenção de logs, auditoria e operador autorizado
+## (e) Retenção de logs, auditoria e operador
 
 ### Prazos propostos — decisão do proprietário com orientação jurídica (Q1)
-A LGPD não fixa prazo em dias para logs: exige finalidade, necessidade, minimização e eliminação ao fim do tratamento. O Marco Civil da Internet (Lei 12.965/2014, art. 15) prevê guarda de registros de acesso a aplicações por 6 meses por provedores de aplicações constituídos como pessoa jurídica com atividade econômica organizada; **se e como isso se aplica à plataforma é ponto para o jurídico** — o 6 meses abaixo é só o piso conservador. Os prazos são **propostas**:
+A LGPD não fixa dias para logs: exige finalidade, necessidade, minimização e eliminação ao fim do tratamento. O Marco Civil (Lei 12.965/2014, art. 15) prevê guarda de registros de acesso a aplicações por 6 meses para provedores constituídos como pessoa jurídica com atividade econômica organizada; **se se aplica à plataforma é ponto jurídico** (não confirmado por fonte oficial nesta revisão — **verificar**). Propostas:
 
-| Dado | Proposta | Justificativa | 
+| Dado | Proposta | Justificativa |
 |---|---|---|
-| Logs operacionais da API (sem IP, sem PII, com `tenantId`/`traceId`) | 30 dias | Suporte e diagnóstico; minimização |
-| Registros de acesso com IP (borda e `auth_event`) | 6 meses com IP completo; depois IP truncado (/24, /64) até 12 meses; depois apagar | Piso do Marco Civil se aplicável; investigação de abuso; minimização depois |
-| `auth_event` sem IP (login, reset, MFA, troca de papel) | 12 meses | Investigar conta comprometida e provar quem fez o quê |
-| `audit_log` de tenant (mudanças de catálogo, membros, marca) | Enquanto o tenant existir + 6 meses após offboarding; depois anonimizar `actor_user_id` e apagar | Prestação de contas ao cliente; encerra com o contrato (T23) |
-| `platform_access_grant` e ações de operador | 24 meses | Evidência para o cliente e para o jurídico sobre acesso da plataforma |
-| Backups/PITR | O que o plano contratado do banco fornecer; **documentar o prazo efetivo** e reaplicar exclusões após restore (T23) | A janela real depende do plano (`docs/12`); não assumir |
+| Logs operacionais (sem IP/PII, com `tenantId`/`traceId`) | 30 dias | Diagnóstico; minimização |
+| Registros de acesso com IP (borda, `auth_event`) | 6 meses com IP completo; depois IP truncado (/24, /64) até 12 meses; depois apagar | Piso do art. 15 se aplicável; abuso; minimização |
+| `auth_event` sem IP | 12 meses | Investigar conta comprometida |
+| `audit_log` de tenant | Enquanto o tenant existir + 6 meses após offboarding; depois anonimizar `actor_user_id` e apagar | Prestação de contas ao cliente; encerra com o contrato |
+| `platform_access_grant`, `platform_audit_log` | 24 meses | Evidência ao cliente e ao jurídico |
+| Backups/PITR | O que o plano contratado fornecer; **documentar o prazo efetivo** e reaplicar exclusões após restore (T23) | Depende do plano (`docs/12`) |
 
-Exclusão por rotina agendada com relatório (contagem apagada) e teste em staging. Tudo parametrizado; o que o proprietário decidir substitui esta tabela.
+**Imutabilidade × retenção (I7):** `audit_log` é append-only para `catalog_app`; a exclusão por prazo é feita só pelo papel `catalog_retention` (NOLOGIN usado por um job), com política `FOR DELETE USING (at_utc < now() - interval '<prazo>')` e **cada execução registrada em `platform_audit_log`** com contagens. `identifier_hash` = **HMAC-SHA256 com segredo do servidor** (não hash simples; resiste a dicionário de e-mails). **Direitos do titular** (acesso, correção, eliminação) e quem é **controlador e quem é operador** de cada dado (plataforma × cliente lojista) são pergunta jurídica ligada à Q1 e a D-15 de `docs/18`. O job de retenção é a fatia S8 do plano.
 
 ### Operador autorizado — proposta de papel; a pessoa é decisão humana (Q3)
-- Papel `PlatformOperator`: **no máximo 2 contas nominais**, nunca compartilhadas, criadas por comando de CLI/seed executado fora da API (sem endpoint público para promover operador), MFA obrigatório, sessão curta (seção a).
-- Acesso a dados de tenant só com `platform_access_grant` (motivo, ≤4 h, `read` por padrão), visível ao `TenantOwner` em `GET /api/v1/tenant/access-grants`, sem impersonação (T22).
-- Acesso de emergência ("break-glass"): fora do F2-01; se o proprietário quiser, vira ADR separado.
-- **Quem exerce o papel é decisão do proprietário** (Q3). Recomendação: iniciar com uma única conta, a do proprietário, até existir segunda pessoa de confiança.
+No máximo 2 contas nominais, criadas por CLI fora da API, MFA obrigatório, sessão curta, grants (seção b). Break-glass fora de escopo (a válvula de emergência é só a leitura de 1 h da seção b, sujeita à Q9). **Quem exerce o papel é decisão do proprietário**; recomendação: só o proprietário no início.
 
 ---
 
-## (f) Estrutura da solução .NET 10, erros, API e observabilidade
+## (f) Solução .NET 10, erros, API e observabilidade
 
-### Layout (segue `docs/04`)
+### Layout (`docs/04`)
 ```
 services/api/
-  global.json                      # SDK 10.0.x fixado, rollForward latestFeature
-  Directory.Build.props            # Nullable, TreatWarningsAsErrors, analisadores
-  Directory.Packages.props         # gestão central de pacotes
-  Catalog.sln
-  src/
-    Catalog.Domain/                # entidades, VO, HostNormalizer, ErrorCodes; sem EF/HTTP
-    Catalog.Application/           # casos de uso por feature, ports, Result, políticas
-    Catalog.Infrastructure/        # EF Core 10, Identity stores, RLS, cache, e-mail, LISTEN/NOTIFY
-    Catalog.Api/                   # Minimal APIs por feature, auth, middlewares, mapeamento Result→HTTP
-  tests/
-    Catalog.UnitTests/
-    Catalog.IntegrationTests/      # WebApplicationFactory + Testcontainers PostgreSQL real
-  openapi/catalog-v1.json          # contrato versionado, diff no CI
+  global.json  Directory.Build.props  Directory.Packages.props  Catalog.sln
+  src/ Catalog.Domain  Catalog.Application  Catalog.Infrastructure  Catalog.Api
+  tests/ Catalog.UnitTests  Catalog.IntegrationTests   # WebApplicationFactory + Testcontainers
+  openapi/catalog-v1.json
 ```
-Dependências: `Api → Application → Domain`; `Infrastructure → Application/Domain` (docs/04). Features no F2-01: `Tenants`, `Identity`, `Memberships`, `Audit`. Sem MediatR, sem repositório genérico (docs/04); `DbContext` atrás de portas de caso de uso onde há fronteira externa.
+`Api → Application → Domain`; `Infrastructure → Application/Domain`. Features: `Tenants`, `Identity`, `Memberships`, `Audit`. Sem MediatR nem repositório genérico. **Testes de tempo usam `FakeTimeProvider`**; o código usa `TimeProvider`, nunca `DateTime.UtcNow`.
+
+### Limites da API (I11)
+Kestrel/pipeline: corpo máximo 64 KiB (uploads têm rota própria no F2-05); paginação padrão 50, máximo 200; `RequestTimeout` 15 s; `Limits.MaxRequestHeadersTotalSize` reduzido; `AllowedHosts` explícito; todos configuráveis.
 
 ### Result Pattern e ProblemDetails
-`Result`/`Result<T>` com `AppError(Code, Message, Kind, FieldErrors?)`; `ErrorKind` → HTTP em **uma** função central (`ResultHttpMapper`): `Validation→400`, `Unauthenticated→401`, `Forbidden→403`, `NotFound→404`, `Conflict→409`, `BusinessRule→422`, `RateLimited→429`, `Unavailable→503`. Falha imprevista: `IExceptionHandler` global → 500 com corpo genérico + `traceId`, detalhe só no log (AGENTS.md, invariante 6). Entidades EF nunca saem da API (DTOs).
+`Result`/`Result<T>` com `AppError(Code, Message, Kind, FieldErrors?)`; `ResultHttpMapper` central: `Validation→400`, `Unauthenticated→401`, `Forbidden→403`, `NotFound→404`, `Conflict→409`, `BusinessRule→422`, `RateLimited→429`, `Unavailable→503`. Imprevisto: `IExceptionHandler` global → 500 genérico + `traceId`. Entidades EF nunca saem da API.
 
-Códigos estáveis novos (somados à tabela de `docs/07`; cada código existe em um único lugar do código, tem teste de status e mensagem e é listado no OpenAPI):
+Códigos estáveis novos (somados a `docs/07`):
 
 | Code | HTTP | Mensagem pública |
 |---|---|---|
 | AUTH_INVALID_CREDENTIALS | 401 | E-mail ou senha incorretos. |
 | AUTH_SESSION_EXPIRED | 401 | Sua sessão expirou. Entre novamente. |
 | AUTH_MFA_REQUIRED | 401 | Confirme o segundo fator para continuar. |
+| AUTH_REAUTH_REQUIRED | 401 | Confirme sua senha para continuar. |
 | AUTH_RATE_LIMITED | 429 | Muitas tentativas. Tente novamente em instantes. |
+| RATE_LIMITED | 429 | Muitas solicitações. Tente novamente em instantes. |
 | CSRF_INVALID | 403 | Não foi possível confirmar a origem da solicitação. |
 | ORIGIN_NOT_ALLOWED | 403 | Origem não permitida. |
 | HOST_INVALID | 400 | Endereço do site inválido. |
 | SITE_NOT_FOUND | 404 | Site não encontrado. |
-| TENANT_ACCESS_DENIED | 403 | Você não tem permissão para esta operação. (só para membro sem permissão) |
-| TENANT_NOT_FOUND | 404 | Não encontrado. (inclui "sem acesso", anti-enumeração) |
+| TENANT_ACCESS_DENIED | 403 | Você não tem permissão para esta operação. (só membro sem permissão) |
+| TENANT_NOT_FOUND | 404 | Não encontrado. (inclui "sem acesso") |
 | LAST_OWNER_REQUIRED | 422 | A loja precisa de ao menos um proprietário. |
+| INVITATION_INVALID | 422 | Convite inválido ou expirado. |
 | VALIDATION_FAILED | 400 | Confira os campos informados. |
 | SERVICE_KEY_INVALID | 401 | Credencial de serviço inválida. |
 | INTERNAL_ERROR | 500 | Não foi possível concluir. Tente novamente. |
 
-Exemplo de resposta (RFC 9457, `Content-Type: application/problem+json`), erro de validação:
 ```json
 {
   "type": "https://docs.plataforma.exemplo/errors/validation-failed",
@@ -249,56 +274,73 @@ Exemplo de resposta (RFC 9457, `Content-Type: application/problem+json`), erro d
   "fieldErrors": { "email": ["Informe um e-mail válido."] }
 }
 ```
-`traceId` é o do W3C trace context; o domínio `.exemplo` segue o placeholder de `docs/07` até existir o domínio real (Q6). Nenhuma resposta contém stack, SQL, caminho de arquivo nem se o tenant "existe".
+Sem stack, SQL, caminho nem existência de tenant. O domínio `.exemplo` é placeholder até Q6.
 
 ### Versionamento e OpenAPI
-Prefixo **`/api/v1/`** (Asp.Versioning). Isto **emenda** `docs/07`, cujo contrato inicial não tem versão; ao aceitar o ADR atualizar o doc. Mudança incompatível = `/v2` com período de convivência. OpenAPI com o gerador nativo do .NET 10 (`Microsoft.AspNetCore.OpenApi`), arquivo exportado no build para `openapi/catalog-v1.json` e **comparado no CI** (detecção de breaking change por ferramenta de diff de OpenAPI; escolher no PR 1); o front consome tipos gerados desse arquivo (`docs/07`).
+Prefixo `/api/v1/` (Asp.Versioning); OpenAPI nativo do .NET 10 exportado para `openapi/catalog-v1.json` e comparado no CI com ferramenta de diff de OpenAPI (escolher no PR S0). Tipos do front gerados desse arquivo.
 
-### Health, logs, métricas
-- `GET /health/live`: processo vivo, **sem** dependências. `GET /health/ready`: banco responde (timeout curto) e migrations esperadas aplicadas; corpo mínimo `{"status":"ready"}`, sem detalhe de versão nem de dependência. Expostos só para o health check do Fly e para operadores; sem dados de tenant.
-- Logs JSON estruturados (Serilog) com `timeUtc, level, traceId, requestId, tenantId, userId (guid), releaseVersion, operation, durationMs` (`docs/14`). `tenantId` entra por escopo de log depois do `TenantContextMiddleware`. **Nunca** logar corpo de requisição, query string, cabeçalhos `Authorization/Cookie/Set-Cookie` nem e-mail/telefone: o request logging registra método, **rota templada**, status e duração. Redação em duas camadas: política de destructuring e enricher que mascaram propriedades `email, phone, password, token, authorization, cookie, set-cookie`, mais um teste automatizado com valores sentinela (T13). Não se loga o hostname bruto vindo de fora sem normalizar.
-- Métricas e traces com OpenTelemetry (`traceId` propagado do storefront/admin para a API); alarmes ficam com o plano de operação (`docs/14`), fora do F2-01.
+### Health, logs
+`/health/live` (sem dependências) e `/health/ready` (banco, migrations e **checagem do papel de banco**, seção d), corpo mínimo. Logs JSON Serilog: `timeUtc, level, traceId, requestId, tenantId, userId, releaseVersion, operation, durationMs`; request logging registra método, **rota templada**, status e duração; nunca corpo, query string, `Authorization`, `Cookie`, `Set-Cookie`, **`X-Service-Key`**, e-mail ou telefone; destructuring policy + enricher de redação, com teste de sentinelas (T13). OpenTelemetry com `traceId` propagado.
 
 ---
 
-## (g) Como storefront e admin consomem a API; CORS e cookies
+## (g) Consumo da API, CORS e cookies
 
 ### Decisão
-- **Storefront (Next):** só o **servidor** chama a API (`X-Service-Key` + `X-Catalog-Host`, seção c). O navegador do visitante **nunca** fala com a API nem recebe a chave. Funciona como BFF de leitura: o Next monta as páginas e controla o cache de rota por tenant (T16). Cookies de sessão de admin **nunca** são emitidos nos domínios das lojas.
-- **Admin (React/Vite) — futuro:** fala **direto** com a API, sem BFF, por cookie `HttpOnly`. Sem token em `localStorage`. Pré-requisito: admin e API no **mesmo site** (mesmo domínio registrável), p.ex. `admin.<domínio-da-plataforma>` e `api.<domínio-da-plataforma>`, de modo que `SameSite=Strict` funcione e o cookie `__Host-cat.sid` (host-only, emitido pelo host da API) seja enviado só ao host da API (T17). O domínio da plataforma é a **pergunta Q6**; sem ele o desenho cai na alternativa abaixo.
-- **CORS (T18):** negado por padrão. Allowlist **exata**, configurada (`Cors:AllowedOrigins`, ex.: a origem do admin por ambiente), `AllowCredentials` só para essas origens, **sem `*`, sem refletir `Origin`, sem curinga de subdomínio**. Origens de lojas verificadas só entrariam para endpoints públicos acessados pelo navegador, que **não existem** no F2-01. Preflight de origem fora da lista responde sem `Access-Control-Allow-*`. Preview `*.vercel.app` nunca entra na allowlist de produção; ambientes de preview usam banco/chaves próprios (T23).
-- **Cookies (T17):** `__Host-` + `Secure` + `HttpOnly` + `SameSite=Strict`, sem `Domain`; CSRF conforme (a). Cookie de A não é enviado a B porque o host da API é um só e o admin troca o **tenant ativo** dentro da sessão, sem criar cookie por tenant.
-- **Cabeçalhos de resposta:** `Cache-Control: private, no-store` em toda resposta autenticada (T16); `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-site` na API; CSP no admin e no storefront (`docs/11`).
+- **Storefront:** só o **servidor** Next chama a API (seção c). Nada de cookie de admin nos domínios das lojas.
+- **Admin (futuro):** direto na API, sem BFF, cookie HttpOnly. Pré-requisito: admin e API no **mesmo site** (`admin.<domínio>` e `api.<domínio>`; Q6). **Domínios das lojas e de previews nunca ficam sob o domínio registrável do admin/API**; se lojas usarem subdomínios da plataforma (Q8), esse sufixo precisa ser **outro domínio registrável** ou entrar na Public Suffix List, para que `SameSite` e cookies não cruzem lojas (T17).
+- **CORS (T18):** negado por padrão; allowlist **exata** (`Cors:AllowedOrigins`, a origem do admin por ambiente), `AllowCredentials` só para elas; sem `*`, sem refletir `Origin`, sem curinga. Preflight de origem fora da lista não recebe `Access-Control-Allow-*`. Previews `*.vercel.app` nunca na allowlist de produção.
+- **Cookies (T17):** `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`, sem `Domain` (refina o "Lax ou Strict" do `docs/34`). O admin troca o tenant ativo **dentro** da sessão.
+- **Cabeçalhos:** `Cache-Control: private, no-store` em respostas autenticadas; HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-site`; CSP no admin e storefront (`docs/11`).
 
 ### Alternativas
-| Opção | Prós | Contras | Veredito |
-|---|---|---|---|
-| **A. Admin direto na API, mesmo site (escolhida)** | Menos peças, cookie fica no host da API, CSRF/CORS testáveis | Exige domínio comum (Q6) e CORS com credenciais | Escolhida |
-| B. Admin com reescrita same-origin (a Vercel repassa `/api/*` à API) | Sem CORS para o admin | A API vê o IP da Vercel (rate limit por IP perde valor), precisa de segredo de borda para confiar em IP encaminhado, mais um salto | Plano B se não houver domínio comum |
-| C. BFF completo para o admin | Esconde a API do navegador | Segundo backend a operar e testar para pouco ganho agora | Reavaliar se surgir necessidade de agregar chamadas |
-| D. Navegador do visitante chama a API pública direto | Menos latência | Exige CORS por loja, expõe a API, enfraquece T2/T18 | Rejeitada na F2 |
+| Opção | Veredito |
+|---|---|
+| **A. Admin direto na API, mesmo site** | Escolhida |
+| B. Reescrita same-origin da Vercel | Plano B sem domínio comum; a API vê o IP da Vercel (rate limit por IP perde valor) e exige segredo de borda |
+| C. BFF completo para o admin | Segundo backend; reavaliar se precisar agregar chamadas |
+| D. Navegador do visitante chama a API pública | Rejeitada na F2 |
 
 ---
 
-## Consequências gerais
-- Todo recurso novo passa a ter: política de autorização por permissão, `tenant_id` com FK composta e RLS, teste A×B, código de erro estável e entrada no OpenAPI. O CI quebra se uma tabela com `tenant_id` não tiver RLS.
-- Mais trabalho no F2-01 (auth, MFA, RLS, resolução com purge) do que "só login", em troca de fechar T1–T6, T11, T17, T18, T21 e T22 antes do primeiro dado de catálogo.
-- Produção continua bloqueada até: provedor de e-mail (Q5), domínio da plataforma (Q6), operador definido (Q3), prazos de log decididos (Q1) e revisão de segurança independente.
-- **Rollback:** migrations são aditivas (expand); desfazer o F2-01 = desligar a feature/rota e manter as tabelas vazias; RLS pode ser desativada por migration reversível sem perda de dados (`DISABLE ROW LEVEL SECURITY`), deixando o escopo só na aplicação.
+## Emendas a outros documentos quando este ADR for aceito (I12)
+| Documento | Emenda |
+|---|---|
+| `docs/07` | Prefixo `/api/v1`; rotas públicas por slug (`/api/public/sites/{siteSlug}/…`) passam a resolver por `X-Catalog-Host` com chave de serviço; `/api/admin/*` vira `/api/v1/…` com o tenant da **sessão**; tabela de códigos ganha os novos |
+| `docs/11` | MFA de operador passa de "recomendado" a **obrigatório**; revisão e retenção conforme (e) |
+| `docs/34` | T17: `SameSite=Strict`; notas de SSRF na verificação automática (F4) em T7/T8/T20 e de *squatting* de hostname em T7/T8 |
+| `docs/06` | Tabelas e colunas da seção (b) |
+| ADR-0002 §4 | O segmento de rota por tenant do `proxy.ts` deriva do host verificado devolvido por esta API |
 
-## Perguntas abertas ao proprietário
+## Consequências gerais
+- Todo recurso novo: política por permissão, `tenant_id` com FK composta e RLS (ou entrada justificada na allowlist), teste A×B, código estável e OpenAPI. O CI quebra se faltar RLS.
+- Produção continua bloqueada até Q1, Q3, Q5, Q6 e a nova revisão de segurança, além do smoke de RLS no Neon pooled.
+- **Rollback:** migrations aditivas; desfazer o F2-01 = desligar rotas e manter tabelas vazias; RLS desligável por migration reversível.
+
+## (A) Decisões técnicas a validar na revisão (não são do proprietário)
+| # | Decisão | Onde |
+|---|---|---|
+| T-1 | RLS desde o F2-01 e o recuo descrito | (d); antes "Q4" |
+| T-2 | `/api/v1`, Serilog, Asp.Versioning | (f); antes "Q7" |
+| T-3 | B3 [A]: sem tabela de sessões no F2 | (a) |
+| T-4 | Identity com PBKDF2 220.000 e Argon2id adiado | (a) |
+| T-5 | `LISTEN/NOTIFY` em conexão direta, com fallback por polling | (c) |
+| T-6 | Papel `catalog_auth` separado e `catalog_definer` para o aceite de convite | (a), (d) |
+
+## (B) Perguntas ao proprietário
 | # | Pergunta | Recomendação | Bloqueia |
 |---|---|---|---|
-| Q1 | Prazos de retenção da tabela (e). Confirmar com o jurídico a aplicação do art. 15 do Marco Civil à plataforma. | Adotar a tabela proposta | Produção (não o F2-01) |
-| Q2 | MFA obrigatório também para `TenantOwner`? | Oferecer no F2; exigir a partir da F3 (estoque) ou quando houver mais de um membro | Política de login |
-| Q3 | Quem é o `PlatformOperator`? Quantas contas? O `read`/`write` de operador exige confirmação do owner? | Uma conta (o proprietário); `read` com motivo; `write` só com confirmação do owner | Operação em produção |
-| Q4 | Aprova RLS (SIM, a partir do F2-01) e o recuo descrito em (d)? | Aprovar | Slice de RLS do plano |
-| Q5 | Qual provedor de e-mail transacional (reset, convite)? Custo e dados pessoais envolvidos. | Escolher antes do staging; no F2-01 usar remetente falso | Reset/convite em produção |
-| Q6 | Qual é o domínio da plataforma (admin e API no mesmo site)? | Registrar um domínio próprio para `admin.` e `api.` | Desenho de cookie/CORS definitivo |
-| Q7 | Confirma `/api/v1` (emenda a `docs/07`) e Serilog como biblioteca de logs? | Confirmar | PR 1 |
+| Q1 | Prazos de retenção de (e); jurídico confirma o art. 15 do Marco Civil, direitos do titular e quem é controlador/operador | Adotar a tabela | Produção |
+| Q2 | MFA obrigatório também para `TenantOwner`? | Oferecer no F2; exigir a partir da F3 ou com mais de um membro | Política de login |
+| Q3 | Quem é o `PlatformOperator`, quantas contas? | Uma conta, o proprietário | Operação |
+| Q5 | Provedor de e-mail transacional (reset, convite, avisos) | Escolher antes do staging | Produção |
+| Q6 | Domínio da plataforma, com `admin.` e `api.` no mesmo site | Registrar um domínio próprio | Cookie/CORS definitivos |
+| Q8 | Lojas terão subdomínio da plataforma ou **só domínio próprio**? | Só domínio próprio no início | Cookies, PSL, TLS |
+| Q9 | Aceita o **auto-grant de emergência** (leitura, ≤ 1 h, com notificação ao owner)? | Aceitar | Fluxo de suporte |
+| Q10 | Plano e custo do Neon e do Fly (PITR, compute sem suspender, número de máquinas) | Decidir antes do staging; custos não estimados aqui | Staging |
 
 ## Evidências
-Nenhuma execução própria ainda: este ADR é documentação. Verificado no ambiente de trabalho: SDK .NET 10.0.400 instalado; daemon Docker 20.10 responde (`docker info`); sem `psql` local. Fontes internas: `docs/04`, `05`, `06`, `07`, `10`, `11`, `12`, `14`, `18`, `21`, `23`, `25`, `34`. Itens marcados "verificar" (política de PgBouncer do Neon, `IterationCount` do hasher, suporte a passkeys, `LISTEN/NOTIFY` fora do pooler) são para checar na documentação oficial no PR correspondente, não afirmações deste ADR.
+Documentação apenas. Ambiente: SDK .NET 10.0.400, Docker 20.10.22 com daemon respondendo, sem `psql` local. Fontes externas na tabela do início. **Ainda "verificar":** valor padrão exato de `ValidationInterval` no ASP.NET Core 10; se o Neon aceita criar papel `BYPASSRLS` e se `LISTEN` permanente impede suspensão do compute; opções de Npgsql com PgBouncer; garantia de uso único do token de reset por stamp; aplicação do art. 15 do Marco Civil; maturidade de passkeys no Identity do .NET 10.
 
 ## Condição de revisão
-Rever ao aprovar o primeiro cliente com SSO, ao passar de 10 tenants ou 2 máquinas de API com o NOTIFY instável, se o provedor de banco inviabilizar `SET LOCAL`, ou após incidente de auth/tenancy. Mudança na decisão de RLS ou do modelo de papéis exige novo ADR.
+Rever com SSO, mais de 10 tenants ou NOTIFY instável, se o provedor inviabilizar `set_config` por transação, se a revogação de sessão individual virar requisito, ou após incidente de auth/tenancy. Mudança em RLS ou no modelo de papéis exige novo ADR.
