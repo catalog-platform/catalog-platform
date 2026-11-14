@@ -366,7 +366,7 @@
       "phase": "F2",
       "title": "Tenant, membership, auth e middleware de autorização",
       "description": "",
-      "status": "todo",
+      "status": "blocked",
       "priority": "medium",
       "owner": "Backend",
       "dependsOn": [
@@ -380,14 +380,14 @@
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
-      "blockedReason": null
+      "evidence": ["ADR-0003 e plano F2-01 mergeados como PROPOSTA (PR 24, 5aaad6f); ameacas T1-T3,T5,T11,T13,T15,T17,T18,T21,T22 planejadas em F2-01 (docs/34)"],
+      "blockedReason": "Aguardando aprovacao humana do ADR-0003 (docs/35) e respostas Q1,Q2,Q3,Q5,Q6,Q8,Q9,Q10 + ciencia C-1. Plano em docs/36 (fatias S0-S8, F2-01 absorve a infra minima de banco: Testcontainers com PgBouncer, papeis, migration 0001). Revisao de seguranca independente: aprovada como proposta (2 rodadas)."
     },
     {
       "id": "F2-02",
       "phase": "F2",
       "title": "PostgreSQL, migrations, constraints, seeds de teste",
-      "description": "",
+      "description": "Escopo reescrito: seeds ampliados de teste, restauracao e rollback de migrations, constraints do catalogo (a infra minima de banco/migrations/Testcontainers passa a ser do F2-01, conforme docs/36).",
       "status": "todo",
       "priority": "medium",
       "owner": "Backend",
@@ -457,9 +457,7 @@
       "status": "todo",
       "priority": "medium",
       "owner": "Backend",
-      "dependsOn": [
-        "F2-01"
-      ],
+      "dependsOn": ["F2-01","F2-03"],
       "acceptance": [
         "upload seguro, preview"
       ],
@@ -501,7 +499,7 @@
       "status": "todo",
       "priority": "medium",
       "owner": "QA",
-      "dependsOn": [],
+      "dependsOn": ["F2-05","F2-06"],
       "acceptance": [
         "regressão F1 + F2"
       ],
