@@ -2,12 +2,19 @@ import type { Product, SiteConfig } from "./schema";
 import { formatPrice, menuSections } from "./format";
 
 /**
- * Montador de pedido: funções puras, sem I/O. O pedido NUNCA é guardado nem enviado a servidor;
- * o resultado é só um texto que a pessoa copia ou abre no WhatsApp. Não reserva estoque.
+ * Montador de pedido: funções puras, sem I/O. O pedido NUNCA é enviado a servidor; o navegador só o guarda em
+ * sessionStorage (este aparelho, esta aba) para sobreviver a recarregar e a ir ao cardápio. O resultado é um texto
+ * que a pessoa copia ou abre no WhatsApp. Não reserva estoque.
  */
 
 export const MAX_QUANTITY = 999;
 export const MAX_NOTES = 280;
+/** A partir deste total de unidades o montador só avisa (sem regra de negócio): prazo e entrega se combinam na conversa. */
+export const BIG_ORDER_UNITS = 500;
+export const NOTES_CUT_TEXT = `Texto cortado em ${MAX_NOTES} caracteres`;
+export const MAX_QTY_TEXT = `Máximo de ${MAX_QUANTITY} por sabor`;
+export const BIG_ORDER_TEXT = "Pedido grande: combine prazo e entrega na conversa";
+export const UNKNOWN_FLAVOR_TEXT = "Não encontramos esse sabor. Escolha abaixo.";
 export const MAX_NAME = 80;
 export const MAX_ADDRESS = 200;
 export const MAX_ADDRESS_NOTE = 120;
@@ -33,7 +40,7 @@ export const DEFAULT_MESSAGE_TEMPLATE = [
   "Olá! Quero encomendar na {marca}:",
   "{itens}",
   "{quando}",
-  "Retirada/entrega: {entrega}",
+  "Como receber: {entrega}",
   "Endereço: {endereco}",
   "Complemento: {complemento}",
   "Nome: {nome}",
@@ -61,6 +68,59 @@ export interface OrderState {
 
 export function emptyOrderState(): OrderState {
   return { date: "", time: "", fulfillment: "", address: "", addressNote: "", quantities: {}, name: "", notes: "" };
+}
+
+/** Nada preenchido (o estado vazio não é guardado). */
+export function isEmptyOrder(state: OrderState): boolean {
+  return (
+    !state.date && !state.time && !state.fulfillment && !state.address && !state.addressNote && !state.name && !state.notes &&
+    Object.values(state.quantities).every((q) => !q)
+  );
+}
+
+/** Estado -> texto para o sessionStorage (só quantidades > 0). */
+export function serializeOrderState(state: OrderState): string {
+  const quantities = Object.fromEntries(Object.entries(state.quantities).filter(([, q]) => q > 0));
+  return JSON.stringify({ v: 1, ...state, quantities });
+}
+
+/**
+ * Texto do sessionStorage -> estado válido para ESTA config, ou nulo. Aceita só campos conhecidos do tipo certo; descarta
+ * produtos que não existem mais, opção de entrega desconhecida e, com `today` ("YYYY-MM-DD"), data que já passou.
+ */
+export function parseOrderState(config: SiteConfig, raw: string | null | undefined, today?: string): OrderState | null {
+  if (!raw) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || (data as { v?: unknown }).v !== 1) return null;
+  const d = data as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  const keys = new Set(orderableProducts(config).map((p) => p.key));
+  const quantities: Record<string, number> = {};
+  if (d.quantities && typeof d.quantities === "object") {
+    for (const [k, v] of Object.entries(d.quantities as Record<string, unknown>)) {
+      const q = typeof v === "number" ? clampQuantity(v) : 0;
+      if (keys.has(k) && q > 0) quantities[k] = q;
+    }
+  }
+  const fulfillment = str(d.fulfillment, 60);
+  const date = str(d.date, 10);
+  const keepDate = parseDateInput(date) && (!today || date >= today);
+  const state: OrderState = {
+    date: keepDate ? date : "",
+    time: keepDate ? str(d.time, 5) : "",
+    fulfillment: config.order.fulfillmentOptions.some((o) => o.key === fulfillment) ? fulfillment : "",
+    address: str(d.address, MAX_ADDRESS),
+    addressNote: str(d.addressNote, MAX_ADDRESS_NOTE),
+    quantities,
+    name: str(d.name, MAX_NAME),
+    notes: str(d.notes, MAX_NOTES),
+  };
+  return isEmptyOrder(state) ? null : state;
 }
 
 const WEEKDAYS_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -276,6 +336,18 @@ export function addressRequired(config: SiteConfig, state: OrderState): boolean 
 export type OrderField = "date" | "time" | "fulfillment" | "address" | "addressNote" | "items" | "name" | "notes";
 export type OrderErrors = Partial<Record<OrderField, string>>;
 
+/** Nome do campo na frase "Faltam: ...". */
+export const FIELD_LABEL: Record<OrderField, string> = {
+  date: "data",
+  time: "horário",
+  fulfillment: "retirada ou entrega",
+  address: "endereço",
+  addressNote: "complemento",
+  items: "sabores",
+  name: "nome",
+  notes: "observações",
+};
+
 /** Ordem em que os campos aparecem na página: o foco vai ao primeiro com erro. */
 export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "address", "addressNote", "items", "name", "notes"];
 
@@ -303,7 +375,12 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
     errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
   }
 
-  if (!state.time) errors.time = "Escolha o horário.";
+  const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;
+  if (noSlotsForDate && !errors.date) errors.date = NO_SLOTS_DATE_TEXT;
+  // Sem horário nenhum nessa data a orientação é a da data ("Sem horários disponíveis..."): não pede também o horário.
+  if (!state.time) {
+    if (!noSlotsForDate) errors.time = "Escolha o horário.";
+  }
   else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
   else if (date && !errors.date) {
     const when = localInstant(state.date, state.time);

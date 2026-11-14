@@ -74,7 +74,7 @@ describe("buildOrderMessage", () => {
         "6 × Produto trad 1 Gama",
         "1 × Produto esp 2 Gama",
         "Para o dia sex, 20/11 às 15:00",
-        "Retirada/entrega: Entrega",
+        "Como receber: Entrega",
         "Nome: Ana Souza",
         "Obs.: Sem cebola",
         "Total estimado: R$ 40,08",
@@ -193,18 +193,19 @@ describe("schema retrocompatível (schemaVersion 1)", () => {
     expect(c.order.fulfillmentOptions).toEqual([]);
     expect(c.order.messageTemplate).toBeNull();
     expect(c.order.unitNoun.plural).toBe("empadas");
-    expect(c.home.highlightKeys).toEqual([]);
+    expect("home" in c).toBe(false); // o bloco "Para começar" saiu da home: campo antigo é ignorado
     expect(c.seo.pages).toEqual({ cardapio: null, encomendar: null, contato: null });
     expect(buildOrderMessage(c, state({ quantities: { "item-1": 2 } }))).toContain("2 × Item Alfa Um");
   });
-  it("valida marcadores, horários, chaves e destaques", () => {
+  it("valida marcadores, horários e chaves", () => {
     const bad = (extra: Record<string, unknown>, home?: Record<string, unknown>) =>
       validateSiteConfig({ ...caixaInput(), order: { ...caixaInput().order, ...extra }, ...(home ? { home } : {}) });
     expect(bad({ messageTemplate: "Oi {nada}" })).toMatchObject({ ok: false });
     expect(bad({ timeSlots: ["25:00"] })).toMatchObject({ ok: false });
     expect(bad({ timeSlots: ["09:00", "09:00"] })).toMatchObject({ ok: false });
     expect(bad({ fulfillmentOptions: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).toMatchObject({ ok: false });
-    expect(bad({}, { highlightKeys: ["nao-existe"] })).toMatchObject({ ok: false });
+    // configs antigas com "home.highlightKeys" (mesmo inexistentes) seguem válidas: o campo é ignorado
+    expect(bad({}, { highlightKeys: ["nao-existe"] })).toMatchObject({ ok: true });
     expect(bad({ blockedWeekdays: [7] })).toMatchObject({ ok: false });
     expect(bad({ messageTemplate: "{marca}: {itens}" })).toMatchObject({ ok: true });
   });
@@ -229,12 +230,12 @@ describe("mensagem: rótulo de exemplo fica fora do texto", () => {
       fulfillmentOptions: [{ key: "retirada", label: "Retirada (opção de exemplo)", messageLabel: "Retirada" }],
     });
     const out = buildOrderMessage(c, state({ fulfillment: "retirada", quantities: { "trad-1": 1 } }));
-    expect(out).toContain("\nRetirada/entrega: Retirada\n");
+    expect(out).toContain("\nComo receber: Retirada\n");
     expect(out).not.toContain("exemplo");
   });
   it("sem messageLabel, usa o label", () => {
     const c = cfg({ fulfillmentOptions: [{ key: "entrega", label: "Entrega" }] });
-    expect(buildOrderMessage(c, state({ fulfillment: "entrega", quantities: { "trad-1": 1 } }))).toContain("Retirada/entrega: Entrega");
+    expect(buildOrderMessage(c, state({ fulfillment: "entrega", quantities: { "trad-1": 1 } }))).toContain("Como receber: Entrega");
   });
 });
 
@@ -387,11 +388,11 @@ describe("endereço de entrega (texto ou CEP)", () => {
     expect(formatAddress("89010000")).toBe("CEP 89010-000");
     expect(formatAddress("  Rua das Flores,   123 \n Centro ")).toBe("Rua das Flores, 123, Centro");
   });
-  it("mensagem: linhas Endereço/Complemento logo após Retirada/entrega, só na entrega", () => {
+  it("mensagem: linhas Endereço/Complemento logo após Como receber, só na entrega", () => {
     const c = entrega();
     const out = buildOrderMessage(c, base({ address: "Rua das Flores, 123, Centro", addressNote: "Portão azul" }));
     const lines = out.split("\n");
-    const i = lines.indexOf("Retirada/entrega: Entrega");
+    const i = lines.indexOf("Como receber: Entrega");
     expect(lines[i + 1]).toBe("Endereço: Rua das Flores, 123, Centro");
     expect(lines[i + 2]).toBe("Complemento: Portão azul");
     expect(buildOrderMessage(c, base({ address: "89010-000" }))).toContain("Endereço: CEP 89010-000");
@@ -401,7 +402,7 @@ describe("endereço de entrega (texto ou CEP)", () => {
     const c = entrega();
     const s = base({ fulfillment: "retirada", address: "Rua das Flores, 123", addressNote: "Portão azul" });
     const out = buildOrderMessage(c, s);
-    expect(out).toContain("Retirada/entrega: Retirada");
+    expect(out).toContain("Como receber: Retirada");
     expect(out).not.toContain("Endereço");
     expect(out).not.toContain("Flores");
     expect(out).not.toContain("Portão");

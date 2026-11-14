@@ -64,7 +64,7 @@ E2E: `e2e/fixtures/loja-gama.json` (marca fictícia, produtos e WhatsApp) é bui
 ### Rotas estáveis
 | Rota | Conteúdo | `<title>` / description |
 |---|---|---|
-| `/` | hero com bandeja, destaques curtos (`home.highlightKeys`), CTAs "Encomendar" (`hero.ctaLabel`, vai a `/encomendar`) e "Ver cardápio" (`hero.secondaryLabel`) | `seo.title` / `seo.description` |
+| `/` | hero com bandeja e CTAs (sem bloco de destaques: o "Doces para começar" saiu a pedido do proprietário), "Encomendar" (`hero.ctaLabel`, vai a `/encomendar`) e "Ver cardápio" (`hero.secondaryLabel`) | `seo.title` / `seo.description` |
 | `/cardapio` | categorias (talão, etiquetas, bandeja, prosa) e tamanhos de caixa | `seo.pages.cardapio` ou "Cardápio · {marca}" |
 | `/encomendar` | montador de pedido (client component, ver abaixo) | `seo.pages.encomendar` ou "Encomendar · {marca}" |
 | `/contato` | remetente, horário, retirada/entrega, WhatsApp e "como encomendar" (comanda) | `seo.pages.contato` ou "Contato · {marca}" |
@@ -74,7 +74,6 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 ### Novos campos
 | Campo | Default | Uso |
 |---|---|---|
-| `home.highlightKeys[]` (até 4), `home.highlightHeading` | `[]` / "Para começar" | produtos exibidos como destaques na home (chaves precisam existir) |
 | `sections.builder {heading,intro}` | "Monte sua\nencomenda" | título (h1) e introdução de `/encomendar` |
 | `seo.pages.{cardapio,encomendar,contato} {title,description}` | `null` | SEO por página |
 | `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
@@ -83,14 +82,14 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 | `order.timeRange {start,end}` | `08:00`–`20:00` | faixa gerada a cada `timeStepMinutes`, fim inclusivo. **Valores técnicos padrão, a confirmar com o horário real da Lena** (o demo os usa como exemplo e mostra a dica "Horários de exemplo") |
 | `order.timeSlots[]` ("15:00") | `[]` | horários fixos; se houver, **têm prioridade** sobre `timeRange`/`timeStepMinutes` |
 | `order.fulfillmentOptions[{key,label,messageLabel,requiresAddress}]` | `[]` | rádios retirada/entrega; vazio = não pergunta. `label` é o texto da tela (pode ter "(exemplo)"); `messageLabel` é o que entra na mensagem (padrão: `label`). A linha da mensagem é "Retirada/entrega: ...". `requiresAddress` (default `false`) pede endereço ou CEP ao escolher a opção (ver "Endereço de entrega") |
-| `order.messageTemplate` | `null` (modelo padrão) | marcadores `{marca} {itens} {quando} {data} {hora} {entrega} {endereco} {complemento} {nome} {observacoes} {total}` (`{endereco}` e `{complemento}` só têm valor quando a opção escolhida tem `requiresAddress`); linha cujos marcadores ficam vazios é omitida |
+| `order.messageTemplate` | `null` (modelo padrão: a linha de entrega é `Como receber: {entrega}`, não mais "Retirada/entrega: Retirada") | marcadores `{marca} {itens} {quando} {data} {hora} {entrega} {endereco} {complemento} {nome} {observacoes} {total}` (`{endereco}` e `{complemento}` só têm valor quando a opção escolhida tem `requiresAddress`); linha cujos marcadores ficam vazios é omitida |
 | `order.unitNoun {singular,plural,oneText}` | empada/empadas/"uma empada" | substantivo em totais e validação |
 | `order.whatsappLabel` | "Enviar pelo WhatsApp" | rótulo do botão do montador |
 
 `hero.ctaLabel` agora é o rótulo do CTA principal (link interno para `/encomendar`; default "Encomendar"). O WhatsApp direto ficou em `/contato` e no montador. Validações novas: marcador desconhecido no template, horários e chaves de entrega duplicados, `highlightKeys` inexistentes. `publishErrors` não mudou.
 
 ### Montador de pedido (`/encomendar`)
-- Estado só no navegador. Nada é enviado nem guardado (sem servidor, `localStorage`, estoque, reserva, carrinho persistente ou pagamento). Texto fixo: "O pedido não reserva produtos: a disponibilidade é confirmada na conversa."
+- Estado no navegador e **guardado em `sessionStorage`** (chave `catalog-order:<tenantKey>`, só neste aparelho e nesta aba, apagado ao fechar a aba): nada é enviado a servidor nem guardado em `localStorage`; não há estoque, reserva, carrinho em servidor ou pagamento. Se o armazenamento estiver bloqueado, o montador funciona sem guardar. Texto fixo: "Nada é enviado a servidor. O pedido fica só neste aparelho, nesta aba, até você fechar a aba ou limpar o pedido." e "O pedido não reserva produtos: a disponibilidade é confirmada na conversa."
 - Itens: todos os produtos `PUBLISHED` de categorias ativas (0 a 999 por produto). Total em R$ só quando todos os itens escolhidos têm preço, sempre rotulado "estimado".
 - Atalhos de caixa (`boxSizes`) apenas somam `count` ao sabor escolhido; não há regra de preço ou de mistura.
 - Mensagem: `buildOrderMessage(config, state)` em `src/site-config/order.ts` (função pura). Datas são tratadas como data local de calendário (sem conversão de fuso), formato "sex, 20/11".
@@ -109,14 +108,25 @@ Horário do montador: sempre um `select` nativo (label "Horário", opção inici
 `order.fulfillmentOptions[].requiresAddress` (boolean, default `false`, retrocompatível). Ao escolher uma opção com `true` (ex.: "Entrega"), `/encomendar` mostra, sem recarregar, "Endereço ou CEP" (textarea de 2 linhas, `autocomplete="street-address"`, até 200 caracteres) e "Complemento / ponto de referência" (opcional, até 120). A animação de entrada some com `prefers-reduced-motion`.
 - Aceita qualquer texto. Se o valor for só 8 dígitos (com ou sem hífen, pontos e espaços), é CEP e vai na mensagem como `CEP 89010-000`.
 - Validação ao enviar/copiar: obrigatório ("Informe o endereço de entrega ou o CEP."); texto livre com ao menos 6 letras/números e pelo menos 1 letra ("Rua A, 12" passa; "123456789" não) ou CEP válido ("Esse endereço está muito curto: informe rua e número ou o CEP."). Erros por `aria-describedby`, foco no primeiro erro, prévia nunca bloqueada.
-- Mensagem: linhas `Endereço: ...` e `Complemento: ...` logo após `Retirada/entrega:` (marcadores `{endereco}` e `{complemento}` no `messageTemplate`), **só quando a opção escolhida exige endereço**; ao trocar para retirada o campo some, o texto digitado fica só no estado do navegador e não entra na mensagem. Quebras de linha viram vírgulas.
-- Privacidade: não há consulta a API de CEP (nenhum dado vai a terceiros) e nada é guardado ou enviado a servidor; a UI avisa "O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.". O limite de 1800 caracteres do link wa.me continua valendo.
+- Mensagem: linhas `Endereço: ...` e `Complemento: ...` logo após `Como receber:` (marcadores `{endereco}` e `{complemento}` no `messageTemplate`), **só quando a opção escolhida exige endereço**; ao trocar para retirada o campo some, o texto digitado fica só no estado do navegador e não entra na mensagem. Quebras de linha viram vírgulas.
+- Privacidade: não há consulta a API de CEP (nenhum dado vai a terceiros) e nada é enviado a servidor (fica só no `sessionStorage` desta aba); a UI avisa "O endereço só vai na mensagem do WhatsApp. Fica só neste aparelho, nesta aba, até você fechar ou limpar o pedido.". O limite de 1800 caracteres do link wa.me continua valendo.
 
 ## Demo das empadas (dado de exemplo)
 `clients/empadas/site-config.example.json` segue `isDemo=true` e `publishable=false` (produção continua bloqueada). Os sabores de salgado (Tradicionais, Especiais, Mini) e suas descrições são **dados fictícios de demonstração**, autorizados pelo proprietário só para visualizar o cardápio; Limão, Maracujá e Morango são reais. O WhatsApp da Lena (`5547988202888`, exibido como `(47) 98820-2888`) é real; preços, horário, entrega e remetente seguem de exemplo ou pendentes. Fixtures de teste nunca usam esse número: `e2e/fixtures/loja-gama.json` tem número fictício e `e2e/fixtures/loja-sem-whatsapp.json` não tem número (cobre o estado desabilitado).
 
 ### Nota de migração (horário do montador)
 Tenants que não configuram `order.timeSlots` passavam a ter um `input time` livre; agora recebem um `select` com horários de 30 em 30 minutos entre 08:00 e 20:00 (`timeStepMinutes`/`timeRange` padrão, a confirmar com o horário real). Para voltar a faixas próprias, configure `timeRange`/`timeStepMinutes`; para horários fixos, `timeSlots`. Se hoje não restar horário (noite ou antecedência), a data mínima do campo avança para o próximo dia com horário disponível. Um horário escolhido que deixa de estar disponível porque o relógio avançou volta a "Escolha o horário" e sai da prévia.
+
+## Refinos do montador (home sem destaques, pedido na aba)
+- **Home:** sem bloco de destaques. O campo `home` (`highlightHeading`/`highlightKeys`) foi **removido do schema**; configs antigas que ainda o tenham seguem válidas (a chave desconhecida é ignorada, inclusive com produto inexistente). Removido do demo e das fixtures.
+- **Pedido guardado na aba:** `sessionStorage`, restaurado ao recarregar ou voltar do cardápio (aviso "Seu pedido anterior foi restaurado..."); só campos conhecidos, produtos que ainda existem, quantidades limitadas a 999 e data que já passou é descartada. **Decisão:** copiar ou abrir o WhatsApp **não** limpa o pedido automaticamente; há o botão "Limpar pedido" (confirmação "Sim, limpar"/"Manter"). Pura: `serializeOrderState`/`parseOrderState` em `src/site-config/order.ts`.
+- **`?sabor=`:** soma 1 ao pedido guardado e a chave sai da URL (`history.replaceState`, outros parâmetros ficam), então recarregar não soma de novo. Sabor inexistente: "Não encontramos esse sabor. Escolha abaixo." (`role=status`). A leitura acontece depois de montar (na navegação do Next a página renderiza antes de a URL mudar).
+- **Limites com aviso (regiões `role=status`):** observações coladas acima de 280 são cortadas com "Texto cortado em 280 caracteres"; quantidade acima de 999 vira 999 com "Máximo de 999 por sabor"; a partir de 500 unidades no total, "Pedido grande: combine prazo e entrega na conversa" (só aviso, sem regra de negócio, os botões continuam).
+- **Erros:** além dos erros em cada campo, o resumo `role=alert` "Faltam: data, horário, ..." com links que focam cada campo fica junto dos botões (os erros inline não são alertas, para não duplicar o anúncio). Sem horário nenhum na data, só vale a orientação da data ("Sem horários disponíveis..."): não aparece "Escolha o horário.".
+- **Sem JavaScript:** `<noscript>` no topo de `/encomendar`: "O montador precisa de JavaScript. Chame no WhatsApp: (número do config)" (link wa.me), ou texto neutro se não há número; o formulário fica oculto (`scripting: none`).
+
+## Regra: nenhuma palavra é partida no meio
+Botões, fichas, rótulos e títulos nunca quebram uma palavra (sem `overflow-wrap: anywhere` nem hífen automático; se faltar largura, o conteúdo passa para a linha de baixo: a etiqueta "PEDIDO" fica acima do texto, as fichas vão a 1 por linha, os tamanhos de caixa quebram em linhas). A verificação automática é `scripts/broken-words.mjs` (detecta palavra com mais de uma linha), usada em `e2e/palavra-partida.spec.ts` (320 e 360 px, fonte 130% e 160%, todas as rotas e estados) e em `scripts/mobile-audit.mjs` (achado `palavra-partida`). A legenda da ilustração do hero (`hero.illustrationCaption`, texto de demonstração) é discreta e opcional: use `null` em produção.
 
 ## Pedir um sabor do cardápio (`/encomendar?sabor=<chave>`)
 No cardápio cada item tem um link discreto "Pedir" para `/encomendar?sabor=<chave-do-produto>` e cada categoria tem um único CTA "Encomendar estes sabores" (`/encomendar`); o "Perguntar pelo WhatsApp" repetido por item foi removido (o WhatsApp direto continua no hero e em `/contato`). O montador lê `window.location.search` no cliente com `useSyncExternalStore` (sem `Suspense`, então funciona no export estático): no HTML estático vale a busca vazia e, depois da hidratação, a chave do sabor remonta o montador com 1 unidade pré-selecionada e o aviso "<sabor> já está no seu pedido (1 unidade)". Chave que não é de um produto publicado é ignorada. No export com `trailingSlash` o link vira `/encomendar/?sabor=<chave>`.

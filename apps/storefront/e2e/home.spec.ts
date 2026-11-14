@@ -70,7 +70,9 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await page.goto("/");
   await expect(page.locator(".tampa").getByRole("link", { name: /Encomendar/ })).toHaveAttribute("href", "/encomendar");
   await expect(page.locator(".tampa").getByRole("link", { name: /Ver cardápio/ })).toHaveAttribute("href", "/cardapio");
-  await expect(page.locator("#highlights-title")).toBeVisible();
+  // sem bloco de destaques ("Para começar"): a home é só o hero
+  await expect(page.locator(".destaques, #highlights-title")).toHaveCount(0);
+  await expect(page.locator("main > section")).toHaveCount(1);
 });
 
 test("cardápio demo mostra sabores de exemplo, preços de exemplo e a nota de valores fictícios", async ({ page }) => {

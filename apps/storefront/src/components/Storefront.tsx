@@ -9,7 +9,7 @@ import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
-import { BuilderHeading, ContactLabel, Hero, Highlights, Order } from "./caixa-carimbo/sections";
+import { BuilderHeading, ContactLabel, Hero, Order } from "./caixa-carimbo/sections";
 import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
 
@@ -66,12 +66,7 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
 function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
   switch (page) {
     case "home":
-      return (
-        <>
-          <Hero config={config} />
-          <Highlights config={config} />
-        </>
-      );
+      return <Hero config={config} />;
     case "menu":
       return <MenuBrowser config={config} />;
     case "order":

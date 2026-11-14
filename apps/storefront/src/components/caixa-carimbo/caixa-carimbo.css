@@ -173,7 +173,7 @@
 }
 .cc .tampa h1 {
   margin: 0;
-  font-size: clamp(2.6rem, 12vw, 6.4rem);
+  font-size: min(clamp(2.6rem, 12vw, 6.4rem), 15vw);
   color: var(--ink);
 }
 .cc .tampa h1 span {
@@ -383,7 +383,7 @@
 }
 .cc .cab-sec h2 {
   margin: 0;
-  font-size: clamp(2.7rem, 9vw, 5.6rem);
+  font-size: min(clamp(2.7rem, 9vw, 5.6rem), 15vw);
 }
 .cc .cab-sec p {
   margin: 0;
@@ -605,7 +605,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .mini .fila .pr {
   margin-top: auto;
@@ -626,7 +626,7 @@
 }
 .cc .caixas h2 {
   margin: 0 0 6px;
-  font-size: clamp(2.6rem, 8vw, 5rem);
+  font-size: min(clamp(2.6rem, 8vw, 5rem), 15vw);
 }
 .cc .caixas .cab-cx p {
   margin: 0 0 30px;
@@ -686,7 +686,7 @@
 }
 .cc .como h2 {
   margin: 0 0 18px;
-  font-size: clamp(2.6rem, 8vw, 5rem);
+  font-size: min(clamp(2.6rem, 8vw, 5rem), 15vw);
 }
 .cc .comanda {
   background: var(--papel);
@@ -789,7 +789,7 @@
 }
 .cc .contato h2 {
   margin: 0 0 26px;
-  font-size: clamp(2.6rem, 9vw, 6rem);
+  font-size: min(clamp(2.6rem, 9vw, 6rem), 15vw);
 }
 .cc .rotulo {
   background: var(--papel);
@@ -821,7 +821,7 @@
   margin: 2px 0 0;
   font-weight: 700;
   font-size: 1.15rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);
@@ -989,57 +989,9 @@
   }
 }
 
-/* ===== PÁGINAS: página atual, destaques da home, cardápio/contato como primeira seção ===== */
+/* ===== PÁGINAS: página atual, cardápio/contato como primeira seção ===== */
 .cc .header nav a[aria-current="page"] {
   border-bottom-color: var(--carimbo);
-}
-.cc .destaques {
-  padding: clamp(28px, 5vw, 56px) var(--gut) clamp(36px, 6vw, 72px);
-}
-.cc .destaques h2 {
-  margin: 0 0 18px;
-  font-size: clamp(2rem, 6vw, 3.4rem);
-}
-.cc .destaques ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 14px;
-  max-width: 62rem;
-}
-.cc .destaques li {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  background: var(--papel);
-  border: 3px solid var(--ink);
-  border-left: 18px solid var(--c, var(--queijo));
-}
-.cc .destaques li strong {
-  font-family: var(--f-display);
-  font-weight: 900;
-  text-transform: uppercase;
-  font-size: 1.6rem;
-  line-height: 1;
-}
-.cc .destaques .sw {
-  display: none;
-}
-.cc .destaques .mais {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 22px 0 0;
-}
-.cc .destaques .mais a {
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 .cc .contato .go .link-sub {
   display: inline-flex;
@@ -1055,31 +1007,6 @@
 /* ===== COMPOSIÇÃO DESKTOP (home e contato) ===== */
 @media (min-width: 960px) {
   /* Home: título e links à esquerda, os três doces em fileira larga à direita (em vez de cartões presos à esquerda). */
-  .cc .destaques {
-    display: grid;
-    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
-    grid-template-areas: "t l" "m l";
-    align-content: start;
-    gap: 6px clamp(28px, 4vw, 72px);
-    align-items: start;
-  }
-  .cc .destaques h2 {
-    grid-area: t;
-    margin-bottom: 8px;
-  }
-  .cc .destaques .mais {
-    grid-area: m;
-    flex-direction: column;
-    margin: 12px 0 0;
-  }
-  .cc .destaques ul {
-    grid-area: l;
-    max-width: none;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .cc .destaques li {
-    padding: 22px 20px;
-  }
   /* Contato: etiqueta de remetente ocupa a largura, em duas colunas, sem o vazio à direita. */
   .cc .contato {
     padding-top: clamp(32px, 4vw, 56px);
@@ -1147,7 +1074,7 @@
   .cc .mini .fila h3 {
     font-size: 0.8125rem;
     overflow-wrap: normal;
-    hyphens: auto;
+    hyphens: manual;
   }
 }
 @media (min-width: 480px) and (max-width: 699px) {
@@ -1180,9 +1107,17 @@
 .cc .etiqueta-btn i {
   white-space: nowrap;
 }
+.cc .etiqueta-btn {
+  flex-wrap: wrap; /* sem largura para os dois lados, a etiqueta "PEDIDO" passa para cima do texto */
+}
 .cc .etiqueta-btn span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  min-width: min-content;
+  flex: 1 1 auto;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.cc .etiqueta-btn i {
+  flex: 0 0 auto;
 }
 @media (min-width: 700px) and (max-width: 999px) {
   /* tablet: 6 minis em uma fileira ficam espremidos; 3 por linha mantém nome, preço e link em uma leitura */
@@ -1198,7 +1133,7 @@
 }
 .cc .nf h1 {
   margin: 0 0 14px;
-  font-size: clamp(2.6rem, 12vw, 6.4rem);
+  font-size: min(clamp(2.6rem, 12vw, 6.4rem), 15vw);
   color: var(--ink);
 }
 .cc .nf .lede {
@@ -1227,7 +1162,7 @@
 }
 .cc .talao h3,
 .cc .tag h3 {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   min-width: 0;
 }
 .cc .talao .pr {
@@ -1271,13 +1206,13 @@
   }
   /* tamanhos da caixa: três em linha, equilibrados */
   .cc .fila-cx {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 20px 12px;
   }
   .cc .cx {
     --cell: 14px;
-    min-width: 0;
+    min-width: max-content;
   }
   .cc .cx.grande {
     --cell: 6.5px;
@@ -1286,7 +1221,7 @@
     font-size: 2.6rem;
   }
   .cc .cx .l {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
   }
 }
 @media (min-width: 700px) and (max-width: 999px) {
@@ -1304,17 +1239,7 @@
 
 /* fonte ampliada / 320 px: títulos quebram em vez de vazar, destaques e tamanhos encolhem */
 .cc .display {
-  overflow-wrap: anywhere;
-}
-.cc .destaques ul {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-}
-.cc .destaques li {
-  min-width: 0;
-}
-.cc .destaques li strong,
-.cc .destaques .pr {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cc .cx .n {
   font-size: min(2.6rem, 11vw);
@@ -1328,4 +1253,44 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* regra do site: nenhuma palavra é partida no meio (sem hífen automático nem quebra em qualquer ponto) */
+.cc,
+.cc * {
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+
+/* legenda da ilustração: texto de demonstração, discreto (hero.illustrationCaption é opcional; nulo em produção) */
+.cc .legenda {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+/* o carimbo pende para baixo da bandeja em vez de cobrir a empada do canto */
+@media (max-width: 999px) {
+  .cc .carimbo {
+    bottom: calc(-0.85 * clamp(96px, 26vw, 150px));
+  }
+  .cc .legenda {
+    min-height: calc(0.85 * clamp(96px, 26vw, 150px) - 8px);
+  }
+}
+
+/* fonte ampliada em tela estreita: título da etapa e telefone cabem sem partir palavra nem sair do cartão */
+.cc .comanda li {
+  grid-template-columns: minmax(2.4rem, 3.2rem) minmax(0, 1fr);
+}
+.cc .comanda strong {
+  font-size: min(1.05rem, 5vw);
+}
+.cc .rotulo .big {
+  font-size: min(clamp(1.9rem, 6vw, 3.2rem), 9.2vw);
+  white-space: nowrap; /* telefone nunca quebra no hífen */
+}
+@media (max-width: 999px) {
+  /* a legenda abre espaço para o carimbo que pende da bandeja */
+  .cc .legenda {
+    padding-right: calc(clamp(96px, 26vw, 150px) + 12px);
+  }
 }

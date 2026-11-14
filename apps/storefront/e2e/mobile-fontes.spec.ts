@@ -52,6 +52,28 @@ for (const width of [320, 360]) {
         });
       }
 
+      test("/encomendar: avisos, resumo de erros, confirmação e pedido restaurado", async ({ page }) => {
+        await page.goto("/encomendar?sabor=nao-existe");
+        await page.locator(".ob[data-ready=true]").waitFor();
+        await bigFont(page, pct);
+        expect(await overflowProblems(page)).toEqual([]);
+        await page.getByRole("textbox", { name: "Quantidade de Frango", exact: true }).fill("1200");
+        await page.getByRole("textbox", { name: "Quantidade de Palmito", exact: true }).fill("400");
+        await page.locator("#ob-notes").fill("n".repeat(400));
+        expect(await overflowProblems(page)).toEqual([]);
+        await page.getByRole("button", { name: "Limpar pedido" }).click();
+        expect(await overflowProblems(page)).toEqual([]);
+        await page.getByRole("button", { name: "Manter" }).click();
+        await page.getByRole("button", { name: "Copiar mensagem" }).click();
+        await expect(page.locator(".ob-errsum")).toBeVisible();
+        expect(await overflowProblems(page)).toEqual([]);
+        await page.reload();
+        await page.locator(".ob[data-ready=true]").waitFor();
+        await bigFont(page, pct);
+        await expect(page.locator(".ob-restored")).toBeVisible();
+        expect(await overflowProblems(page)).toEqual([]);
+      });
+
       test("/encomendar com entrega, erros e sabores", async ({ page }) => {
         await page.goto("/encomendar");
         await page.locator(".ob[data-ready=true]").waitFor();
@@ -144,8 +166,8 @@ test.describe("revisão mobile: detalhes", () => {
     await page.goto("/encomendar?sabor=frango");
     await page.locator(".ob[data-ready=true]").waitFor();
     const note = page.locator(".ob-pre");
-    await expect(note).toHaveAttribute("role", "status");
-    await expect(note).toContainText("Frango adicionado ao pedido");
+    await expect(page.locator(".ob-top")).toHaveAttribute("role", "status"); // região viva sempre presente; o aviso entra nela
+    await expect(note).toContainText("+1 Frango (agora 1 de Frango). Pedido: 1 empada.");
     expect((await note.boundingBox())!.y).toBeLessThan(700); // no topo, na primeira dobra
     await expect(page.locator("#item-frango")).toHaveAttribute("data-picked", "true");
     await note.getByRole("link", { name: "Ver o sabor" }).click();

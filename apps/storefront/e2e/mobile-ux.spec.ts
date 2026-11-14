@@ -1,6 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+/** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
+const settle = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))).then(() => undefined);
+
 // Revisão de UX mobile e de tema dos campos (demo das empadas, :3101): nada de texto cortado, alvos de toque
 // pequenos, campos brancos nem barra fixa cobrindo controles, em 360 e 390 px, em todas as rotas e estados.
 test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
@@ -10,7 +14,7 @@ const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/ca
 const NOW = new Date("2026-11-13T10:10:00-03:00");
 
 const axe = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
+  (await settle(page).then(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze())).violations.map(
     (v) => `${v.id}: ${v.help} :: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
   );
 
@@ -50,7 +54,6 @@ async function smallTargets(page: Page): Promise<string[]> {
       ".cat-cta a",
       ".act .link",
       ".link-sub",
-      ".destaques .mais a",
       ".nav-toggle",
       ".brand",
       'nav[aria-label="Principal"] a',
@@ -130,6 +133,41 @@ for (const width of WIDTHS) {
       expect(await axe(page)).toEqual([]);
     });
 
+    test("/encomendar: avisos de limite, pedido restaurado, confirmação de limpar e sabor inexistente", async ({ page }) => {
+      test.setTimeout(75_000); // seis passagens do axe em estados diferentes
+      await page.goto("/encomendar?sabor=nao-existe");
+      await page.locator(".ob[data-ready=true]").waitFor();
+      await expect(page.locator(".ob-pre-warn")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("textbox", { name: "Quantidade de Palmito", exact: true }).fill("400");
+      await page.getByRole("textbox", { name: "Quantidade de Frango", exact: true }).fill("1200");
+      await page.locator("#ob-notes").fill("n".repeat(400));
+      for (const t of ["Máximo de 999 por sabor", "Texto cortado em 280 caracteres", "Pedido grande: combine prazo e entrega na conversa"]) {
+        await expect(page.getByText(t)).toBeVisible();
+      }
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await whiteFields(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("button", { name: "Limpar pedido" }).click();
+      await expect(page.getByRole("button", { name: "Sim, limpar" })).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.getByRole("button", { name: "Manter" }).click();
+      await page.getByRole("button", { name: "Copiar mensagem" }).click();
+      await expect(page.locator(".ob-errsum")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await smallTargets(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+      await page.reload();
+      await page.locator(".ob[data-ready=true]").waitFor();
+      await expect(page.locator(".ob-restored")).toBeVisible();
+      expect(await clipped(page)).toEqual([]);
+      expect(await axe(page)).toEqual([]);
+    });
+
     test("atalhos de caixa: colunas iguais, mesma altura e rótulo curto", async ({ page }) => {
       await fillOrderStates(page);
       const boxes = await page.locator(".ob-chips button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
@@ -192,7 +230,7 @@ for (const width of WIDTHS) {
       await expect(page.getByRole("link", { name: "Pedir Frango", exact: true })).toHaveAttribute("href", "/encomendar?sabor=frango");
     });
 
-    test("home: o carimbo fica dentro da caixa e a legenda ocupa a largura toda", async ({ page }) => {
+    test("home: o carimbo não cobre nenhuma empada, fica na largura da caixa e a legenda ocupa a largura toda", async ({ page }) => {
       await page.goto("/");
       const [tray, stamp, caption] = await Promise.all([
         page.locator(".bandeja").boundingBox(),
@@ -201,7 +239,22 @@ for (const width of WIDTHS) {
       ]);
       expect(stamp!.x).toBeGreaterThanOrEqual(tray!.x - 1);
       expect(stamp!.x + stamp!.width).toBeLessThanOrEqual(tray!.x + tray!.width + 1);
-      expect(stamp!.y + stamp!.height).toBeLessThanOrEqual(tray!.y + tray!.height + 1);
+      // o carimbo pende para baixo da bandeja: nenhuma empada (casa da bandeja) fica coberta por ele
+      const covered = await page.evaluate(() => {
+        const s = document.querySelector(".carimbo")!.getBoundingClientRect();
+        // o selo é redondo: usa o círculo inscrito (centro e raio) em vez do retângulo da caixa girada
+        const cx = s.left + s.width / 2;
+        const cy = s.top + s.height / 2;
+        const r = Math.min(s.width, s.height) / 2 - 6;
+        return Array.from(document.querySelectorAll<SVGElement>(".bandeja .c svg"))
+          .map((e) => e.getBoundingClientRect())
+          .filter((b) => {
+            const nx = Math.max(b.left, Math.min(cx, b.right));
+            const ny = Math.max(b.top, Math.min(cy, b.bottom));
+            return Math.hypot(cx - nx, cy - ny) < r - 4;
+          }).length;
+      });
+      expect(covered).toBe(0);
       expect(caption!.width).toBeGreaterThan(width - 70);
     });
 

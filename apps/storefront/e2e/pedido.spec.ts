@@ -2,8 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_WA_PREFIX } from "./demo-config";
 
+/** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
+const settle = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))).then(() => undefined);
+
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
+  (await settle(page).then(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze())).violations.map(
     (v) => `${v.id}: ${v.help} ${v.nodes.map((n) => n.html.slice(0, 100) + " " + n.any.map((a) => a.message).join("|")).join(" || ")}`,
   );
 const noOverflow = (page: Page) =>
@@ -50,7 +54,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     expect(text).toContain("6 × Produto Talão 1 Gama");
     expect(text).toContain("1 × Produto Etiqueta 1 Gama");
     expect(text).toContain("Para o dia sex, 20/11 às 15:00");
-    expect(text).toContain("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nNome:");
+    expect(text).toContain("Como receber: Entrega\nEndereço: Rua das Flores, 123, Centro\nNome:");
     expect(text).toContain("Nome: Ana Souza");
     expect(text).toContain("Obs.: Sem cebola & com carinho");
     expect(text).toContain("Total estimado: R$ 37,00"); // 6 x 5,00 + 1 x 7,00
@@ -103,6 +107,10 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
     await expect(page.locator("#err-fulfillment")).toHaveText("Escolha retirada ou entrega.");
     await expect(page.locator("#err-items")).toHaveText("Escolha ao menos uma empada.");
+    // o foco vai ao resumo "Faltam: ..." (junto dos botões, à vista); os links levam a cada campo
+    await expect(page.locator(".ob-errsum")).toBeFocused();
+    await expect(page.locator(".ob-errsum")).toBeInViewport();
+    await page.locator(".ob-errsum").getByRole("link", { name: "data" }).click();
     await expect(page.locator("#ob-date")).toBeFocused();
     await expect(page.locator("#ob-date")).toHaveAttribute("aria-describedby", /err-date/);
     await expect(page.locator("#ob-date")).toHaveAttribute("aria-invalid", "true");
@@ -111,7 +119,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     expect(await violations(page)).toEqual([]);
     // WhatsApp com pedido inválido também valida e não abre nada.
     await page.getByRole("link", { name: "Enviar pelo WhatsApp" }).click();
-    await expect(page.locator("#ob-date")).toBeFocused();
+    await expect(page.locator(".ob-errsum")).toBeFocused();
     // Corrigir tira o erro.
     await page.locator("#ob-date").fill("2026-11-20");
     await expect(page.locator("#err-date")).toHaveCount(0);
@@ -121,6 +129,9 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await openOrder(page);
     await page.locator("#ob-date").fill("2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator(".ob-errsum")).toBeFocused();
+    await expect(page.locator(".ob-errsum")).not.toContainText("data");
+    await page.locator(".ob-errsum").getByRole("link", { name: "horário" }).click();
     await expect(page.locator("#ob-time")).toBeFocused();
   });
 
@@ -182,7 +193,9 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     expect(external).toEqual([]);
     expect(posts).toEqual([]);
-    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+    // nada em localStorage; o sessionStorage (só esta aba) guarda o pedido sob uma única chave
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => !k.startsWith("catalog-order:")))).toEqual([]);
   });
 });
 
@@ -251,7 +264,9 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
     await expect(page.locator("#ob-time option")).toHaveCount(1); // só "Escolha o horário"
     await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis nesta data, escolha outra data.");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
-    await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
+    // sem horário nenhum na data, a orientação é a da data: não pede também o horário
+    await expect(page.locator("#err-time")).toHaveCount(0);
+    await expect(page.locator("#err-date")).toBeVisible();
     await page.locator("#ob-date").fill("2026-11-15");
     await expect(page.locator("#hint-time-none")).toHaveCount(0);
     await page.locator("#ob-time").selectOption("15:00");
@@ -337,7 +352,8 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
     await expect(page.locator("#ob-time option")).toHaveCount(1);
     await expect(page.locator("#ob-time")).toHaveAttribute("aria-describedby", /hint-time-none/);
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
-    await expect(page.locator("#err-time")).toHaveText("Escolha o horário.");
+    await expect(page.locator("#err-time")).toHaveCount(0);
+    await expect(page.locator("#err-date")).toBeVisible();
     await page.locator("#ob-date").fill("2026-11-14");
     await expect(page.locator("#hint-time-none")).toHaveCount(0);
     await expect(page.locator("#ob-time option")).toHaveCount(26);
@@ -349,6 +365,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
     await expect(page.getByLabel("Horário")).toHaveJSProperty("tagName", "SELECT");
     await page.locator("#ob-date").fill("2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await page.locator(".ob-errsum").getByRole("link", { name: "horário" }).click();
     await expect(page.locator("#ob-time")).toBeFocused();
     await expect(page.locator("#ob-time")).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#ob-time")).toHaveAttribute("aria-describedby", /err-time/);
@@ -382,10 +399,10 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
     await expect(page.locator("#ob-address")).toHaveAttribute("rows", "2");
     await expect(page.locator("#hint-address")).toHaveText("Ex.: Rua das Flores, 123, Centro ou 89010-000");
     await expect(page.getByLabel(/Complemento \/ ponto de referência/)).toHaveAttribute("maxlength", "120");
-    await expect(page.getByText("O endereço só vai na mensagem do WhatsApp; este site não guarda seus dados.")).toBeVisible();
+    await expect(page.getByText("O endereço só vai na mensagem do WhatsApp. Fica só neste aparelho, nesta aba, até você fechar ou limpar o pedido.")).toBeVisible();
     await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
     await page.locator("#ob-address-note").fill("Portão azul");
-    await expect(preview(page)).toContainText("Retirada/entrega: Entrega\nEndereço: Rua das Flores, 123, Centro\nComplemento: Portão azul");
+    await expect(preview(page)).toContainText("Como receber: Entrega\nEndereço: Rua das Flores, 123, Centro\nComplemento: Portão azul");
     await page.getByRole("radio", { name: "Retirada na loja" }).check();
     await expect(page.locator("#ob-address")).toHaveCount(0);
     await expect(preview(page)).not.toContainText("Endereço");
@@ -402,6 +419,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
     await page.getByRole("radio", { name: "Entrega" }).check();
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#err-address")).toHaveText("Informe o endereço de entrega ou o CEP.");
+    await page.locator(".ob-errsum").getByRole("link", { name: "endereço" }).click();
     await expect(page.locator("#ob-address")).toBeFocused();
     await expect(page.locator("#ob-address")).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#ob-address")).toHaveAttribute("aria-describedby", /err-address.*hint-address/);
@@ -486,7 +504,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
     const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(clip).toContain("Olá! Quero encomendar na Lena:");
-    expect(clip).toContain("Retirada/entrega: Retirada\n");
+    expect(clip).toContain("Como receber: Retirada\n");
     expect(clip).not.toContain("exemplo)");
     expect(clip).toContain("2 × Limão");
     expect(clip).toContain("1 × Frango\n");

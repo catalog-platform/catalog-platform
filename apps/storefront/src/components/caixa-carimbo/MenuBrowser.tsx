@@ -163,7 +163,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="search"
-                    placeholder="Ex.: frango, queijo, limão"
+                    placeholder="Ex.: frango"
                     aria-controls={resultsId}
                     onFocus={() => {
                       // Celular: traz a barra para o topo uma vez, para a lista que muda ficar à vista acima do teclado.
