@@ -1,9 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Fonte do sistema ampliada (130% e 160%) em 320 e 360 px: nada pode estourar a largura nem cortar texto, em todas as rotas.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
-const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"];
+/** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
+const SERVERS = [
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadinhas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
 
 async function bigFont(page: Page, pct: number) {
@@ -43,13 +47,15 @@ for (const width of [320, 360]) {
         await page.clock.setFixedTime(NOW);
       });
 
-      for (const route of ROUTES) {
-        test(`${route}: sem overflow horizontal nem texto cortado`, async ({ page }) => {
-          await page.goto(route);
+      for (const { label, base, routes } of SERVERS) {
+      for (const route of routes) {
+        test(`${label} ${route}: sem overflow horizontal nem texto cortado`, async ({ page }) => {
+          await page.goto(base + route);
           await page.waitForLoadState("networkidle");
           await bigFont(page, pct);
           expect(await overflowProblems(page)).toEqual([]);
         });
+      }
       }
 
       test("/encomendar: avisos, resumo de erros, confirmação e pedido restaurado", async ({ page }) => {

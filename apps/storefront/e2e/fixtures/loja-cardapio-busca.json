@@ -1,0 +1,495 @@
+{
+  "$comment": "Fixture de teste (cardapio com muitos sabores ficticios, formato antigo sem variantes) para busca, filtro e montador. NAO e o demo da Lena.",
+  "schemaVersion": 1,
+  "isDemo": true,
+  "publishable": false,
+  "tenantKey": "empadas-exemplo",
+  "identity": {
+    "displayName": "Lena",
+    "tagline": "[TEXTO APROVADO — PENDENTE]"
+  },
+  "theme": {
+    "family": "caixa-carimbo",
+    "colors": {
+      "primary": "#1C1511",
+      "secondary": "#E8842B",
+      "background": "#C99B63",
+      "text": "#1C1511",
+      "accent": "#9C2A14",
+      "surfaceDark": "#2A1D15",
+      "paper": "#EBD7B0",
+      "highlight": "#F1B52E",
+      "fillings": [
+        "#7C8A3C",
+        "#D9593C",
+        "#F1B52E",
+        "#4A4424"
+      ]
+    },
+    "logoUrl": "/brand/lena-logo.webp",
+    "heroImageUrl": null,
+    "fontHeading": "Big Shoulders Display",
+    "fontBody": "Bitter"
+  },
+  "navigation": [
+    {
+      "label": "Início",
+      "href": "/"
+    },
+    {
+      "label": "Cardápio",
+      "href": "/cardapio"
+    },
+    {
+      "label": "Encomendar",
+      "href": "/encomendar"
+    },
+    {
+      "label": "Contato",
+      "href": "/contato"
+    }
+  ],
+  "contact": {
+    "whatsappE164": "5547988202888",
+    "instagramUrl": null,
+    "publicAddress": null,
+    "hours": null,
+    "orderMethod": "WHATSAPP_CONTACT_ONLY",
+    "deliveryInfo": null
+  },
+  "categories": [
+    {
+      "key": "tradicionais",
+      "name": "Tradicionais",
+      "sortOrder": 10,
+      "active": true,
+      "description": "Os sabores de sempre.",
+      "layout": "talao"
+    },
+    {
+      "key": "especiais",
+      "name": "Especiais",
+      "sortOrder": 20,
+      "active": true,
+      "description": "Recheios mais elaborados.",
+      "layout": "etiquetas"
+    },
+    {
+      "key": "mini",
+      "name": "Mini",
+      "sortOrder": 30,
+      "active": true,
+      "description": "Do tamanho de um bocado.",
+      "layout": "bandeja"
+    },
+    {
+      "key": "doces",
+      "name": "Doces",
+      "sortOrder": 40,
+      "active": true,
+      "description": null,
+      "layout": "prosa"
+    }
+  ],
+  "products": [
+    {
+      "key": "frango",
+      "name": "Frango",
+      "slug": "frango",
+      "description": "Frango desfiado com temperos da casa.",
+      "priceCents": 750,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tradicionais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "palmito",
+      "name": "Palmito",
+      "slug": "palmito",
+      "description": "Palmito picado em creme leve.",
+      "priceCents": 800,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tradicionais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "carne-seca",
+      "name": "Carne seca",
+      "slug": "carne-seca",
+      "description": "Carne seca desfiada com cebola.",
+      "priceCents": 850,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tradicionais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "queijo",
+      "name": "Queijo",
+      "slug": "queijo",
+      "description": "Queijo derretido, simples assim.",
+      "priceCents": 900,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tradicionais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "camarao",
+      "name": "Camarão",
+      "slug": "camarao",
+      "description": "Camarão refogado em molho cremoso.",
+      "priceCents": 950,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "especiais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "bacalhau",
+      "name": "Bacalhau",
+      "slug": "bacalhau",
+      "description": "Bacalhau desfiado com azeitona.",
+      "priceCents": 1000,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "especiais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "frango-requeijao",
+      "name": "Frango com requeijão",
+      "slug": "frango-requeijao",
+      "description": "Frango desfiado com requeijão cremoso.",
+      "priceCents": 1050,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "especiais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "escarola-queijo",
+      "name": "Escarola com queijo",
+      "slug": "escarola-queijo",
+      "description": "Escarola refogada com queijo.",
+      "priceCents": 1100,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "especiais"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-frango",
+      "name": "Mini frango",
+      "slug": "mini-frango",
+      "description": null,
+      "priceCents": 450,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-palmito",
+      "name": "Mini palmito",
+      "slug": "mini-palmito",
+      "description": null,
+      "priceCents": 450,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-carne",
+      "name": "Mini carne",
+      "slug": "mini-carne",
+      "description": null,
+      "priceCents": 500,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-camarao",
+      "name": "Mini camarão",
+      "slug": "mini-camarao",
+      "description": null,
+      "priceCents": 500,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-queijo",
+      "name": "Mini queijo",
+      "slug": "mini-queijo",
+      "description": null,
+      "priceCents": 550,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "mini-ervas",
+      "name": "Mini ervas",
+      "slug": "mini-ervas",
+      "description": null,
+      "priceCents": 550,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "mini"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "limao",
+      "name": "Limão",
+      "slug": "limao",
+      "description": null,
+      "priceCents": 700,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#C8D45A",
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "maracuja",
+      "name": "Maracujá",
+      "slug": "maracuja",
+      "description": null,
+      "priceCents": 800,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#F0A81E",
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "morango",
+      "name": "Morango",
+      "slug": "morango",
+      "description": null,
+      "priceCents": 900,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#E0524A",
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    }
+  ],
+  "seo": {
+    "title": "Lena",
+    "description": "[DESCRIÇÃO APROVADA]",
+    "canonicalUrl": null
+  },
+  "hero": {
+    "kicker": "Encomenda por WhatsApp",
+    "titleLines": [
+      "Sai do forno.",
+      "Entra na caixa."
+    ],
+    "lede": "Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.",
+    "ctaLabel": "Encomendar",
+    "ctaDisabledNote": "ativa quando o número for aprovado",
+    "secondaryLabel": "Ver cardápio",
+    "illustrationCaption": "Ilustração desenhada em código; a foto real entra depois, quando houver autorização.",
+    "ribbon": "Sai quente · não empilhar · abra com fome",
+    "stamp": {
+      "arcText": "FORNADA Nº ___ · SAIU QUENTE ·",
+      "centerText": "FORNO",
+      "footText": "data ___"
+    },
+    "tray": {
+      "cells": [
+        3,
+        0,
+        1,
+        2,
+        1,
+        3,
+        2,
+        -1,
+        0,
+        3,
+        2,
+        1
+      ],
+      "emptyLabel": "a que já foi",
+      "ariaLabel": "Ilustração: caixa aberta com onze empadas redondas em forminha e uma casa vazia tracejada, como se alguém já tivesse pegado uma. Faixa de fita de embalagem atravessa a caixa e um carimbo de fornada com número em branco."
+    }
+  },
+  "sections": {
+    "menu": {
+      "heading": "O que sai\ndo forno",
+      "intro": "Sabores, descrições e valores de exemplo, só para mostrar como o cardápio se organiza.",
+      "note": "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena."
+    },
+    "sizes": {
+      "heading": "Do tamanho\nda fome",
+      "intro": "Cada ponto é uma empada. A caixa de cento é grande de propósito: é a encomenda de festa. Formatos de exemplo, a validar com o proprietário.",
+      "note": "Antecedência mínima, sabores por caixa e valores: a combinar com a Lena (exemplo)."
+    },
+    "order": {
+      "heading": "Como\nencomendar"
+    },
+    "contact": {
+      "heading": "Remetente"
+    },
+    "builder": {
+      "heading": "Monte sua\nencomenda",
+      "intro": "Escolha os sabores, o dia e o horário. A mensagem fica pronta para você enviar pelo WhatsApp."
+    }
+  },
+  "order": {
+    "comandaLabel": "Comanda Nº ____",
+    "steps": [
+      {
+        "title": "Escolha os sabores",
+        "text": "Abra o cardápio e anote os que quer na caixa."
+      },
+      {
+        "title": "Diga quantas e para quando",
+        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+      },
+      {
+        "title": "Confirme a entrega",
+        "text": "Retirada ou entrega: você escolhe no pedido."
+      },
+      {
+        "title": "Combine o pagamento",
+        "text": "Pagamento: combinado na conversa (exemplo)."
+      }
+    ],
+    "messageHeading": "A mensagem já vem quase pronta",
+    "messageLines": [
+      "Olá! Quero encomendar empadas.",
+      "Quantidade: _____ (dúzia / meia / cento)",
+      "Sabores: __________",
+      "Para o dia: _____ · retirada ou entrega?"
+    ],
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
+    "fulfillmentOptions": [
+      {
+        "key": "retirada",
+        "label": "Retirada (opção de exemplo)",
+        "messageLabel": "Retirada"
+      },
+      {
+        "key": "entrega",
+        "label": "Entrega (opção de exemplo)",
+        "messageLabel": "Entrega",
+        "requiresAddress": true
+      }
+    ],
+    "timeStepMinutes": 30,
+    "timeRange": {
+      "start": "08:00",
+      "end": "20:00"
+    }
+  },
+  "boxSizes": [
+    {
+      "key": "meia-duzia",
+      "label": "meia dúzia",
+      "count": 6
+    },
+    {
+      "key": "duzia",
+      "label": "dúzia",
+      "count": 12
+    },
+    {
+      "key": "cento",
+      "label": "cento",
+      "count": 100
+    }
+  ]
+}

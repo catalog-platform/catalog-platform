@@ -215,6 +215,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     if (!persist || boot.flavor === null) return;
     const params = new URLSearchParams(window.location.search);
     params.delete("sabor");
+    params.delete("variante");
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
   }, [persist, boot.flavor]);

@@ -7,7 +7,7 @@ const settle = (page: Page) =>
 
 // Refinos do montador (demo das empadas, :3101): pedido guardado na aba, ?sabor= limpo da URL, avisos de limite,
 // resumo de erros, linha "Como receber" e aviso sem JavaScript.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const NOW = new Date("2026-11-13T10:00:00-03:00");
 const axe = async (page: Page) =>
@@ -277,7 +277,7 @@ test.describe("mensagem", () => {
 
 test.describe("sem JavaScript", () => {
   test("aviso visível no tema, com o WhatsApp do config, e o formulário oculto", async ({ browser }) => {
-    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3101" });
+    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3105" });
     const page = await ctx.newPage();
     await page.goto("/encomendar");
     const note = page.locator(".ob-noscript");

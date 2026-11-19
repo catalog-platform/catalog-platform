@@ -1,0 +1,437 @@
+{
+  "$comment": "Fixture fictícia de E2E (marca Gama). Não é dado de cliente.",
+  "schemaVersion": 1,
+  "isDemo": false,
+  "publishable": true,
+  "tenantKey": "tenant-variantes",
+  "identity": {
+    "displayName": "Forneria Gama Teste",
+    "tagline": "Slogan gama de teste"
+  },
+  "theme": {
+    "family": "caixa-carimbo",
+    "colors": {
+      "primary": "#1C1511",
+      "secondary": "#E8842B",
+      "background": "#C99B63",
+      "text": "#1C1511",
+      "accent": "#9C2A14",
+      "surfaceDark": "#2A1D15",
+      "paper": "#EBD7B0",
+      "highlight": "#F1B52E",
+      "fillings": [
+        "#7C8A3C",
+        "#D9593C",
+        "#F1B52E",
+        "#4A4424"
+      ]
+    },
+    "logoUrl": null,
+    "heroImageUrl": null,
+    "fontHeading": "Big Shoulders Display",
+    "fontBody": "Bitter"
+  },
+  "navigation": [
+    {
+      "label": "Início",
+      "href": "/"
+    },
+    {
+      "label": "Cardápio",
+      "href": "/cardapio"
+    },
+    {
+      "label": "Encomendar",
+      "href": "/encomendar"
+    },
+    {
+      "label": "Contato",
+      "href": "/contato"
+    }
+  ],
+  "contact": {
+    "whatsappE164": "5511922223333",
+    "instagramUrl": "https://www.instagram.com/gama.teste",
+    "publicAddress": null,
+    "hours": "Ter a sáb, 9h às 17h",
+    "deliveryInfo": "Retirada na loja (fictício)",
+    "orderMethod": "WHATSAPP_CONTACT_ONLY"
+  },
+  "categories": [
+    {
+      "key": "tortas",
+      "name": "Tortas Teste",
+      "sortOrder": 10,
+      "active": true,
+      "description": "Duas versões por sabor.",
+      "layout": "talao",
+      "illustration": "torta"
+    },
+    {
+      "key": "emp",
+      "name": "Empadinhas Teste",
+      "sortOrder": 20,
+      "active": true,
+      "description": null,
+      "layout": "etiquetas",
+      "illustration": "empada"
+    },
+    {
+      "key": "qui",
+      "name": "Quiches Teste",
+      "sortOrder": 30,
+      "active": true,
+      "description": null,
+      "layout": "bandeja",
+      "illustration": "quiche"
+    }
+  ],
+  "products": [
+    {
+      "key": "torta-a",
+      "name": "Torta A Teste",
+      "slug": "torta-a",
+      "description": "Descrição unificada de teste.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tortas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1200,
+          "saleMode": "unit"
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 9000,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ],
+      "images": [
+        {
+          "url": "/brand/lena-logo.webp",
+          "alt": "Logo usada como foto de teste da torta A",
+          "represents": "variant-mini"
+        }
+      ]
+    },
+    {
+      "key": "torta-b",
+      "name": "Torta B Teste",
+      "slug": "torta-b",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tortas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1000,
+          "saleMode": "unit"
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "simples",
+      "name": "Item Simples Teste",
+      "slug": "simples",
+      "description": null,
+      "priceCents": 700,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tortas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false
+    },
+    {
+      "key": "emp-a",
+      "name": "Empadinha A Teste",
+      "slug": "emp-a",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "emp"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de ≈ 45 ml",
+          "priceCents": 500,
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 4000,
+          "saleMode": "box",
+          "boxOnly": true,
+          "note": "Regra de caixa a confirmar."
+        }
+      ]
+    },
+    {
+      "key": "emp-b",
+      "name": "Empadinha B Teste",
+      "slug": "emp-b",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "emp"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 4000,
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": 50
+        }
+      ]
+    },
+    {
+      "key": "slot",
+      "name": "Sabor 3 a confirmar",
+      "slug": "slot",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "emp"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "priceCents": null
+        }
+      ]
+    },
+    {
+      "key": "quiche-a",
+      "name": "Quiche A Teste",
+      "slug": "quiche-a",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "qui"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 8000,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ],
+      "images": [
+        {
+          "url": "/fotos/nao-existe.jpg",
+          "alt": "Foto que não existe",
+          "represents": "illustrative"
+        }
+      ]
+    }
+  ],
+  "seo": {
+    "title": "Forneria Gama",
+    "description": "Descrição SEO gama",
+    "canonicalUrl": "https://gama.example.com",
+    "shareImageUrl": "/share-teste.png",
+    "shareImageAlt": "Imagem de compartilhamento de teste",
+    "shareImageWidth": 1200,
+    "shareImageHeight": 630
+  },
+  "hero": {
+    "kicker": "Encomenda por WhatsApp",
+    "titleLines": [
+      "Título gama um.",
+      "Título gama dois."
+    ],
+    "lede": "Escolha os sabores, diga quantas e para quando. A gente confirma e fecha a caixa com o carimbo da fornada.",
+    "ctaLabel": "Montar minha caixa",
+    "ctaDisabledNote": "ativa quando o número for aprovado",
+    "secondaryLabel": "Ver sabores",
+    "illustrationCaption": "Ilustração desenhada em código; a foto real entra depois, quando houver autorização.",
+    "ribbon": "Sai quente · não empilhar · abra com fome",
+    "stamp": {
+      "arcText": "FORNADA Nº ___ · SAIU QUENTE ·",
+      "centerText": "FORNO",
+      "footText": "gama"
+    },
+    "tray": {
+      "cells": [
+        3,
+        0,
+        1,
+        2,
+        1,
+        3,
+        2,
+        -1,
+        0,
+        3,
+        2,
+        1
+      ],
+      "emptyLabel": "a que já foi",
+      "ariaLabel": "Ilustração: caixa aberta com onze empadas redondas em forminha e uma casa vazia tracejada, como se alguém já tivesse pegado uma. Faixa de fita de embalagem atravessa a caixa e um carimbo de fornada com número em branco."
+    }
+  },
+  "sections": {
+    "menu": {
+      "heading": "O que sai\ndo forno",
+      "intro": "Sabores e descrições de exemplo, só para mostrar como o cardápio se organiza. Preços serão preenchidos pelo proprietário."
+    },
+    "sizes": {
+      "heading": "Do tamanho\nda fome",
+      "intro": "Cada ponto é uma empada. A caixa de cento é grande de propósito: é a encomenda de festa. Formatos de exemplo, a validar com o proprietário.",
+      "note": "Nota gama de teste."
+    },
+    "order": {
+      "heading": "Como\nencomendar"
+    },
+    "contact": {
+      "heading": "Remetente"
+    },
+    "builder": {
+      "heading": "Monte sua\nencomenda gama",
+      "intro": "Intro montador gama."
+    }
+  },
+  "order": {
+    "comandaLabel": "Comanda Nº ____",
+    "steps": [
+      {
+        "title": "Escolha os sabores",
+        "text": "Abra o cardápio e anote os que quer na caixa."
+      },
+      {
+        "title": "Diga quantas e para quando",
+        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+      },
+      {
+        "title": "Confirme a entrega",
+        "text": "Retirada ou entrega combinada na conversa."
+      },
+      {
+        "title": "Combine o pagamento",
+        "text": "Forma de pagamento combinada na conversa."
+      }
+    ],
+    "messageHeading": "A mensagem já vem quase pronta",
+    "messageLines": [
+      "Olá! Quero encomendar empadas.",
+      "Quantidade: _____ (dúzia / meia / cento)",
+      "Sabores: __________",
+      "Para o dia: _____ · retirada ou entrega?"
+    ],
+    "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
+    "fulfillmentOptions": [
+      {
+        "key": "retirada",
+        "label": "Retirada na loja"
+      },
+      {
+        "key": "entrega",
+        "label": "Entrega",
+        "requiresAddress": true
+      }
+    ],
+    "timeSlots": [
+      "09:00",
+      "12:00",
+      "15:00"
+    ],
+    "blockedWeekdays": [
+      0
+    ],
+    "minLeadHours": 24
+  },
+  "boxSizes": [
+    {
+      "key": "meia-duzia",
+      "label": "meia dúzia",
+      "count": 6
+    },
+    {
+      "key": "duzia",
+      "label": "dúzia",
+      "count": 12
+    },
+    {
+      "key": "cento",
+      "label": "cento",
+      "count": 100
+    }
+  ]
+}

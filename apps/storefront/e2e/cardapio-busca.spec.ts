@@ -6,7 +6,7 @@ const settle = (page: Page) =>
   page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))).then(() => undefined);
 
 // Busca e filtro do /cardapio (demo das empadas, :3101). Roda em desktop 1440 e mobile 390; o bloco final cobre 360 com fonte 130%.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const axe = async (page: Page) =>
   (await settle(page).then(() => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze())).violations.map(
@@ -167,7 +167,7 @@ test("o filtro não cria entradas no histórico: Voltar sai do cardápio e Avan�
   await ficha(page, /^Mini/).click();
   await expect(page).toHaveURL(/q=fran/);
   await page.goBack();
-  await expect(page).toHaveURL(/localhost:3101\/$/);
+  await expect(page).toHaveURL(/localhost:3105\/$/);
   await page.goForward();
   await ready(page);
   await expect(search(page)).toHaveValue("fran");
@@ -199,7 +199,7 @@ test("sem requisição externa nem erro de console; sem overflow; alvos >= 44px;
   const external: string[] = [];
   const errors: string[] = [];
   page.on("request", (r) => {
-    if (!r.url().startsWith("http://localhost:3101") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) external.push(r.url());
+    if (!r.url().startsWith("http://localhost:3105") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) external.push(r.url());
   });
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/cardapio?q=fran");
@@ -235,7 +235,7 @@ test("HTML servido (sem JavaScript) traz todos os sabores, sem hidden nem destaq
 });
 
 test("sem JavaScript os sabores ficam visíveis na página (sem esqueleto de loading) e a barra fica oculta", async ({ browser }) => {
-  const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3101" });
+  const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3105" });
   const page = await ctx.newPage();
   await page.goto("/cardapio?q=fran");
   expect(await page.locator("#cardapio .product:visible").count()).toBe(17);

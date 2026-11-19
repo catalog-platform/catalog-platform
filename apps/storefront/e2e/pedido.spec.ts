@@ -304,7 +304,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 });
 
 test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", () => {
-  test.use({ baseURL: "http://localhost:3101" });
+  test.use({ baseURL: "http://localhost:3105" });
 
   test("o relógio avança e o horário escolhido some: select, prévia e validação o tratam como vazio", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-13T10:10:00-03:00") });
@@ -469,7 +469,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
 });
 
 test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
-  test.use({ baseURL: "http://localhost:3101" });
+  test.use({ baseURL: "http://localhost:3105" });
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(NOW);
   });
@@ -477,7 +477,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
   test("com o WhatsApp real: botão ativo e primário, link com texto codificado; copiar funciona", async ({ page, context }) => {
     const toWa: string[] = [];
     page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
-    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3105" });
     await openOrder(page);
     const wa = page.getByRole("link", { name: "Enviar pelo WhatsApp" });
     await expect(wa).toBeVisible();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/site-config/schema";
 import { publicUrl } from "@/site-config/base-path";
 import { imageNotice } from "@/site-config/product-variants";
@@ -14,6 +14,12 @@ import "./variants.css";
  */
 export function ProductMedia({ product, art, color, illustrations = true }: { product: Product; art: ArtKind; color: string; illustrations?: boolean }) {
   const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  // O erro pode acontecer antes da hidratação (o onError não dispara de novo): confere ao montar.
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.complete && el.naturalWidth === 0) setFailed(true);
+  }, []);
   const image = product.images[0];
   if (!image) return null;
   const notice = imageNotice(image);
@@ -30,7 +36,7 @@ export function ProductMedia({ product, art, color, illustrations = true }: { pr
         )
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- arquivo interno de public/, também no export estático
-        <img src={publicUrl(image.url)} alt={image.alt} loading="lazy" decoding="async" width={320} height={240} onError={() => setFailed(true)} />
+        <img ref={ref} src={publicUrl(image.url)} alt={image.alt} loading="lazy" decoding="async" width={320} height={240} onError={() => setFailed(true)} />
       )}
       {(legend || failed) && (
         <figcaption>{failed ? [legend, "ilustração, a foto não carregou"].filter(Boolean).join(" · ") : legend}</figcaption>

@@ -60,7 +60,7 @@ test("WhatsApp real da Lena no demo: número legível no contato e link wa.me co
   const btn = page.locator("#contato").getByRole("link", { name: "Chamar no WhatsApp" });
   const href = (await btn.getAttribute("href"))!;
   expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
-  expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Olá! Quero encomendar empadas.");
+  expect(decodeURIComponent(href.split("?text=")[1]!)).toContain("Olá! Quero fazer uma encomenda.");
   await expect(page.locator(".etiqueta-btn.is-off")).toHaveCount(0);
   await expect(page.locator("#contato")).not.toContainText("ativa quando o número for aprovado");
   expect(toWa).toEqual([]); // o teste nunca abre nem envia nada ao wa.me
@@ -75,30 +75,27 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await expect(page.locator("main > section")).toHaveCount(1);
 });
 
-test("cardápio demo mostra sabores de exemplo, preços de exemplo e a nota de valores fictícios", async ({ page }) => {
+test("cardápio demo: tortas, empadinhas e quiches com sabores conhecidos, vagas pendentes e a nota de demonstração", async ({ page }) => {
   await page.goto("/cardapio");
-  await expect(page.locator("#cardapio .talao").first()).toBeVisible();
-  await expect(page.locator("#cardapio .tags")).toBeVisible();
-  await expect(page.locator("#cardapio .mini .fila")).toBeVisible();
-  await expect(page.locator("#cardapio .talao.curto")).toBeVisible();
-  for (const nome of ["Frango", "Palmito", "Carne seca", "Queijo"]) {
-    await expect(page.locator("#cardapio .cat-talao").getByRole("heading", { name: nome, exact: true })).toBeVisible();
-  }
-  for (const nome of ["Camarão", "Bacalhau", "Frango com requeijão", "Escarola com queijo"]) {
+  await expect(page.locator("#cardapio .cat-etiquetas .tags")).toBeVisible();
+  await expect(page.locator("#cardapio .cat-talao .talao")).toBeVisible();
+  await expect(page.locator("#cardapio .cat-bandeja .mini .fila")).toBeVisible();
+  for (const nome of ["Torta de maracujá", "Torta de limão", "Torta de morango"]) {
     await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
   }
-  await expect(page.locator("#cardapio .mini .fila li")).toHaveText([/Mini frango/, /Mini palmito/, /Mini carne/, /Mini camarão/, /Mini queijo/, /Mini ervas/]);
-  await expect(page.locator("#cardapio").getByText("Frango desfiado com temperos da casa.")).toBeVisible();
+  for (const nome of ["Frango", "Linguiça Blumenau"]) {
+    await expect(page.locator("#cardapio .cat-talao").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("#cardapio .cat-talao li.product")).toHaveCount(4); // 2 conhecidos + 2 pendentes
+  await expect(page.locator("#cardapio .cat-bandeja li.product")).toHaveCount(4);
   await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
-  await expect(page.locator(".nota-menu")).toContainText(
-    "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena.",
-  );
-  await expect(page.locator("#cardapio .talao").first().locator(".pr").first()).toHaveText(/R\$\s7,50/);
-  await expect(page.locator("#cardapio .talao.curto .pr")).toHaveText([/7,00/, /8,00/, /9,00/]);
-  await expect(page.locator("#cardapio").getByText("R$ —")).toHaveCount(0);
+  await expect(page.locator(".nota-menu")).toContainText("Demonstração: o que aparece como \"a confirmar\" ou \"Consulte\" ainda será definido pela Lena.");
+  // nenhum R$ aparece como se fosse da cliente: preços pendentes, valor de exemplo desligado
+  await expect(page.locator("#cardapio")).not.toContainText("R$");
+  await expect(page.locator("#cardapio").getByText("Consulte").first()).toBeVisible();
 });
 
-test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto continua pendente", async ({ page }) => {
+test("marca Lena e tortas reais (limão, maracujá, morango) no demo; resto continua pendente", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Lena/);
   await expect(page.getByRole("link", { name: "Lena" }).first()).toHaveAttribute("href", "/");
@@ -106,10 +103,8 @@ test("marca Lena e doces reais (Limão, Maracujá, Morango) no demo; resto conti
   await page.goto("/contato");
   await expect(page.locator("#contato")).toContainText("Lena");
   await page.goto("/cardapio");
-  for (const nome of ["Limão", "Maracujá", "Morango"]) {
-    await expect(page.locator("#cardapio .talao.curto").getByRole("heading", { name: nome })).toBeVisible();
-  }
-  await expect(page.locator("#cardapio .talao.curto li")).toHaveCount(3);
+  await expect(page.locator("#cardapio .cat-etiquetas li.product")).toHaveCount(4);
+  await expect(page.locator("#cardapio .cat-etiquetas li.product", { hasText: "Sabor 4 a confirmar" })).toHaveCount(1);
 });
 
 test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {

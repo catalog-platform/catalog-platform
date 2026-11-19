@@ -7,10 +7,14 @@ const settle = (page: Page) =>
 
 // Revisão de UX mobile e de tema dos campos (demo das empadas, :3101): nada de texto cortado, alvos de toque
 // pequenos, campos brancos nem barra fixa cobrindo controles, em 360 e 390 px, em todas as rotas e estados.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const WIDTHS = [360, 390];
-const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"];
+/** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
+const SERVERS = [
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadinhas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
 
 const axe = async (page: Page) =>
@@ -92,9 +96,10 @@ for (const width of WIDTHS) {
       await page.clock.setFixedTime(NOW);
     });
 
-    for (const route of ROUTES) {
-      test(`${route}: sem texto cortado, alvos >= 44px, sem campo branco e axe limpo`, async ({ page }) => {
-        await page.goto(route);
+    for (const { label, base, routes } of SERVERS) {
+      for (const route of routes) {
+      test(`${label} ${route}: sem texto cortado, alvos >= 44px, sem campo branco e axe limpo`, async ({ page }) => {
+        await page.goto(base + route);
         await page.waitForLoadState("networkidle");
         expect(await clipped(page)).toEqual([]);
         expect(await smallTargets(page)).toEqual([]);
@@ -103,6 +108,7 @@ for (const width of WIDTHS) {
         expect(await axe(page)).toEqual([]);
       });
     }
+      }
 
     test("/encomendar com Entrega, erros e sabores: mesma verificação em cada estado", async ({ page }) => {
       await fillOrderStates(page);
