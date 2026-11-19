@@ -40,3 +40,12 @@ A cliente fornecerá depois. O público só mostra o que for autorizado (nunca c
 
 ## Preços, sabores e quantidades
 Reais ainda não existem: ficam configuráveis e pendentes. O demo (`isDemo=true`) mantém rótulos claros de exemplo/pendente; nenhum valor fictício como definitivo; o build de produção continua falhando com demo e placeholders.
+
+## Atualização: dados reais do catálogo (substituem os "pendentes" acima onde houver conflito)
+A cliente informou o catálogo. O site segue em demonstração (`isDemo=true`, `publishable=false`) até o aceite do casal; produção continua bloqueada (horário, entrega, pagamento, fotos, SEO, texto aprovado). Marca pública: **Lena Empadas**. Categorias: Empadas, Tortas doces, Quiches (rótulo "Empadas", não "Empadinhas"). Estrutura de páginas inalterada.
+
+- **Quiches (só Grande ≈ 1,5 kg):** Brócolis com Bacon, Lorraine (Alho-poró e Bacon) e Caprese a R$ 145,00; Quatro Queijos a R$ 155,00 (os 4 queijos não foram especificados).
+- **Tortas doces (4 sabores, 3 apresentações cada):** Individual ≈ 50 g R$ 10,00; Coquetel R$ 3,50 por unidade, pedidos acima de 50 unidades, peso não informado; Grande ≈ 1,5 kg R$ 115,00, rende ≈ 10 a 12 fatias. Sabores: Torta Bolada, Torta de Morango, Torta de Maracujá, Torta de Limão. A antiga "Mini" virou "Individual".
+- **Empadas (4 sabores, 2 apresentações):** Individual (forminha de 45 ml, capacidade e não peso) R$ 5,00 por unidade; Coquetel R$ 2,30 por unidade, caixas fechadas acima de 50 unidades, tamanho reduzido. Sabores: Frango Cremoso, Presunto com Queijo, Brócolis com Bacon, Linguiça Blumenau.
+- Descrições dos 12 produtos: texto da cliente, só com correção de fluência na Linguiça Blumenau (a confirmar); sem ingredientes acrescentados. Detalhes em `docs/37-catalogo-variacoes.md`.
+- Preço do Coquetel é por unidade; **não há desconto automático por quantidade**. "Acima de 50" ainda precisa de confirmação ("acima de" ou "a partir de"): hoje é aviso, não trava o pedido.

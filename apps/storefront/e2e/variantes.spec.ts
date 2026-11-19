@@ -57,11 +57,11 @@ test.describe("fixture com variantes (:3104)", () => {
     await expect(ok.locator("img")).toHaveAttribute("alt", "Logo usada como foto de teste da torta A");
     await expect(ok.locator("figcaption")).toHaveText("Foto da versão mini");
     await expect(page.locator("li.product", { hasText: "Torta B Teste" }).locator("figure")).toHaveCount(0);
-    const broken = page.locator("li.product", { hasText: "Quiche A Teste" }).locator("figure.pm");
-    await expect(broken).toHaveAttribute("data-failed", "true");
-    await expect(broken.locator("svg[data-art=quiche]")).toBeVisible();
+    // bandeja: a ilustração do item já está no cartão; a foto que falha não empilha uma segunda igual
+    const broken = page.locator("li.product", { hasText: "Quiche A Teste" });
     await expect(broken.locator("img")).toHaveCount(0);
-    await expect(broken).toContainText("Foto ilustrativa");
+    await expect(broken.locator("figure")).toHaveCount(0);
+    await expect(broken.locator("svg[data-art=quiche]")).toHaveCount(1);
   });
 
   test("axe no cardápio e no montador", async ({ page }) => {
@@ -96,12 +96,12 @@ test.describe("fixture com variantes (:3104)", () => {
   test("caixa fechada: primeiro + vai ao mínimo; abaixo dele a mensagem aparece; sem regra nada é inventado", async ({ page }) => {
     await page.clock.setFixedTime(NOW);
     await openOrder(page);
-    await page.getByRole("button", { name: "Aumentar Empadinha B Teste (Coquetel)" }).click();
-    await expect(qty(page, "Empadinha B Teste (Coquetel)")).toHaveValue("50");
-    await qty(page, "Empadinha B Teste (Coquetel)").fill("20");
+    await page.getByRole("button", { name: "Aumentar Empadinha B Teste (Coquetel, caixa fechada)" }).click();
+    await expect(qty(page, "Empadinha B Teste (Coquetel, caixa fechada)")).toHaveValue("50");
+    await qty(page, "Empadinha B Teste (Coquetel, caixa fechada)").fill("20");
     await expect(page.locator("#item-emp-b\\~coquetel .ob-row-warn")).toHaveText("Empadinha B Teste, Coquetel: venda em caixa fechada, mínimo de 50.");
     // sem regra definida: aceita qualquer quantidade e avisa que o mínimo está a confirmar
-    await qty(page, "Empadinha A Teste (Coquetel)").fill("7");
+    await qty(page, "Empadinha A Teste (Coquetel, caixa fechada)").fill("7");
     await expect(page.locator("#item-emp-a\\~coquetel .ob-row-warn")).toHaveText("");
     await expect(page.locator("#item-emp-a\\~coquetel")).toContainText("quantidade mínima a confirmar");
     // enviar com quantidade abaixo do mínimo: o resumo "Faltam" aponta os sabores
@@ -132,31 +132,40 @@ test.describe("fixture com variantes (:3104)", () => {
   });
 });
 
-test.describe("demo da Lena (:3101)", () => {
+test.describe("demo da Lena (:3101): dados reais", () => {
   test.use({ baseURL: "http://localhost:3101" });
+  const norm = (t: string | null) => (t ?? "").replace(/ /g, " ");
 
-  test("categorias, pendências discretas, sem R$ falso e sem foto", async ({ page }) => {
+  test("categorias, 12 sabores, preços da cliente, sem pendências nem foto", async ({ page }) => {
     await page.goto("/cardapio");
-    for (const name of ["Tortas doces", "Empadinhas", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
-    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Escarola", "Camarão", "Tradicionais", "Especiais"]) {
+    for (const name of ["Empadas", "Tortas doces", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    await expect(page.locator("#cardapio li.product")).toHaveCount(12);
+    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Empadinhas", "a confirmar", "Consulte", "Sabores em breve", "valor de exemplo"]) {
       await expect(page.locator("main")).not.toContainText(old);
     }
-    await expect(page.locator("li.product", { hasText: "Torta de maracujá" }).locator(".var")).toHaveCount(2);
-    await expect(page.locator("li.product", { hasText: "Linguiça Blumenau" })).toBeVisible();
-    await expect(page.locator("li.product", { hasText: "Frango" }).first()).toBeVisible();
-    await expect(page.getByText("Sabor 3 a confirmar")).toHaveCount(2);
-    await expect(page.getByText("Sabor 1 a confirmar")).toHaveCount(1); // só nas quiches
-    const quiche = page.locator("li.product", { hasText: "Sabor 1 a confirmar" });
-    await expect(quiche).toContainText("≈ 1,5 kg");
-    await expect(quiche.locator(".var")).toHaveCount(1); // só tamanho grande, sem seletor
-    await expect(page.locator(".mt-fichas")).toContainText("Quiches");
-    const body = (await page.locator("main").textContent())!;
-    expect(body).not.toMatch(/R\$/); // nenhum valor aparece como se fosse da cliente
-    expect(body).not.toContain("valor de exemplo");
-    expect(body).toContain("Consulte");
-    expect(body).not.toMatch(/\[[^\]]+\]/);
+    const frango = page.locator("li.product", { hasText: "Frango Cremoso" });
+    await expect(frango.locator(".var")).toHaveCount(2);
+    expect(norm(await frango.locator(".var").nth(0).textContent())).toContain("R$ 5,00 por unidade");
+    expect(norm(await frango.locator(".var").nth(0).textContent())).toContain("forminha de 45 ml");
+    expect(norm(await frango.locator(".var").nth(1).textContent())).toContain("R$ 2,30 por unidade");
+    expect(norm(await frango.locator(".var").nth(1).textContent())).toContain("Só em caixa fechada · acima de 50 unidades");
+    const torta = page.locator("li.product", { hasText: "Torta de Maracujá" });
+    await expect(torta.locator(".var")).toHaveCount(3);
+    const t = norm(await torta.textContent());
+    expect(t).toContain("R$ 10,00 por unidade");
+    expect(t).toContain("R$ 3,50 por unidade");
+    expect(t).toContain("R$ 115,00");
+    expect(t).toContain("≈ 1,5 kg");
+    expect(t).toContain("Rende ≈ 10 a 12 fatias");
+    expect(await torta.locator(".var", { hasText: "Coquetel" }).textContent()).not.toMatch(/\d\s*g\b/);
+    // a descrição é do produto: aparece uma vez, não por versão
+    expect((t.match(/Massa delicada/g) ?? []).length).toBe(1);
+    const quiche = page.locator("li.product", { hasText: "Caprese" });
+    await expect(quiche.locator(".var")).toHaveCount(1);
+    expect(norm(await quiche.textContent())).toContain("R$ 145,00");
+    expect(norm(await page.locator("li.product", { hasText: "Quatro Queijos" }).textContent())).toContain("R$ 155,00");
     await expect(page.locator("li.product img")).toHaveCount(0);
-    await expect(page.locator("li.product", { hasText: "Linguiça Blumenau" }).locator(".var", { hasText: "Coquetel" })).toContainText("só em caixa fechada");
+    expect(await page.locator("main").textContent()).not.toMatch(/\[[^\]]+\]/);
     expect(await axe(page)).toEqual([]);
     expect(await noOverflow(page)).toBe(true);
   });
@@ -169,15 +178,75 @@ test.describe("demo da Lena (:3101)", () => {
     await expect(page.locator("#cat-tortas-doces")).toBeVisible();
   });
 
-  test("pedido no demo: torta mini sem preço pede consulta pelo WhatsApp e não calcula total", async ({ page }) => {
+  test("/cardapio?sabor=&variante= rola até o item e o destaca", async ({ page }) => {
+    await page.goto("/cardapio?sabor=torta-limao&variante=grande");
+    const row = page.locator('[data-variant="torta-limao~grande"]');
+    await expect(row).toHaveAttribute("data-picked", "true");
+    await expect(row).toBeInViewport();
+  });
+
+  test("pedido: total estimado com os preços reais, sem desconto, e restrição do coquetel na mensagem", async ({ page }) => {
     await page.clock.setFixedTime(NOW);
-    await openOrder(page, "?sabor=torta-maracuja&variante=mini");
-    await expect(qty(page, "Torta de maracujá (Mini)")).toHaveValue("1");
-    await expect(preview(page)).toContainText("1 × Torta de maracujá (Mini)");
-    await expect(preview(page)).not.toContainText("Total estimado");
-    await expect(page.locator(".ob-totals")).toContainText("consulte pelo WhatsApp");
-    // vagas pendentes não aparecem no montador
-    await expect(page.getByText(/Sabor d a confirmar/)).toHaveCount(0);
+    await openOrder(page, "?sabor=empada-frango-cremoso&variante=individual");
+    await expect(qty(page, "Empada de Frango Cremoso (Individual)")).toHaveValue("1");
+    await qty(page, "Empada de Frango Cremoso (Coquetel, caixa fechada)").fill("60");
+    await page.getByRole("button", { name: "Aumentar Quiche Caprese" }).click();
+    const text = norm(await preview(page).textContent());
+    expect(text).toContain("60 × Empada de Frango Cremoso (Coquetel, caixa fechada)");
+    expect(text).toContain("1 × Empada de Frango Cremoso (Individual)");
+    expect(text).toContain("1 × Quiche Caprese");
+    expect(text).toContain("Total estimado: R$ 288,00"); // 60x2,30 + 5 + 145
+    await expect(page.locator(".ob-totals")).toContainText("Total estimado");
+    // abaixo do "acima de 50": só aviso, não bloqueia
+    const cq = qty(page, "Empada de Frango Cremoso (Coquetel, caixa fechada)");
+    await cq.fill("20");
+    await expect(page.locator("[id='warn-empada-frango-cremoso~coquetel']")).toContainText("caixas fechadas acima de 50 unidades; a Lena confirma na conversa");
+    await expect(cq).not.toHaveAttribute("aria-invalid", "true");
+    await expect(cq).toHaveAttribute("aria-describedby", "warn-empada-frango-cremoso~coquetel");
     expect(await axe(page)).toEqual([]);
+  });
+
+  test("?sabor= de produto com várias apresentações não soma nada: pede a escolha; ?variante= sem sabor e variante inválida avisam", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openOrder(page, "?sabor=torta-limao");
+    await expect(page.locator(".ob-pre")).toContainText("Escolha a apresentação: Individual, Coquetel ou Grande.");
+    await expect(qty(page, "Torta de Limão (Individual)")).toHaveValue("0");
+    await expect(page).not.toHaveURL(/sabor=/);
+    await page.goto("/encomendar?sabor=torta-limao&variante=gigante");
+    await page.locator(".ob[data-ready=true]").waitFor();
+    await expect(page.locator(".ob-pre")).toContainText("Não encontramos essa apresentação");
+    await page.goto("/encomendar?variante=grande");
+    await page.locator(".ob[data-ready=true]").waitFor();
+    await expect(page.locator(".ob-pre")).toContainText("Link incompleto");
+    // produto de apresentação única soma sozinho
+    await page.goto("/encomendar?sabor=quiche-caprese");
+    await page.locator(".ob[data-ready=true]").waitFor();
+    await expect(qty(page, "Quiche Caprese")).toHaveValue("1");
+  });
+
+  test("atalho de caixa só em empada individual; aviso do ?sabor some ao editar; quantidade negativa e WhatsApp sem href até válido", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openOrder(page, "?sabor=empada-frango-cremoso&variante=individual");
+    await expect(page.locator("#ob-target option")).toHaveCount(4);
+    await expect(page.locator("#ob-target option").first()).toHaveText("Empada de Frango Cremoso (Individual)");
+    await expect(page.locator(".ob-target")).toContainText("Somando em: Empada de Frango Cremoso (Individual)");
+    await expect(page.locator(".ob-pre")).toBeVisible();
+    await page.getByRole("button", { name: "Aumentar Quiche Caprese" }).click();
+    await expect(page.locator(".ob-pre")).toHaveCount(0);
+    await qty(page, "Quiche Caprese").fill("-3");
+    await expect(qty(page, "Quiche Caprese")).toHaveValue("0");
+    await expect(page.locator("[id='warn-quiche-caprese~grande']")).toContainText("sem sinal de menos");
+    // sem data e horário o link não tem href: clique do meio ou toque longo não abre o WhatsApp
+    await expect(page.getByRole("link", { name: "Enviar pelo WhatsApp" })).not.toHaveAttribute("href", /.+/);
+    // uma região viva para os avisos de linha, não uma por item
+    expect(await page.locator(".ob-row-warn[role=status]").count()).toBe(0);
+  });
+
+  test("cabeçalho não é fixo: nada cobre o topo ao rolar", async ({ page }) => {
+    await page.goto("/cardapio");
+    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).position)).toBe("static");
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    const covered = await page.evaluate(() => document.elementFromPoint(window.innerWidth / 2, 2)?.closest("header") !== null);
+    expect(covered).toBe(false);
   });
 });

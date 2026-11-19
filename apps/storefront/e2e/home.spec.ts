@@ -75,42 +75,39 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await expect(page.locator("main > section")).toHaveCount(1);
 });
 
-test("cardápio demo: tortas, empadinhas e quiches com sabores conhecidos, vagas pendentes e a nota de demonstração", async ({ page }) => {
+test("cardápio demo: empadas, tortas doces e quiches com os dados da cliente e sem nota de exemplo", async ({ page }) => {
   await page.goto("/cardapio");
+  await expect(page.locator("#cardapio .cat-talao").first().locator(".talao")).toBeVisible();
   await expect(page.locator("#cardapio .cat-etiquetas .tags")).toBeVisible();
-  await expect(page.locator("#cardapio .cat-talao .talao")).toBeVisible();
-  await expect(page.locator("#cardapio .cat-bandeja .mini .fila")).toBeVisible();
-  for (const nome of ["Torta de maracujá", "Torta de limão", "Torta de morango"]) {
+  await expect(page.locator("#cardapio .cat-talao")).toHaveCount(2); // empadas e quiches
+  for (const nome of ["Torta Bolada", "Torta de Morango", "Torta de Maracujá", "Torta de Limão"]) {
     await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
   }
-  for (const nome of ["Frango", "Linguiça Blumenau"]) {
-    await expect(page.locator("#cardapio .cat-talao").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  for (const nome of ["Frango Cremoso", "Presunto com Queijo", "Brócolis com Bacon", "Linguiça Blumenau"]) {
+    await expect(page.locator("#cardapio #cat-empadas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
   }
-  await expect(page.locator("#cardapio .cat-talao li.product")).toHaveCount(4); // 2 conhecidos + 2 pendentes
-  await expect(page.locator("#cardapio .cat-bandeja li.product")).toHaveCount(4);
+  await expect(page.locator("#cardapio #cat-quiches li.product")).toHaveCount(4);
   await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
-  await expect(page.locator(".nota-menu")).toContainText("Demonstração: o que aparece como \"a confirmar\" ou \"Consulte\" ainda será definido pela Lena.");
-  // nenhum R$ aparece como se fosse da cliente: preços pendentes, valor de exemplo desligado
-  await expect(page.locator("#cardapio")).not.toContainText("R$");
-  await expect(page.locator("#cardapio").getByText("Consulte").first()).toBeVisible();
+  await expect(page.locator(".nota-menu")).toHaveCount(0); // sem nota de "valores de exemplo": os preços são da cliente
+  await expect(page.locator("#cardapio")).not.toContainText("exemplo");
+  await expect(page.locator(".demo-banner")).toContainText("Demonstração");
 });
 
-test("marca Lena e tortas reais (limão, maracujá, morango) no demo; resto continua pendente", async ({ page }) => {
+test("marca Lena Empadas e catálogo real no demo", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/Lena/);
-  await expect(page.getByRole("link", { name: "Lena" }).first()).toHaveAttribute("href", "/");
+  await expect(page).toHaveTitle(/Lena Empadas/);
+  await expect(page.getByRole("link", { name: "Lena Empadas" }).first()).toHaveAttribute("href", "/");
   await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
   await page.goto("/contato");
   await expect(page.locator("#contato")).toContainText("Lena");
   await page.goto("/cardapio");
-  await expect(page.locator("#cardapio .cat-etiquetas li.product")).toHaveCount(4);
-  await expect(page.locator("#cardapio .cat-etiquetas li.product", { hasText: "Sabor 4 a confirmar" })).toHaveCount(1);
+  await expect(page.locator("#cardapio li.product")).toHaveCount(12);
 });
 
 test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const logo = page.locator(".brand-img");
-  await expect(logo).toHaveAttribute("alt", "Lena");
+  await expect(logo).toHaveAttribute("alt", "Lena Empadas");
   expect(await logo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   const box = (await logo.boundingBox())!;
   expect(box.width).toBe(64);

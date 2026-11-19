@@ -24,10 +24,10 @@
 .var .v-pr {
   font-weight: 700;
   font-size: 1rem;
-  white-space: nowrap;
   text-align: right;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin-left: auto;
+  min-width: 0;
 }
 .var .v-pr small {
   font-size: 0.9375rem;

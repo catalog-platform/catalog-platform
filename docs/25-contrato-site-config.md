@@ -165,8 +165,8 @@ Regras (`src/site-config/seo.ts`):
 ## Variantes, fotos e ficha pública (docs/37)
 Campos opcionais com default; `schemaVersion` continua 1 e produto sem `variants` se comporta como antes (uma variante implícita).
 
-- `products[].variants[]`: `key` (único no produto), `label`, `descriptor`, `weightLabel`/`measureLabel` (texto livre), `priceCents|null`, `examplePriceCents|null` (só demo), `unitLabel`, `saleMode` (`unit`|`box`|`whole`), `boxOnly`, `minQuantity|null`, `quantityStep|null`, `boxSizes[]`, `status` (DRAFT|PUBLISHED|ARCHIVED), `availability` (available|unavailable), `note`.
-- `products[].flavor`, `products[].pendingFlavor` (vaga de sabor a confirmar: aparece discreta, não entra no pedido, bloqueia publicação).
+- `products[].variants[]`: `key` (único no produto), `label`, `descriptor`, `weightLabel`/`measureLabel` (texto livre), `priceCents|null`, `examplePriceCents|null` (só demo), `unitLabel`, `saleMode` (`unit`|`box`|`whole`), `boxOnly`, `minQuantity|null`, `minExclusive` ("acima de N"), `minAdvisory` (limite só avisa), `restrictionLabel` (texto da cliente), `boxShortcuts`, `quantityStep|null`, `boxSizes[]`, `status` (DRAFT|PUBLISHED|ARCHIVED), `availability` (available|unavailable), `note`.
+- `products[].flavor`, `products[].orderName` (nome na mensagem do pedido), `products[].pendingFlavor` (vaga de sabor a confirmar: aparece discreta, não entra no pedido, bloqueia publicação).
 - `products[].images[]`: `url` interna (`/...`), `alt` obrigatório, `represents` (`this`|`variant-mini`|`variant-grande`|`illustrative`), `caption`. `imageUrl` legado continua aceito.
 - `products[].publicSpec`: `composition`, `allergens`, `shelfLife`, `notes`; só o autorizado pela cliente. Nunca custos ou receitas.
 - `categories[].illustration` (`empada`|`torta`|`quiche`|`neutra`, padrão `empada`).

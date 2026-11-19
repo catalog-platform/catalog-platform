@@ -5,7 +5,7 @@ test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", lo
 
 /** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
 const SERVERS = [
-  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadinhas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
   { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
 ];
 const NOW = new Date("2026-11-13T10:10:00-03:00");

@@ -452,11 +452,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const showExample = config.sections.menu.showExamplePrices;
   // Primeiro aviso de linha (bloqueante ou não): anunciado numa região só.
   const rowWarnings =
-    allLines
+    (qtyWarnKey !== null ? MAX_QTY_TEXT : negKey !== null ? NEG_QTY_TEXT : "") ||
+    (allLines
       .map((l) => ({ ...l, quantity: state.quantities[l.key] ?? 0 }))
       .filter((l) => l.quantity > 0)
       .map((l) => lineIssue(l) ?? lineNotice(l))
-      .find((t) => !!t) ?? "";
+      .find((t) => !!t) ?? "");
 
   const copyBtn = (primary: boolean) => (
     <button type="button" className={`ob-btn${primary ? " ob-primary" : ""}`} onClick={copy}>

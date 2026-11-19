@@ -510,7 +510,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     expect(clip).toContain("1 × Frango\n");
     expect(clip).toContain("Para o dia sex, 20/11 às 15:30");
     expect(clip).toContain("Total estimado: R$ 21,50"); // 2 x 7,00 + 1 x 7,50
-    await expect(page.locator(".ob-sum")).toContainText("preços de exemplo");
+    await expect(page.locator(".ob-sum")).toContainText("Sem desconto por quantidade");
     const href = (await wa.getAttribute("href"))!;
     expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
     expect(decodeURIComponent(href.split("?text=")[1]!).replace(/\r\n/g, "\n")).toBe(clip);

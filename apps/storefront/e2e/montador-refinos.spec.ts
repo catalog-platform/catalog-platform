@@ -186,7 +186,7 @@ test.describe("limites e avisos", () => {
     await open(page);
     await qty(page, "Frango").fill("1200");
     await expect(qty(page, "Frango")).toHaveValue("999");
-    await expect(page.getByRole("status").filter({ hasText: "Máximo de 999 por sabor" })).toBeVisible();
+    await expect(page.locator("#item-frango .ob-row-warn")).toHaveText("Máximo de 999 por sabor");
     await qty(page, "Frango").fill("12");
     await expect(page.getByText("Máximo de 999 por sabor")).toHaveCount(0);
   });
@@ -207,11 +207,11 @@ test.describe("avisos perto do foco e resumo à vista", () => {
   test("999: o aviso fica na linha do sabor (à vista) e o resumo atrasado não repete o anúncio", async ({ page }) => {
     await open(page);
     await qty(page, "Palmito").fill("5000");
-    const row = page.locator("#item-palmito").getByRole("status");
+    const row = page.locator("#item-palmito .ob-row-warn");
     await expect(row).toHaveText("Máximo de 999 por sabor");
     await expect(row).toBeInViewport();
     await page.waitForTimeout(1200);
-    await expect(page.getByTestId("ob-summary-status")).toHaveText("Escolha os sabores."); // sem terceiro anúncio
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(""); // com aviso próprio na tela o resumo fica vazio: sem terceiro anúncio
     // o aviso de pedido grande não é uma segunda região viva enquanto o de 999 está ativo
     await expect(page.getByText("Pedido grande: combine prazo e entrega na conversa")).not.toHaveAttribute("role", "status");
   });

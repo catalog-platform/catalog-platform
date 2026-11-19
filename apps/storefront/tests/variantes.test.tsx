@@ -333,7 +333,7 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     const html = renderToStaticMarkup(<Storefront config={demo} page="menu" />);
     expect(html).not.toContain("Consulte");
     expect(html).not.toContain("a confirmar");
-    expect(html).toContain("R$&nbsp;5,00 por unidade".replace("&nbsp;", " "));
+    expect(html.replace(/ /g, " ")).toContain("R$ 5,00 por unidade");
   });
 
   it("a descrição é do produto e não se repete por variante; peso do coquetel da torta não aparece", () => {

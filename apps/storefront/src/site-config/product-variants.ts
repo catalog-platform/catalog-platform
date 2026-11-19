@@ -137,7 +137,7 @@ export function tightUnits(text: string): string {
 export function variantPriceLine(variant: ProductVariant, opts: { showExample?: boolean } = {}): string {
   const text = variantPriceText(variant, opts);
   if (text === PRICE_PENDING_TEXT || variant.saleMode === "whole") return text;
-  return `${text} por ${variant.unitLabel}`;
+  return `${text} por ${variant.unitLabel}`;
 }
 
 /** A variante não pode ter o total calculado (preço pendente ou regra de caixa em aberto). */
