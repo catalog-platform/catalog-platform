@@ -299,7 +299,7 @@ export function buildOrderMessage(config: SiteConfig, rawState: OrderState, now?
   const quando = date && time ? `Para o dia ${date} às ${time}` : date ? `Para o dia ${date}` : time ? `Para as ${time}` : "";
   const values: Record<string, string> = {
     marca: config.identity.displayName,
-    itens: lines.map((l) => `${l.quantity} × ${l.product.name}`).join("\n"),
+    itens: lines.map((l) => `${l.quantity} × ${lineName(l)}`).join("\n"),
     quando,
     data: date,
     hora: time,
