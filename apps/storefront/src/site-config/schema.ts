@@ -30,6 +30,62 @@ export function parseCanonicalUrl(v: string): { ok: true; value: string } | { ok
 /** Texto opcional: ausente ou null = não exibir. */
 const optText = z.string().min(1).nullable().default(null);
 
+/** Arquivo interno (/...), nunca URL remota nem protocol-relative. Fotos de produto só podem ser internas. */
+const internalPath = z
+  .string()
+  .regex(/^\/(?!\/)[^\s\\]*$/, "Imagem deve ser um arquivo interno (/...), nunca uma URL remota.");
+
+/**
+ * Variante comercial de um produto (ex.: Mini e Grande da mesma torta; Individual e Coquetel da mesma empadinha).
+ * Produto sem `variants` tem UMA variante implícita derivada de priceCents/unitLabel (ver product-variants.ts).
+ */
+export const productVariantSchema = z.object({
+  key,
+  /** Nome da variante na tela (ex.: "Mini", "Grande ≈ 1,5 kg"). */
+  label: z.string().min(1),
+  /** Descritor curto (ex.: "Mini", "Grande", "Individual", "Coquetel"): entra na mensagem do WhatsApp. */
+  descriptor: z.string().min(1),
+  /** Peso em texto livre, ex.: "≈ 50 g". Nunca calculado. */
+  weightLabel: optText,
+  /** Medida em texto livre, ex.: "forminha de ≈ 45 ml" (capacidade da forma, não peso final). */
+  measureLabel: optText,
+  /** Preço em centavos; nulo = ainda não definido ("Consulte"). Bloqueia publicação se PUBLISHED. */
+  priceCents: z.number().int().nonnegative().nullable().default(null),
+  /** Valor de exemplo (SÓ demonstração): aparece apenas com sections.menu.showExamplePrices e sempre rotulado. */
+  examplePriceCents: z.number().int().nonnegative().nullable().default(null),
+  unitLabel: z.string().min(1).default("unidade"),
+  /** unit = por unidade; box = caixa; whole = peça inteira. */
+  saleMode: z.enum(["unit", "box", "whole"]).default("unit"),
+  /** Vendido somente em caixa fechada. */
+  boxOnly: z.boolean().default(false),
+  minQuantity: z.number().int().min(1).max(999).nullable().default(null),
+  quantityStep: z.number().int().min(1).max(999).nullable().default(null),
+  /** Quantidades de caixas fixas (ex.: [50, 100]); vazio = sem lista. */
+  boxSizes: z.array(z.number().int().min(1).max(999)).max(8).default([]),
+  /** Publicação da variante; só PUBLISHED aparece. */
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("PUBLISHED"),
+  /** Disponibilidade comercial: unavailable aparece, mas não entra no pedido. */
+  availability: z.enum(["available", "unavailable"]).default("available"),
+  note: optText,
+});
+
+/** Foto de produto: URL interna e texto alternativo obrigatório. */
+export const productImageSchema = z.object({
+  url: internalPath,
+  alt: z.string().min(1, "Texto alternativo (alt) obrigatório."),
+  /** O que a foto representa: o próprio item, a versão mini, a grande ou só ilustração. */
+  represents: z.enum(["this", "variant-mini", "variant-grande", "illustrative"]).default("this"),
+  caption: optText,
+});
+
+/** Informações públicas AUTORIZADAS pela cliente. Nunca custos, receitas ou fichas internas completas. */
+export const publicSpecSchema = z.object({
+  composition: optText,
+  allergens: optText,
+  shelfLife: optText,
+  notes: optText,
+});
+
 const pageSeo = z.object({ title: z.string().min(1), description: z.string().min(1) });
 
 /**
@@ -107,7 +163,15 @@ export const siteConfigSchema = z.object({
     .prefault({}),
   sections: z
     .object({
-      menu: z.object({ heading: z.string().min(1).default("Cardápio"), intro: optText, note: optText }).prefault({}),
+      menu: z
+        .object({
+          heading: z.string().min(1).default("Cardápio"),
+          intro: optText,
+          note: optText,
+          /** Demonstração: mostra examplePriceCents das variantes, sempre rotulado "(valor de exemplo)". Padrão: desligado. */
+          showExamplePrices: z.boolean().default(false),
+        })
+        .prefault({}),
       sizes: z
         .object({ heading: z.string().min(1).default("Tamanhos"), intro: optText, note: optText })
         .prefault({}),
@@ -192,6 +256,8 @@ export const siteConfigSchema = z.object({
       description: optText,
       /** Forma de exibição na família caixa-carimbo; "lista" cai no talão. */
       layout: z.enum(["lista", "talao", "etiquetas", "bandeja", "prosa"]).default("lista"),
+      /** Ilustração de reserva dos itens sem foto. "neutra" = forma discreta do tema. */
+      illustration: z.enum(["empada", "torta", "quiche", "neutra"]).default("empada"),
     }),
   ),
   products: z.array(
@@ -208,6 +274,14 @@ export const siteConfigSchema = z.object({
       status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
       availabilityMode: z.enum(["MadeToOrder", "InStock"]),
       trackStock: z.boolean(),
+      /** Sabor em texto (opcional): ex. "Maracujá". Útil quando o nome do produto inclui o tipo. */
+      flavor: optText,
+      /** Vaga de sabor ainda não confirmada: aparece discreta ("a confirmar") e não entra no pedido. Bloqueia publicação. */
+      pendingFlavor: z.boolean().default(false),
+      /** Versões comerciais. Vazio = uma variante implícita (priceCents/unitLabel). */
+      variants: z.array(productVariantSchema).max(6).default([]),
+      images: z.array(productImageSchema).max(8).default([]),
+      publicSpec: publicSpecSchema.nullable().default(null),
     }),
   ),
   seo: z.object({
@@ -246,4 +320,6 @@ export const siteConfigSchema = z.object({
 export type SiteConfig = z.output<typeof siteConfigSchema>;
 export type SiteConfigInput = z.input<typeof siteConfigSchema>;
 export type Product = SiteConfig["products"][number];
+export type ProductVariant = z.output<typeof productVariantSchema>;
+export type ProductImage = z.output<typeof productImageSchema>;
 export type Category = SiteConfig["categories"][number];

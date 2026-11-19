@@ -4,7 +4,10 @@ import { formatPrice } from "@/site-config/format";
 import { DEFAULT_FILLINGS, pickTextColor } from "@/site-config/theme";
 import { OrderLink } from "../ProductCard";
 import { highlightParts } from "@/site-config/menu-filter";
-import { Empada } from "./illustration";
+import { hasExplicitVariants, isOrderable, effectiveVariants } from "@/site-config/product-variants";
+import { ProductArt, type ArtKind } from "./illustration";
+import { ProductMedia } from "../ProductMedia";
+import { VariantList } from "../VariantList";
 
 /** Texto com os termos da busca em <mark>. Sem termos, é só o texto (HTML igual ao do servidor/export). */
 export function Highlight({ text, terms }: { text: string; terms: readonly string[] }) {
@@ -33,6 +36,10 @@ interface Props {
   hidden?: boolean;
   /** Palavras da busca (normalizadas) a destacar no nome e na descrição. */
   terms?: readonly string[];
+  /** Mostra os valores de exemplo das variantes (sempre rotulados). */
+  showExample?: boolean;
+  /** Ilustração de reserva da categoria (bandeja e foto que não carrega). */
+  art?: ArtKind;
 }
 
 const TAG_DEFAULTS = ["#F1B52E", "#D9593C", "#7C8A3C"] as const;
@@ -43,27 +50,45 @@ function priceText(product: Product, pending: string | null): string | null {
 }
 
 /** Variantes de item da família caixa-carimbo: talão, etiqueta de caixa e bandeja de minis. */
-export function ProductCardCaixa({ product, variant, pricePending = null, index = 0, textOptions, hidden = false, terms = [] }: Props) {
+export function ProductCardCaixa({
+  product,
+  variant,
+  pricePending = null,
+  index = 0,
+  textOptions,
+  hidden = false,
+  terms = [],
+  showExample = false,
+  art = "empada",
+}: Props) {
   const fill = product.fillingColor ?? DEFAULT_FILLINGS[index % DEFAULT_FILLINGS.length]!;
-  const price = priceText(product, pricePending);
+  const explicit = hasExplicitVariants(product);
+  // Com variantes o preço mora em cada versão; sem elas, o preço único de sempre.
+  const price = explicit ? null : priceText(product, pricePending);
+  const vars = <VariantList product={product} showExample={showExample} className={variant === "bandeja" ? "compact" : undefined} />;
+  const media = <ProductMedia product={product} art={art} color={fill} />;
+  const pend = product.pendingFlavor;
+  // Item sem variante pedível (ex.: vaga pendente) não tem link "Pedir".
+  const canOrder = !pend && effectiveVariants(product).some((v) => isOrderable(product, v));
+  const link = !explicit && canOrder ? <OrderLink product={product} /> : null;
 
   if (variant === "talao") {
     return (
       <li className="product" hidden={hidden} style={{ "--c": fill } as CSSProperties}>
         <span className="sw" aria-hidden="true" />
         <div className="nm">
-          <h3>
-          <Highlight text={product.name} terms={terms} />
-        </h3>
+          <h3 className={pend ? "pend-flavor" : undefined}>
+            <Highlight text={product.name} terms={terms} />
+          </h3>
           <span className="lead" aria-hidden="true" />
         </div>
         {price && <span className="pr">{price}</span>}
         {product.description && <span className="d">
             <Highlight text={product.description} terms={terms} />
           </span>}
-        <span className="act">
-          <OrderLink product={product} />
-        </span>
+        {product.images.length > 0 && <div className="d">{media}</div>}
+        {explicit && <div className="d">{vars}</div>}
+        {link && <span className="act">{link}</span>}
       </li>
     );
   }
@@ -74,16 +99,16 @@ export function ProductCardCaixa({ product, variant, pricePending = null, index 
     const color = pickTextColor(bg, textOptions).color;
     return (
       <li className={`product tag t${(index % 4) + 1}`} hidden={hidden} style={{ "--c": bg, color } as CSSProperties}>
-        <h3>
+        <h3 className={pend ? "pend-flavor" : undefined}>
           <Highlight text={product.name} terms={terms} />
         </h3>
         {product.description && <p>
             <Highlight text={product.description} terms={terms} />
           </p>}
+        {media}
+        {vars}
         {price && <span className="pr">{price}</span>}
-        <span className="act">
-          <OrderLink product={product} />
-        </span>
+        {link && <span className="act">{link}</span>}
       </li>
     );
   }
@@ -91,21 +116,22 @@ export function ProductCardCaixa({ product, variant, pricePending = null, index 
   // bandeja: legenda curta embaixo de cada peça; descrição fica fora para manter a faixa limpa.
   return (
     <li className="product" hidden={hidden}>
-      <Empada color={fill} />
-      <h3>
+      <ProductArt kind={art} color={fill} />
+      <h3 className={pend ? "pend-flavor" : undefined}>
           <Highlight text={product.name} terms={terms} />
         </h3>
-      {product.priceCents !== null ? (
-        <span className="pr">
-          {formatPrice(product.priceCents)}
-          <small>/ {product.unitLabel}</small>
-        </span>
-      ) : (
-        price && <span className="pr">{price}</span>
-      )}
-      <span className="act">
-        <OrderLink product={product} />
-      </span>
+      {media}
+      {vars}
+      {!explicit &&
+        (product.priceCents !== null ? (
+          <span className="pr">
+            {formatPrice(product.priceCents)}
+            <small>/ {product.unitLabel}</small>
+          </span>
+        ) : (
+          price && <span className="pr">{price}</span>
+        ))}
+      {link && <span className="act">{link}</span>}
     </li>
   );
 }

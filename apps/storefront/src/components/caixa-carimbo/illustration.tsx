@@ -49,7 +49,42 @@ export function IllustrationDefs() {
           <circle cx="20" cy="2" r="1" fill="var(--massa-dk)" />
           <circle r="6.2" fill="var(--m)" stroke="var(--ink)" strokeWidth="1" />
         </symbol>
+        {/* Torta doce vista de cima: borda de massa com pregas, recheio na cor do sabor e brilho. Forma simples, sem pretender ser foto. */}
+        <symbol id="cc-torta" viewBox="-50 -50 100 100">
+          <circle r="48" fill="var(--massa-dk)" />
+          <circle r="45" fill="var(--massa)" />
+          <circle r="45" fill="none" stroke="var(--massa-dk)" strokeWidth="2.2" strokeDasharray="1.6 5.2" opacity=".6" />
+          <circle r="34" fill="var(--massa-dk)" />
+          <circle r="32.5" fill="var(--m)" stroke="var(--ink)" strokeWidth="1" />
+          <path d="M-22 -14 A26 26 0 0 1 -6 -26" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" opacity=".45" />
+        </symbol>
+        {/* Quiche vista de cima: borda de massa alta, recheio na cor do sabor e dois cortes em fatia. */}
+        <symbol id="cc-quiche" viewBox="-50 -50 100 100">
+          <circle r="48" fill="var(--massa-dk)" />
+          <circle r="45" fill="var(--massa)" />
+          <circle r="45" fill="none" stroke="var(--massa-hi)" strokeWidth="3" strokeDasharray="5 3.2" opacity=".55" />
+          <circle r="35" fill="var(--m)" stroke="var(--massa-dk)" strokeWidth="1.4" />
+          <path d="M0 0L0 -35M0 0L30.3 17.5" fill="none" stroke="var(--massa-dk)" strokeWidth="1.3" strokeLinecap="round" opacity=".7" />
+          <circle cx="-14" cy="12" r="3" fill="var(--massa-hi)" opacity=".6" />
+          <circle cx="12" cy="-14" r="2.4" fill="var(--massa-hi)" opacity=".6" />
+        </symbol>
+        {/* Forma neutra: prato vazio tracejado, para item sem ilustração própria. */}
+        <symbol id="cc-neutra" viewBox="-50 -50 100 100">
+          <circle r="46" fill="none" stroke="var(--ink)" strokeWidth="2.4" strokeDasharray="4 5" opacity=".55" />
+          <circle r="30" fill="var(--m)" opacity=".5" />
+        </symbol>
       </defs>
+    </svg>
+  );
+}
+
+export type ArtKind = "empada" | "torta" | "quiche" | "neutra";
+
+/** Ilustração de reserva de um item (empada, torta, quiche ou forma neutra) na cor do sabor. Decorativa. */
+export function ProductArt({ kind, color, className }: { kind: ArtKind; color: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} style={{ "--m": color } as CSSProperties} aria-hidden="true" focusable="false" data-art={kind}>
+      <use href={`#cc-${kind}`} />
     </svg>
   );
 }

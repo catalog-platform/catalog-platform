@@ -5,6 +5,17 @@ import type { ChangeEvent, CSSProperties, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPhone, formatPrice, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import {
+  CONSULT_WHATSAPP_TEXT,
+  EXAMPLE_PRICE_TEXT,
+  RULE_PENDING_TEXT,
+  needsConsult,
+  nextQuantity,
+  prevQuantity,
+  ruleIsPending,
+  variantDetails,
+  variantPriceText,
+} from "@/site-config/product-variants";
+import {
   BIG_ORDER_TEXT,
   BIG_ORDER_UNITS,
   FIELD_LABEL,
@@ -32,7 +43,9 @@ import {
   firstErrorField,
   minOrderDate,
   orderTotals,
-  orderableProducts,
+  allOrderLines,
+  lineIssue,
+  lineName,
   toDateInput,
   pluralUnits,
   validateOrder,
@@ -86,8 +99,12 @@ interface Boot {
   /** Valor de ?sabor= (existente ou não); nulo se não veio. */
   flavor: string | null;
   flavorOk: boolean;
+  /** Chave da linha (produto ou produto~variante) que ?sabor= e ?variante= apontam; nulo se não existe. */
+  resolved: string | null;
+  /** Quantidade da linha depois de somar o item vindo da URL (mínimo/passo da variante respeitados). */
+  nextQty: number;
 }
-const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false };
+const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false, resolved: null, nextQty: 0 };
 const storageKey = (config: SiteConfig) => `catalog-order:${config.tenantKey}`;
 
 function readStorage(config: SiteConfig): string | null {
@@ -106,24 +123,33 @@ function writeStorage(config: SiteConfig, state: OrderState) {
   }
 }
 function readBoot(config: SiteConfig): Boot {
-  const flavor = new URLSearchParams(window.location.search).get("sabor");
+  const params = new URLSearchParams(window.location.search);
+  const flavor = params.get("sabor");
+  const variant = params.get("variante");
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
-  return { id: "c", saved, flavor, flavorOk: !!flavor && orderableProducts(config).some((p) => p.key === flavor) };
+  const candidates = allOrderLines(config).filter((l) => l.product.key === flavor);
+  const line = candidates.find((l) => (variant ? l.variant.key === variant : true));
+  const resolved = line?.key ?? null;
+  const nextQty = line ? clampQuantity(nextQuantity(line.variant, saved?.quantities[line.key] ?? 0)) : 0;
+  return { id: "c", saved, flavor, flavorOk: !!line, resolved, nextQty };
 }
-const flatName = (config: SiteConfig, key: string) => orderableProducts(config).find((p) => p.key === key)?.name ?? "";
+const flatName = (config: SiteConfig, key: string) => {
+  const line = allOrderLines(config).find((l) => l.key === key);
+  return line ? lineName(line) : "";
+};
 const isTextField = (t: EventTarget) =>
   t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "radio";
 
 /** Estado inicial: o pedido guardado + 1 unidade do ?sabor= (se existir). */
 function initialState(boot: Boot): OrderState {
   const base = boot.saved ?? emptyOrderState();
-  if (!boot.flavorOk || !boot.flavor) return base;
-  return { ...base, quantities: { ...base.quantities, [boot.flavor]: clampQuantity((base.quantities[boot.flavor] ?? 0) + 1) } };
+  if (!boot.flavorOk || !boot.resolved) return base;
+  return { ...base, quantities: { ...base.quantities, [boot.resolved]: boot.nextQty } };
 }
 
 function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot }) {
   const { order, contact } = config;
-  const initialKey = boot.flavorOk ? boot.flavor : null;
+  const initialKey = boot.flavorOk ? boot.resolved : null;
   const persist = boot.id === "c"; // na hidratação (servidor) nada é gravado, para não apagar o pedido guardado
   const [state, setState] = useState<OrderState>(() => initialState(boot));
   const [restored] = useState(() => boot.saved !== null);
@@ -180,7 +206,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const summary =
     totals.units === 0
       ? "Escolha os sabores."
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}` : ""}.`;
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}` : ""}.`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
     if (persist) writeStorage(config, state);
@@ -383,8 +409,10 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const slots = availableTimeSlots(config, state.date, now);
   const noSlots = !!state.date && !!now && slots.length === 0;
   const needsAddress = addressRequired(config, eff);
-  const flat = sections.flatMap((s) => s.products);
+  const allLines = allOrderLines(config);
+  const flat = allLines.map((l) => ({ key: l.key, name: lineName(l) }));
   const targetKey = target || flat[0]?.key || "";
+  const showExample = config.sections.menu.showExamplePrices;
 
   const copyBtn = (primary: boolean) => (
     <button type="button" className={`ob-btn${primary ? " ob-primary" : ""}`} onClick={copy}>
@@ -429,7 +457,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           (initialKey ? (
             <p className="ob-pre">
               <span>
-                +1 {flatName(config, initialKey)} (agora {initialState(boot).quantities[initialKey] ?? 1} de {flatName(config, initialKey)}). Pedido:{" "}
+                +{boot.nextQty - (boot.saved?.quantities[initialKey] ?? 0)} {flatName(config, initialKey)} (agora {initialState(boot).quantities[initialKey] ?? 1} de {flatName(config, initialKey)}). Pedido:{" "}
                 {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
@@ -623,28 +651,46 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             </div>
           )}
           <div className="ob-cats">
-            {sections.map(({ category, products }, ci) => (
+            {sections.map(({ category }, ci) => (
               <div key={category.key} className="ob-cat" role="group" aria-label={category.name}>
                 <h2>{category.name}</h2>
                 <ul>
-                  {products.map((p, pi) => {
-                    const q = state.quantities[p.key] ?? 0;
+                  {allLines.filter((l) => l.product.categoryKeys.includes(category.key)).map((line, pi) => {
+                    const { product: p, variant: v } = line;
+                    const k = line.key;
+                    const label = lineName(line);
+                    const q = state.quantities[k] ?? 0;
+                    const issue = q > 0 ? lineIssue({ ...line, quantity: q }) : null;
+                    const consult = needsConsult(v, showExample);
+                    const priceText = variantPriceText(v, { showExample });
+                    const details = variantDetails(v);
                     return (
-                      <li key={p.key} id={`item-${p.key}`} className="ob-item" data-picked={p.key === initialKey ? "true" : undefined}>
+                      <li key={k} id={`item-${k}`} className="ob-item" data-picked={k === initialKey ? "true" : undefined}>
                         <div className="ob-name">
-                          <span>{p.name}</span>
-                          {p.priceCents !== null && (
-                            <small>
-                              {formatPrice(p.priceCents)} / {p.unitLabel}
-                            </small>
+                          <span>{p.name}{!v.implicit && <span className="ob-var"> · {v.label}</span>}</span>
+                          {v.implicit ? (
+                            v.priceCents !== null && (
+                              <small>
+                                {formatPrice(v.priceCents)} / {v.unitLabel}
+                              </small>
+                            )
+                          ) : (
+                            <>
+                              <small>
+                                {priceText}
+                                {priceText !== "Consulte" && !priceText.includes(EXAMPLE_PRICE_TEXT) ? ` / ${v.unitLabel}` : ""}
+                              </small>
+                              {details.length > 0 && <small>{details.join(" · ")}</small>}
+                            </>
                           )}
+                          {consult && <small className="ob-consult">{ruleIsPending(v) && v.priceCents !== null ? RULE_PENDING_TEXT : CONSULT_WHATSAPP_TEXT}</small>}
                         </div>
-                        <div className="ob-step" role="group" aria-label={`Quantidade de ${p.name}`}>
+                        <div className="ob-step" role="group" aria-label={`Quantidade de ${label}`}>
                           <button
                             type="button"
-                            aria-label={`Diminuir ${p.name}`}
+                            aria-label={`Diminuir ${label}`}
                             aria-disabled={q <= 0}
-                            onClick={() => q > 0 && setQty(p.key, q - 1)}
+                            onClick={() => q > 0 && setQty(k, prevQuantity(v, q))}
                           >
                             <span aria-hidden="true">−</span>
                           </button>
@@ -653,26 +699,26 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                             inputMode="numeric"
                             pattern="[0-9]*"
                             autoComplete="off"
-                                    aria-label={`Quantidade de ${p.name}`}
+                                    aria-label={`Quantidade de ${label}`}
                             ref={(el) => {
                               if (ci === 0 && pi === 0) refs.current.items = el;
                             }}
                             value={String(q)}
                             onFocus={(e) => e.target.select()}
-                            onChange={(e) => setQty(p.key, Number(e.target.value.replace(/\D/g, "").slice(0, 9) || 0))}
+                            onChange={(e) => setQty(k, Number(e.target.value.replace(/\D/g, "").slice(0, 9) || 0))}
                           />
                           <button
                             type="button"
-                            aria-label={`Aumentar ${p.name}`}
+                            aria-label={`Aumentar ${label}`}
                             aria-disabled={q >= MAX_QUANTITY}
-                            onClick={() => q < MAX_QUANTITY && setQty(p.key, q + 1)}
+                            onClick={() => q < MAX_QUANTITY && setQty(k, nextQuantity(v, q))}
                           >
                             <span aria-hidden="true">+</span>
                           </button>
                         </div>
                         {/* O aviso aparece na própria linha do sabor, perto do campo em foco. */}
                         <p className="ob-warn ob-row-warn" role="status">
-                          {qtyWarnKey === p.key ? MAX_QTY_TEXT : ""}
+                          {qtyWarnKey === k ? MAX_QTY_TEXT : (issue ?? "")}
                         </p>
                       </li>
                     );
@@ -746,8 +792,14 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             <>
               {" · "}
               <span>
-                Total estimado: <strong>{formatPrice(totals.totalCents)}</strong>
+                {totals.example ? "Total de exemplo" : "Total estimado"}: <strong>{formatPrice(totals.totalCents)}</strong>
               </span>
+            </>
+          )}
+          {totals.needsConsult && (
+            <>
+              {" · "}
+              <span>Valor: {CONSULT_WHATSAPP_TEXT}</span>
             </>
           )}
         </p>
@@ -764,7 +816,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         {totals.totalCents !== null && (
           <p className="ob-hint">
             Valor estimado, só para você ter uma ideia
-            {config.isDemo ? " (preços de exemplo)" : ""}. O valor final é confirmado na conversa.
+            {totals.example ? " (valor de exemplo, não vai na mensagem)" : config.isDemo ? " (preços de exemplo)" : ""}. O valor final é confirmado na conversa.
           </p>
         )}
         {failed.length > 0 && (

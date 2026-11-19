@@ -760,3 +760,11 @@
 .ob-clear {
   border-style: solid;
 }
+
+/* ===== variantes por linha ===== */
+.ob-name .ob-var {
+  font-weight: 700;
+}
+.ob-name .ob-consult {
+  font-style: italic;
+}

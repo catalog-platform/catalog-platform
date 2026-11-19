@@ -122,7 +122,7 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
               <h2>{category.name}</h2>
               <ul className="products">
                 {products.map((p) => (
-                  <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} />
+                  <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} showExample={config.sections.menu.showExamplePrices} />
                 ))}
               </ul>
             </div>

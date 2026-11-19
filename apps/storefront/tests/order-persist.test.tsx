@@ -30,14 +30,15 @@ describe("persistência do pedido (sessionStorage)", () => {
     expect(parseOrderState(config, null)).toBeNull();
     expect(parseOrderState(config, "")).toBeNull();
     expect(parseOrderState(config, "{não é json")).toBeNull();
-    expect(parseOrderState(config, JSON.stringify({ v: 2, name: "x" }))).toBeNull();
-    expect(parseOrderState(config, JSON.stringify({ v: 1 }))).toBeNull();
+    expect(parseOrderState(config, JSON.stringify({ v: 3, name: "x" }))).toBeNull(); // versão futura
+    expect(parseOrderState(config, JSON.stringify({ v: 1, name: "x", quantities: { "trad-1": 2 } }))).toBeNull(); // formato antigo: descartado
+    expect(parseOrderState(config, JSON.stringify({ v: 2 }))).toBeNull();
     expect(parseOrderState(config, "[1,2]")).toBeNull();
   });
 
   it("descarta produto que não existe mais, tipos errados, quantidade absurda e data que já passou", () => {
     const raw = JSON.stringify({
-      v: 1,
+      v: 2,
       date: "2026-11-01",
       time: "15:00",
       fulfillment: "nao-existe",
@@ -55,7 +56,7 @@ describe("persistência do pedido (sessionStorage)", () => {
   });
 
   it("mantém a data de hoje em diante", () => {
-    const raw = JSON.stringify({ v: 1, date: "2026-11-13", quantities: { "trad-1": 1 } });
+    const raw = JSON.stringify({ v: 2, date: "2026-11-13", quantities: { "trad-1": 1 } });
     expect(parseOrderState(config, raw, "2026-11-13")!.date).toBe("2026-11-13");
   });
 

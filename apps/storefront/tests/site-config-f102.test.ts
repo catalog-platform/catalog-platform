@@ -99,11 +99,13 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     if (!r.ok) throw new Error(r.errors.join("; "));
     expect(r.config.identity.displayName).toBe("Lena");
     expect(r.config.seo.title).toBe("Lena");
-    const doces = r.config.products.filter((p) => p.categoryKeys.includes("doces"));
-    expect(doces.map((p) => p.name)).toEqual(["Limão", "Maracujá", "Morango"]);
-    expect(r.config.sections.menu.note).toContain("valores de exemplo");
+    const tortas = r.config.products.filter((p) => p.categoryKeys.includes("tortas-doces") && !p.pendingFlavor);
+    expect(tortas.map((p) => p.name)).toEqual(["Torta de maracujá", "Torta de limão", "Torta de morango"]);
+    expect(r.config.sections.menu.note).toContain("Nenhum valor aqui é preço final");
     expect(publishErrors(r.config).join(" ")).toContain("isDemo=true");
-    expect(doces.every((p) => p.status === "PUBLISHED" && p.priceCents !== null && p.fillingColor)).toBe(true);
+    // preços reais continuam pendentes; os de exemplo só existem rotulados e desligados por padrão
+    expect(r.config.sections.menu.showExamplePrices).toBe(false);
+    expect(tortas.every((p) => p.status === "PUBLISHED" && p.fillingColor && p.variants.every((v) => v.priceCents === null))).toBe(true);
   });
 
   it("rejeita índice de recheio fora da paleta e tamanhos de caixa duplicados", () => {
@@ -159,9 +161,9 @@ describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
     const r = validateSiteConfig(example());
     if (!r.ok) throw new Error(r.errors.join("; "));
     const names = r.config.products.map((p) => p.name);
-    expect(names).toEqual(expect.arrayContaining(["Frango", "Camarão", "Mini ervas", "Limão", "Maracujá", "Morango"]));
+    expect(names).toEqual(expect.arrayContaining(["Torta de maracujá", "Torta de limão", "Torta de morango", "Frango", "Linguiça Blumenau", "Sabor 3 a confirmar"]));
     expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.categories.map((c) => c.name)).toEqual(["Tradicionais", "Especiais", "Mini", "Doces"]);
+    expect(r.config.categories.map((c) => c.name)).toEqual(["Tortas doces", "Empadinhas", "Quiches"]);
     expect(r.config.contact.whatsappE164).toMatch(/^55\d{10,11}$/); // número do demo, lido do config (sem literal no teste)
     expect(formatPhone(r.config.contact.whatsappE164!)).toMatch(/^\(\d{2}\) \d{4,5}-\d{4}$/);
     expect(r.config.isDemo && !r.config.publishable).toBe(true);

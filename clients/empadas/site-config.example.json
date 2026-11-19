@@ -1,5 +1,5 @@
 {
-  "$comment": "Exemplo estrutural ficticio. NUNCA publicar como dados reais; substituir apos aprovacao do cliente.",
+  "$comment": "Exemplo estrutural ficticio. NUNCA publicar como dados reais; substituir apos aprovacao do cliente. Sabores marcados pendingFlavor e precos nulos estao PENDENTES (briefing 2026-11); examplePriceCents so aparece com sections.menu.showExamplePrices=true.",
   "schemaVersion": 1,
   "isDemo": true,
   "publishable": false,
@@ -59,310 +59,462 @@
   },
   "categories": [
     {
-      "key": "tradicionais",
-      "name": "Tradicionais",
+      "key": "tortas-doces",
+      "name": "Tortas doces",
       "sortOrder": 10,
       "active": true,
-      "description": "Os sabores de sempre.",
-      "layout": "talao"
+      "description": "Cada sabor tem versão mini, individual, e versão grande.",
+      "layout": "etiquetas",
+      "illustration": "torta"
     },
     {
-      "key": "especiais",
-      "name": "Especiais",
+      "key": "empadinhas",
+      "name": "Empadinhas",
       "sortOrder": 20,
       "active": true,
-      "description": "Recheios mais elaborados.",
-      "layout": "etiquetas"
+      "description": "Em formato pequeno: individual e coquetel. Sabores em breve.",
+      "layout": "talao",
+      "illustration": "empada"
     },
     {
-      "key": "mini",
-      "name": "Mini",
+      "key": "quiches",
+      "name": "Quiches",
       "sortOrder": 30,
       "active": true,
-      "description": "Do tamanho de um bocado.",
-      "layout": "bandeja"
-    },
-    {
-      "key": "doces",
-      "name": "Doces",
-      "sortOrder": 40,
-      "active": true,
-      "description": null,
-      "layout": "prosa"
+      "description": "Só no tamanho grande, cerca de 1,5 kg.",
+      "layout": "bandeja",
+      "illustration": "quiche"
     }
   ],
   "products": [
     {
-      "key": "frango",
-      "name": "Frango",
-      "slug": "frango",
-      "description": "Frango desfiado com temperos da casa.",
-      "priceCents": 750,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "tradicionais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "palmito",
-      "name": "Palmito",
-      "slug": "palmito",
-      "description": "Palmito picado em creme leve.",
-      "priceCents": 800,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "tradicionais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "carne-seca",
-      "name": "Carne seca",
-      "slug": "carne-seca",
-      "description": "Carne seca desfiada com cebola.",
-      "priceCents": 850,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "tradicionais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "queijo",
-      "name": "Queijo",
-      "slug": "queijo",
-      "description": "Queijo derretido, simples assim.",
-      "priceCents": 900,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "tradicionais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "camarao",
-      "name": "Camarão",
-      "slug": "camarao",
-      "description": "Camarão refogado em molho cremoso.",
-      "priceCents": 950,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "bacalhau",
-      "name": "Bacalhau",
-      "slug": "bacalhau",
-      "description": "Bacalhau desfiado com azeitona.",
-      "priceCents": 1000,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "frango-requeijao",
-      "name": "Frango com requeijão",
-      "slug": "frango-requeijao",
-      "description": "Frango desfiado com requeijão cremoso.",
-      "priceCents": 1050,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "escarola-queijo",
-      "name": "Escarola com queijo",
-      "slug": "escarola-queijo",
-      "description": "Escarola refogada com queijo.",
-      "priceCents": 1100,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-frango",
-      "name": "Mini frango",
-      "slug": "mini-frango",
+      "key": "torta-maracuja",
+      "name": "Torta de maracujá",
+      "slug": "torta-maracuja",
       "description": null,
-      "priceCents": 450,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-palmito",
-      "name": "Mini palmito",
-      "slug": "mini-palmito",
-      "description": null,
-      "priceCents": 450,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-carne",
-      "name": "Mini carne",
-      "slug": "mini-carne",
-      "description": null,
-      "priceCents": 500,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-camarao",
-      "name": "Mini camarão",
-      "slug": "mini-camarao",
-      "description": null,
-      "priceCents": 500,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-queijo",
-      "name": "Mini queijo",
-      "slug": "mini-queijo",
-      "description": null,
-      "priceCents": 550,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-ervas",
-      "name": "Mini ervas",
-      "slug": "mini-ervas",
-      "description": null,
-      "priceCents": 550,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "limao",
-      "name": "Limão",
-      "slug": "limao",
-      "description": null,
-      "priceCents": 700,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": "#C8D45A",
-      "categoryKeys": [
-        "doces"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "maracuja",
-      "name": "Maracujá",
-      "slug": "maracuja",
-      "description": null,
-      "priceCents": 800,
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#F0A81E",
       "categoryKeys": [
-        "doces"
+        "tortas-doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "flavor": "Maracujá",
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "examplePriceCents": 800
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
     },
     {
-      "key": "morango",
-      "name": "Morango",
-      "slug": "morango",
+      "key": "torta-limao",
+      "name": "Torta de limão",
+      "slug": "torta-limao",
       "description": null,
-      "priceCents": 900,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#C8D45A",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "flavor": "Limão",
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "examplePriceCents": 700
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "torta-morango",
+      "name": "Torta de morango",
+      "slug": "torta-morango",
+      "description": null,
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#E0524A",
       "categoryKeys": [
-        "doces"
+        "tortas-doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "flavor": "Morango",
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "examplePriceCents": 900
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "torta-sabor-4",
+      "name": "Sabor 4 a confirmar",
+      "slug": "torta-sabor-4",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "mini",
+          "label": "Mini",
+          "descriptor": "Mini",
+          "weightLabel": "≈ 50 g",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "empadinha-frango",
+      "name": "Frango",
+      "slug": "empadinha-frango",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#D9593C",
+      "categoryKeys": [
+        "empadinhas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de ≈ 45 ml",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": null,
+          "quantityStep": null,
+          "boxSizes": [],
+          "note": "Caixa fechada: mínimo, quantidades e preço a confirmar."
+        }
+      ],
+      "flavor": "Frango"
+    },
+    {
+      "key": "empadinha-linguica-blumenau",
+      "name": "Linguiça Blumenau",
+      "slug": "empadinha-linguica-blumenau",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#7C8A3C",
+      "categoryKeys": [
+        "empadinhas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de ≈ 45 ml",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": null,
+          "quantityStep": null,
+          "boxSizes": [],
+          "note": "Caixa fechada: mínimo, quantidades e preço a confirmar."
+        }
+      ],
+      "flavor": "Linguiça Blumenau"
+    },
+    {
+      "key": "empadinha-sabor-3",
+      "name": "Sabor 3 a confirmar",
+      "slug": "empadinha-sabor-3",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "empadinhas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de ≈ 45 ml",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": null,
+          "quantityStep": null,
+          "boxSizes": [],
+          "note": "Caixa fechada: mínimo, quantidades e preço a confirmar."
+        }
+      ]
+    },
+    {
+      "key": "empadinha-sabor-4",
+      "name": "Sabor 4 a confirmar",
+      "slug": "empadinha-sabor-4",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "empadinhas"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de ≈ 45 ml",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": null,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": null,
+          "quantityStep": null,
+          "boxSizes": [],
+          "note": "Caixa fechada: mínimo, quantidades e preço a confirmar."
+        }
+      ]
+    },
+    {
+      "key": "quiche-sabor-1",
+      "name": "Sabor 1 a confirmar",
+      "slug": "quiche-sabor-1",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-sabor-2",
+      "name": "Sabor 2 a confirmar",
+      "slug": "quiche-sabor-2",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-sabor-3",
+      "name": "Sabor 3 a confirmar",
+      "slug": "quiche-sabor-3",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-sabor-4",
+      "name": "Sabor 4 a confirmar",
+      "slug": "quiche-sabor-4",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "pendingFlavor": true,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": null,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
     }
   ],
   "seo": {
@@ -409,8 +561,9 @@
   "sections": {
     "menu": {
       "heading": "O que sai\ndo forno",
-      "intro": "Sabores, descrições e valores de exemplo, só para mostrar como o cardápio se organiza.",
-      "note": "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena."
+      "intro": "Tortas doces, empadinhas e quiches. Sabores, preços e descrições ainda estão em definição com a Lena.",
+      "note": "Demonstração: o que aparece como \"a confirmar\" ou \"Consulte\" ainda será definido pela Lena. Nenhum valor aqui é preço final.",
+      "showExamplePrices": false
     },
     "sizes": {
       "heading": "Do tamanho\nda fome",
@@ -433,11 +586,11 @@
     "steps": [
       {
         "title": "Escolha os sabores",
-        "text": "Abra o cardápio e anote os que quer na caixa."
+        "text": "Abra o cardápio e veja tortas, empadinhas e quiches."
       },
       {
         "title": "Diga quantas e para quando",
-        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+        "text": "Versão, quantidade, dia e hora da retirada."
       },
       {
         "title": "Confirme a entrega",
@@ -450,9 +603,9 @@
     ],
     "messageHeading": "A mensagem já vem quase pronta",
     "messageLines": [
-      "Olá! Quero encomendar empadas.",
-      "Quantidade: _____ (dúzia / meia / cento)",
-      "Sabores: __________",
+      "Olá! Quero fazer uma encomenda.",
+      "Itens: __________",
+      "Quantidade: _____",
       "Para o dia: _____ · retirada ou entrega?"
     ],
     "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
@@ -473,6 +626,11 @@
     "timeRange": {
       "start": "08:00",
       "end": "20:00"
+    },
+    "unitNoun": {
+      "singular": "item",
+      "plural": "itens",
+      "oneText": "um item"
     }
   },
   "boxSizes": [

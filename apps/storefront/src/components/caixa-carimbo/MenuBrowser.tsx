@@ -256,10 +256,12 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     textOptions={textOptions(config)}
                     hidden={!show || !result.visibleKeys.has(p.key)}
                     terms={terms}
+                    showExample={config.sections.menu.showExamplePrices}
+                    art={category.illustration}
                   />
                 ));
                 return (
-                  <div key={category.key} className={`cat cat-${layout}`} hidden={!show}>
+                  <div key={category.key} id={`cat-${category.key}`} className={`cat cat-${layout}`} hidden={!show}>
                     <div className="cat-h">
                       <span className="n" aria-hidden="true">
                         {pad(n || 1)}
