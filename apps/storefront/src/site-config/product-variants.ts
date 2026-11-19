@@ -41,6 +41,10 @@ function implicitVariant(product: Product): EffectiveVariant {
     saleMode: "unit",
     boxOnly: false,
     minQuantity: null,
+    boxShortcuts: true,
+    minExclusive: false,
+    minAdvisory: false,
+    restrictionLabel: null,
     quantityStep: null,
     boxSizes: [],
     status: "PUBLISHED",
@@ -94,6 +98,11 @@ export function priceFromText(product: Product, opts: { showExample?: boolean; p
   return example ? `${text} ${EXAMPLE_PRICE_TEXT}` : text;
 }
 
+/** Menor quantidade que cumpre o limite: "acima de N" vale N+1. */
+function minValid(variant: ProductVariant): number | null {
+  return variant.minQuantity === null ? null : variant.minQuantity + (variant.minExclusive ? 1 : 0);
+}
+
 /** Regra de caixa fechada ainda não definida (sem mínimo, múltiplo nem caixas fixas): não fixamos nada sem confirmação. */
 export function ruleIsPending(variant: ProductVariant): boolean {
   return variant.boxOnly && variant.minQuantity === null && variant.quantityStep === null && variant.boxSizes.length === 0;
@@ -105,17 +114,30 @@ export function saleLabel(variant: ProductVariant): string | null {
   return variant.saleMode === "box" ? "em caixa" : null;
 }
 
-/** "mínimo de 50" / "quantidade mínima a confirmar" (caixa fechada sem regra) / nulo. */
+/** "mínimo de 50" / "acima de 50" / "quantidade mínima a confirmar" (caixa fechada sem regra) / nulo. */
 export function minLabel(variant: ProductVariant): string | null {
-  if (variant.minQuantity !== null) return `mínimo de ${variant.minQuantity}`;
+  if (variant.minQuantity !== null) return `${variant.minExclusive ? "acima de" : "mínimo de"} ${variant.minQuantity}`;
   return ruleIsPending(variant) ? RULE_PENDING_TEXT : null;
 }
 
-/** Linha de detalhes da variante: peso/medida, modo de venda e mínimo. Só o que existe. */
+/** Linha de detalhes da variante: peso/medida, restrição (texto da cliente, ou modo de venda + mínimo) e nota. Sem repetição. */
 export function variantDetails(variant: ProductVariant): string[] {
-  return [variant.weightLabel, variant.measureLabel, saleLabel(variant), minLabel(variant), ...(variant.boxSizes.length ? [`caixas de ${variant.boxSizes.join(", ")}`] : [])].filter(
-    (t): t is string => !!t,
-  );
+  const rule = variant.restrictionLabel
+    ? [variant.restrictionLabel]
+    : [saleLabel(variant), minLabel(variant), ...(variant.boxSizes.length ? [`caixas de ${variant.boxSizes.join(", ")}`] : [])];
+  return [variant.weightLabel, variant.measureLabel, ...rule, variant.note].filter((t): t is string => !!t).map(tightUnits);
+}
+
+/** Espaço não separável entre número e unidade ("50 g", "45 ml", "1,5 kg", "50 unidades") e depois de "≈": nada se parte no meio. */
+export function tightUnits(text: string): string {
+  return text.replace(/≈ /g, "≈\u00a0").replace(/(\d) (g|kg|ml|l|unidades?|fatias?)\b/g, "$1\u00a0$2");
+}
+
+/** Preço em texto: "R$ 5,00 por unidade"; peça inteira, só "R$ 115,00"; pendente = "Consulte". */
+export function variantPriceLine(variant: ProductVariant, opts: { showExample?: boolean } = {}): string {
+  const text = variantPriceText(variant, opts);
+  if (text === PRICE_PENDING_TEXT || variant.saleMode === "whole") return text;
+  return `${text} por ${variant.unitLabel}`;
 }
 
 /** A variante não pode ter o total calculado (preço pendente ou regra de caixa em aberto). */
@@ -133,10 +155,10 @@ export function variantStep(variant: ProductVariant): number {
   return variant.quantityStep ?? (variant.boxSizes.length ? Math.min(...variant.boxSizes) : 1);
 }
 
-/** Menor quantidade válida: o mínimo, arredondado ao passo; sem mínimo, o passo. */
+/** Menor quantidade válida: o mínimo (exclusivo = +1), arredondado ao passo; sem mínimo, o passo. */
 export function firstQuantity(variant: ProductVariant): number {
   const step = variantStep(variant);
-  const min = variant.minQuantity ?? step;
+  const min = minValid(variant) ?? step;
   return step > 1 ? Math.ceil(min / step) * step : min;
 }
 
@@ -167,13 +189,30 @@ export function isSumOfBoxes(q: number, sizes: readonly number[]): boolean {
 export function quantityIssue(variant: ProductVariant, q: number): string | null {
   if (q <= 0) return null;
   const name = variant.descriptor || variant.label;
-  const { minQuantity: min, quantityStep: step, boxSizes } = variant;
-  if (min !== null && q < min) return variant.boxOnly ? `${name}: venda em caixa fechada, mínimo de ${min}.` : `${name}: mínimo de ${min}.`;
+  const { quantityStep: step, boxSizes } = variant;
+  const min = minValid(variant);
+  if (!variant.minAdvisory && min !== null && q < min) {
+    const rule = variant.minExclusive ? `acima de ${variant.minQuantity}` : `mínimo de ${min}`;
+    return variant.boxOnly ? `${name}: venda em caixa fechada, ${rule}.` : `${name}: ${rule}.`;
+  }
   if (boxSizes.length > 0 && !isSumOfBoxes(q, boxSizes)) {
     return `${name}: venda em caixa fechada, escolha caixas de ${boxSizes.join(", ")}.`;
   }
   if (step !== null && step > 1 && q % step !== 0) return `${name}: venda em múltiplos de ${step}.`;
   return null;
+}
+
+/**
+ * Aviso NÃO bloqueante: o limite é só orientação ("a Lena confirma na conversa"). Nulo se não há aviso ou a quantidade cumpre.
+ * Ex.: "Coquetel: pedidos acima de 50 unidades; a Lena confirma na conversa."
+ */
+export function quantityNotice(variant: ProductVariant, q: number): string | null {
+  const min = minValid(variant);
+  if (q <= 0 || !variant.minAdvisory || min === null || q >= min) return null;
+  const name = variant.descriptor || variant.label;
+  const rel = `${variant.minExclusive ? "acima de" : "a partir de"} ${variant.minQuantity} unidades`;
+  const rule = `${variant.boxOnly ? "caixas fechadas" : "pedidos"} ${rel}`;
+  return `${name}: ${rule}; a Lena confirma na conversa.`;
 }
 
 /** Aviso padrão de uma foto que representa outra versão (nulo = nenhum aviso). */

@@ -42,7 +42,7 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
       {config.isDemo && (
         <aside aria-label="Aviso de demonstração">
           <p className="demo-banner" role="note">
-            <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+            <strong>Demonstração:</strong> site em validação, ainda sem aprovação final da cliente. Não é uma loja real.
           </p>
         </aside>
       )}

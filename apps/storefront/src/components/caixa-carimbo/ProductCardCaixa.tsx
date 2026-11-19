@@ -66,7 +66,7 @@ export function ProductCardCaixa({
   // Com variantes o preço mora em cada versão; sem elas, o preço único de sempre.
   const price = explicit ? null : priceText(product, pricePending);
   const vars = <VariantList product={product} showExample={showExample} className={variant === "bandeja" ? "compact" : undefined} />;
-  const media = <ProductMedia product={product} art={art} color={fill} />;
+  const media = <ProductMedia product={product} art={art} color={fill} quiet={variant === "bandeja"} />;
   const pend = product.pendingFlavor;
   // Item sem variante pedível (ex.: vaga pendente) não tem link "Pedir".
   const canOrder = !pend && effectiveVariants(product).some((v) => isOrderable(product, v));
@@ -74,7 +74,7 @@ export function ProductCardCaixa({
 
   if (variant === "talao") {
     return (
-      <li className="product" hidden={hidden} style={{ "--c": fill } as CSSProperties}>
+      <li className="product" id={`prod-${product.key}`} hidden={hidden} style={{ "--c": fill } as CSSProperties}>
         <span className="sw" aria-hidden="true" />
         <div className="nm">
           <h3 className={pend ? "pend-flavor" : undefined}>
@@ -98,7 +98,7 @@ export function ProductCardCaixa({
     const bg = product.fillingColor ?? TAG_DEFAULTS[index % 4] ?? textOptions.paper;
     const color = pickTextColor(bg, textOptions).color;
     return (
-      <li className={`product tag t${(index % 4) + 1}`} hidden={hidden} style={{ "--c": bg, color } as CSSProperties}>
+      <li className={`product tag t${(index % 4) + 1}`} id={`prod-${product.key}`} hidden={hidden} style={{ "--c": bg, color } as CSSProperties}>
         <h3 className={pend ? "pend-flavor" : undefined}>
           <Highlight text={product.name} terms={terms} />
         </h3>
@@ -115,7 +115,7 @@ export function ProductCardCaixa({
 
   // bandeja: legenda curta embaixo de cada peça; descrição fica fora para manter a faixa limpa.
   return (
-    <li className="product" hidden={hidden}>
+    <li className="product" id={`prod-${product.key}`} hidden={hidden}>
       <ProductArt kind={art} color={fill} />
       <h3 className={pend ? "pend-flavor" : undefined}>
           <Highlight text={product.name} terms={terms} />

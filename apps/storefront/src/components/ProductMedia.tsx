@@ -12,7 +12,7 @@ import "./variants.css";
  * têm a sua marca visual). Se o arquivo falhar ao carregar, entra a ilustração de reserva (nunca imagem quebrada,
  * nunca foto de outro produto). O aviso de "foto da versão mini" vem de `represents`.
  */
-export function ProductMedia({ product, art, color, illustrations = true }: { product: Product; art: ArtKind; color: string; illustrations?: boolean }) {
+export function ProductMedia({ product, art, color, illustrations = true, quiet = false }: { product: Product; art: ArtKind; color: string; illustrations?: boolean; quiet?: boolean }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
   // O erro pode acontecer antes da hidratação (o onError não dispara de novo): confere ao montar.
@@ -22,6 +22,8 @@ export function ProductMedia({ product, art, color, illustrations = true }: { pr
   }, []);
   const image = product.images[0];
   if (!image) return null;
+  // Layout que já desenha a ilustração do item (bandeja): foto que falha não empilha uma segunda igual.
+  if (failed && quiet) return null;
   const notice = imageNotice(image);
   const legend = [notice, image.caption].filter(Boolean).join(" · ");
   return (

@@ -1294,3 +1294,14 @@
     padding-right: calc(clamp(96px, 26vw, 150px) + 12px);
   }
 }
+
+/* destaque da busca com respiro da borda do cartão */
+.cc mark {
+  padding-inline: 2px;
+}
+/* ?sabor= no cardápio: item indicado fica destacado */
+.cc .product[data-picked="true"],
+.cc .var[data-picked="true"] {
+  outline: 3px solid var(--brasa, currentColor);
+  outline-offset: 3px;
+}

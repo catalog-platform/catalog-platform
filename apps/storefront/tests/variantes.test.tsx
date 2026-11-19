@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
@@ -16,6 +18,8 @@ import {
   prevQuantity,
   priceFromText,
   quantityIssue,
+  quantityNotice,
+  tightUnits,
   saleLabel,
   variantPriceText,
 } from "@/site-config/product-variants";
@@ -278,7 +282,7 @@ describe("renderização", () => {
   const [torta, simples, slot] = cfg.products as [SiteConfig["products"][number], SiteConfig["products"][number], SiteConfig["products"][number]];
   for (const variant of ["talao", "etiqueta", "bandeja"] as const) {
     it(`${variant}: mostra variantes, peso, Consulte, caixa fechada e links por versão`, () => {
-      const html = renderToStaticMarkup(<ProductCardCaixa product={torta} variant={variant} {...opts} />);
+      const html = renderToStaticMarkup(<ProductCardCaixa product={torta} variant={variant} {...opts} />).replace(/\u00a0/g, " ");
       expect(html).toContain("Mini");
       expect(html).toContain("≈ 50 g");
       expect(html).toContain("≈ 1,5 kg");
@@ -308,5 +312,61 @@ describe("renderização", () => {
     const html = renderToStaticMarkup(<Storefront config={cfg} page="menu" />);
     expect(html).toContain("Torta de maracujá");
     expect(html).toContain("Consulte");
+  });
+});
+
+describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
+  const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../../../clients/empadas/site-config.example.json"), "utf8"));
+  const r = validateSiteConfig(raw);
+  if (!r.ok) throw new Error(r.errors.join("; "));
+  const demo = r.config;
+  const NBSP = / /g;
+
+  it("12 sabores reais, preços da cliente, sem vagas pendentes nem 'Consulte'", () => {
+    expect(demo.products).toHaveLength(12);
+    const price = (key: string) => demo.products.find((p) => p.key === key)!.variants.map((v) => v.priceCents);
+    expect(price("empada-frango-cremoso")).toEqual([500, 230]);
+    expect(price("torta-bolada")).toEqual([1000, 350, 11500]);
+    expect(price("quiche-caprese")).toEqual([14500]);
+    expect(price("quiche-quatro-queijos")).toEqual([15500]);
+    expect(demo.isDemo && !demo.publishable).toBe(true);
+    const html = renderToStaticMarkup(<Storefront config={demo} page="menu" />);
+    expect(html).not.toContain("Consulte");
+    expect(html).not.toContain("a confirmar");
+    expect(html).toContain("R$&nbsp;5,00 por unidade".replace("&nbsp;", " "));
+  });
+
+  it("a descrição é do produto e não se repete por variante; peso do coquetel da torta não aparece", () => {
+    const torta = demo.products.find((p) => p.key === "torta-maracuja")!;
+    const html = renderToStaticMarkup(<ProductCardCaixa product={torta} variant="etiqueta" textOptions={{ ink: "#1C1511", paper: "#EBD7B0" }} />);
+    expect(html.split("Massa delicada com recheio cremoso de maracujá").length - 1).toBe(1);
+    expect(torta.variants.find((v) => v.key === "coquetel")!.weightLabel).toBeNull();
+    expect(torta.variants.find((v) => v.key === "individual")!.weightLabel!.replace(NBSP, " ")).toBe("≈ 50 g");
+    expect(html.replace(NBSP, " ")).toContain("Rende ≈ 10 a 12 fatias.");
+  });
+
+  it("coquetel: 'acima de 50' (limite exclusivo) é só aviso e a mensagem leva a caixa fechada", () => {
+    const line = (key: string) => allOrderLines(demo).find((l) => l.key === key)!;
+    const cq = line("empada-frango-cremoso~coquetel");
+    expect(minLabel(cq.variant)).toBe("acima de 50");
+    expect(firstQuantity(cq.variant)).toBe(51);
+    expect(quantityIssue(cq.variant, 20)).toBeNull(); // não bloqueia
+    expect(quantityNotice(cq.variant, 50)).toBe("Coquetel: caixas fechadas acima de 50 unidades; a Lena confirma na conversa.");
+    expect(quantityNotice(cq.variant, 51)).toBeNull();
+    const base = { ...emptyOrderState(), date: "2026-11-20", time: "15:00" };
+    expect(validateOrder(demo, { ...base, quantities: { "empada-frango-cremoso~coquetel": 20 } }, NOW).items).toBeUndefined();
+    const msg = buildOrderMessage(demo, state({ "empada-frango-cremoso~coquetel": 60, "empada-frango-cremoso~individual": 2, "quiche-caprese~grande": 1, "torta-maracuja~grande": 1 }));
+    expect(msg).toContain("60 × Empada de Frango Cremoso (Coquetel, caixa fechada)");
+    expect(msg).toContain("2 × Empada de Frango Cremoso (Individual)");
+    expect(msg).toContain("1 × Quiche Caprese");
+    expect(msg).toContain("1 × Torta de Maracujá (Grande)");
+    // 60×2,30 + 2×5,00 + 145 + 115 = 408,00, sem desconto
+    expect(orderTotals(demo, state({ "empada-frango-cremoso~coquetel": 60, "empada-frango-cremoso~individual": 2, "quiche-caprese~grande": 1, "torta-maracuja~grande": 1 })).totalCents).toBe(40800);
+  });
+
+  it("espaço não separável entre número e unidade", () => {
+    expect(tightUnits("forminha de 45 ml")).toBe("forminha de 45 ml");
+    expect(tightUnits("≈ 1,5 kg")).toBe("≈ 1,5 kg");
+    expect(tightUnits("acima de 50 unidades")).toBe("acima de 50 unidades");
   });
 });

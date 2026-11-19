@@ -2,6 +2,8 @@ import type { Product, SiteConfig } from "./schema";
 import { formatPrice, menuSections } from "./format";
 import {
   effectiveVariants,
+  hasExplicitVariants,
+  quantityNotice,
   isOrderable,
   lineKey,
   needsConsult,
@@ -24,6 +26,8 @@ export const NOTES_CUT_TEXT = `Texto cortado em ${MAX_NOTES} caracteres`;
 export const MAX_QTY_TEXT = `Máximo de ${MAX_QUANTITY} por sabor`;
 export const BIG_ORDER_TEXT = "Pedido grande: combine prazo e entrega na conversa";
 export const UNKNOWN_FLAVOR_TEXT = "Não encontramos esse sabor. Escolha abaixo.";
+export const UNKNOWN_VARIANT_TEXT = "Não encontramos essa apresentação. Escolha abaixo.";
+export const INCOMPLETE_LINK_TEXT = "Link incompleto: falta indicar o sabor. Escolha abaixo.";
 export const MAX_NAME = 80;
 export const MAX_ADDRESS = 200;
 export const MAX_ADDRESS_NOTE = 120;
@@ -259,15 +263,32 @@ export function orderTotals(config: SiteConfig, state: OrderState): OrderTotals 
   };
 }
 
-/** Nome da linha na mensagem e nas listas: "Torta de maracujá (Mini)"; variante implícita = só o nome. */
+/** Nome do produto no pedido: orderName (ex.: "Empada de Frango Cremoso") ou o nome do cardápio. */
+export function orderName(product: Product): string {
+  return product.orderName ?? product.name;
+}
+
+/**
+ * Nome da linha na mensagem e nas listas: "Empada de Frango Cremoso (Individual)", "Frango (Coquetel, caixa fechada)".
+ * Variante implícita, ou única entre as publicadas (ex.: quiche só Grande), leva só o nome; a restrição de caixa fechada acompanha.
+ */
 export function lineName(line: Pick<OrderLine, "product" | "variant">): string {
-  return line.variant.implicit || !line.variant.descriptor ? line.product.name : `${line.product.name} (${line.variant.descriptor})`;
+  const { product, variant } = line;
+  if (variant.implicit || !variant.descriptor) return orderName(product);
+  const only = hasExplicitVariants(product) && effectiveVariants(product).length === 1 && !variant.boxOnly;
+  if (only) return orderName(product);
+  return `${orderName(product)} (${variant.descriptor}${variant.boxOnly ? ", caixa fechada" : ""})`;
+}
+
+/** Aviso não bloqueante da linha (ex.: Coquetel abaixo do "acima de 50"), ou nulo. */
+export function lineNotice(line: OrderLine): string | null {
+  return quantityNotice(line.variant, line.quantity);
 }
 
 /** Problema de quantidade da linha (mínimo, caixa fechada, múltiplo), em pt-BR, ou nulo. */
 export function lineIssue(line: OrderLine): string | null {
   const issue = quantityIssue(line.variant, line.quantity);
-  return issue && !line.variant.implicit ? `${line.product.name}, ${issue}` : issue;
+  return issue && !line.variant.implicit ? `${orderName(line.product)}, ${issue}` : issue;
 }
 
 /** "1 empada" / "12 empadas". */

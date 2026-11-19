@@ -763,7 +763,17 @@
 
 /* ===== variantes por linha ===== */
 .ob-name .ob-var {
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.ob-target {
+  margin: 4px 0 0;
+  flex: 1 1 100%;
+  font-size: 0.9375rem;
+}
+.ob-shortcuts select {
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 .ob-name .ob-consult {
   font-style: italic;

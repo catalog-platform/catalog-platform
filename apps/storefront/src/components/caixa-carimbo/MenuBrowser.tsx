@@ -68,6 +68,21 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   const scrolled = useRef(false);
   const uid = useId();
 
+  // /cardapio?sabor=<produto>&variante=<apresentação>: rola até o item indicado e o destaca (sem mexer na URL).
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams(window.location.search);
+    const sabor = params.get("sabor");
+    if (!sabor) return;
+    const variante = params.get("variante");
+    const row = variante ? document.querySelector<HTMLElement>(`[data-variant="${CSS.escape(`${sabor}~${variante}`)}"]`) : null;
+    const el = row ?? document.getElementById(`prod-${sabor}`);
+    if (!el) return;
+    el.setAttribute("data-picked", "true");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, [ready]);
+
   const clearTimer = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;

@@ -59,6 +59,14 @@ export const productVariantSchema = z.object({
   /** Vendido somente em caixa fechada. */
   boxOnly: z.boolean().default(false),
   minQuantity: z.number().int().min(1).max(999).nullable().default(null),
+  /** Entra nos atalhos "Somar caixa a" do montador (meia dúzia, dúzia...). A variante implícita sempre entra (comportamento antigo). */
+  boxShortcuts: z.boolean().default(false),
+  /** true = o limite é EXCLUSIVO ("acima de N": vale mais de N). false = "mínimo de N" (vale N). */
+  minExclusive: z.boolean().default(false),
+  /** true = o limite é só um AVISO no montador (a cliente confirma na conversa); false = bloqueia o envio. */
+  minAdvisory: z.boolean().default(false),
+  /** Texto da restrição como a cliente escreveu, ex.: "caixas fechadas acima de 50 unidades". Sem ele, deriva do modo de venda e do mínimo. */
+  restrictionLabel: optText,
   quantityStep: z.number().int().min(1).max(999).nullable().default(null),
   /** Quantidades de caixas fixas (ex.: [50, 100]); vazio = sem lista. */
   boxSizes: z.array(z.number().int().min(1).max(999)).max(8).default([]),
@@ -276,6 +284,8 @@ export const siteConfigSchema = z.object({
       trackStock: z.boolean(),
       /** Sabor em texto (opcional): ex. "Maracujá". Útil quando o nome do produto inclui o tipo. */
       flavor: optText,
+      /** Nome usado na mensagem e nas listas do pedido para evitar ambiguidade (ex.: "Empada de Frango Cremoso"). Sem ele, usa `name`. */
+      orderName: optText,
       /** Vaga de sabor ainda não confirmada: aparece discreta ("a confirmar") e não entra no pedido. Bloqueia publicação. */
       pendingFlavor: z.boolean().default(false),
       /** Versões comerciais. Vazio = uma variante implícita (priceCents/unitLabel). */

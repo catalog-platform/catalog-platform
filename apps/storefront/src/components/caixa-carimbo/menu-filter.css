@@ -219,12 +219,11 @@
 /* celular: fichas em grade de 2 colunas iguais */
 @media (max-width: 599px) {
   .cc .mt-fichas {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* grade fixa de 2 colunas, também a 320 px com fonte grande */
   }
   .cc .mt-fichas .mt-ficha {
-    flex: 0 1 calc(50% - 4px); /* 2 por linha; se a palavra mais longa não couber, a ficha cresce e vai para a linha de baixo */
-    min-width: min-content;
+    min-width: 0;
     overflow-wrap: normal;
   }
   .cc .mt-fichas {

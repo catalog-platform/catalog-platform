@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import type { Product } from "@/site-config/schema";
 import {
   effectiveVariants,
@@ -6,7 +7,7 @@ import {
   isOrderable,
   lineKey,
   variantDetails,
-  variantPriceText,
+  variantPriceLine,
   type EffectiveVariant,
 } from "@/site-config/product-variants";
 import "./variants.css";
@@ -28,17 +29,30 @@ interface Props {
 function Row({ product, v, showExample }: { product: Product; v: EffectiveVariant; showExample: boolean }) {
   const details = variantDetails(v);
   const orderable = isOrderable(product, v);
-  const price = variantPriceText(v, { showExample });
+  const price = variantPriceLine(v, { showExample });
   const pending = price === "Consulte";
   return (
     <div className="var" role="listitem" data-variant={lineKey(product, v)}>
       <span className="v-name">{v.label}</span>
+      <span className="visually-hidden">, </span>
       <span className="v-pr" data-pending={pending ? "true" : undefined}>
         {price}
-        {!pending && <small> / {v.unitLabel}</small>}
       </span>
-      {details.length > 0 && <span className="v-det">{details.join(" · ")}</span>}
-      {v.note && <span className="v-det v-note">{v.note}</span>}
+      {details.length > 0 && (
+        <span className="v-det">
+          {details.map((d, i) => (
+            <Fragment key={i}>
+              {i > 0 && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="visually-hidden">, </span>
+                </>
+              )}
+              {d}
+            </Fragment>
+          ))}
+        </span>
+      )}
       {orderable ? (
         <span className="v-act">
           <Link className="link" href={orderVariantHref(product.key, v.key)} aria-label={`Pedir ${product.name} (${v.descriptor || v.label})`}>
