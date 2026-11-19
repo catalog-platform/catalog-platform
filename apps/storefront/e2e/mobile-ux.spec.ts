@@ -150,7 +150,7 @@ for (const width of WIDTHS) {
       await page.getByRole("textbox", { name: "Quantidade de Frango", exact: true }).fill("1200");
       await page.locator("#ob-notes").fill("n".repeat(400));
       for (const t of ["Máximo de 999 por sabor", "Texto cortado em 280 caracteres", "Pedido grande: combine prazo e entrega na conversa"]) {
-        await expect(page.getByText(t)).toBeVisible();
+        await expect(page.getByText(t).first()).toBeVisible();
       }
       expect(await clipped(page)).toEqual([]);
       expect(await smallTargets(page)).toEqual([]);
