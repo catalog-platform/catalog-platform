@@ -1305,3 +1305,10 @@
   outline: 3px solid var(--brasa, currentColor);
   outline-offset: 3px;
 }
+
+/* celular: sem fio pontilhado depois do nome do item (nome longo quebra e deixava um resto solto) */
+@media (max-width: 699px) {
+  .cc .talao .lead {
+    display: none;
+  }
+}
