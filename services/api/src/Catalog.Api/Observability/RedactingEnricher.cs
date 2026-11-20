@@ -10,6 +10,12 @@ namespace Catalog.Api.Observability;
 public sealed class RedactingEnricher : ILogEventEnricher
 {
     // Escopos do hosting: o caminho real pode conter identificadores; a rota templada já está em "operation".
+    // Identificadores técnicos (hex/dígitos) que nunca devem ser alterados pela limpeza de texto.
+    private static readonly HashSet<string> Preserved = new(StringComparer.Ordinal)
+    {
+        "traceId", "requestId", "tenantId", "userId", "releaseVersion", "operation",
+    };
+
     private static readonly string[] Dropped = ["RequestPath", "ConnectionId"];
 
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
@@ -22,6 +28,11 @@ public sealed class RedactingEnricher : ILogEventEnricher
 
         foreach (var property in logEvent.Properties.ToArray())
         {
+            if (Preserved.Contains(property.Key))
+            {
+                continue;
+            }
+
             logEvent.AddOrUpdateProperty(new LogEventProperty(property.Key, Redact(property.Key, property.Value)));
         }
     }

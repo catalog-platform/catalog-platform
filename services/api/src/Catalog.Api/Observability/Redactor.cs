@@ -46,6 +46,6 @@ public static partial class Redactor
     [GeneratedRegex(@"Bearer\s+[A-Za-z0-9._~+/=\-]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex BearerRegex();
 
-    [GeneratedRegex(@"(?<!\d)(?:\+?\d[\s().\-]{0,2}){10,13}(?!\d)", RegexOptions.CultureInvariant, 200)]
+    [GeneratedRegex(@"(?<![\w-])(?:\+?\d[\s().\-]{0,2}){10,13}(?![\w-])", RegexOptions.CultureInvariant, 200)]
     private static partial Regex PhoneRegex();
 }

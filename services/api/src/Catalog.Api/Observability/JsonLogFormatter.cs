@@ -35,7 +35,7 @@ public sealed class JsonLogFormatter : ITextFormatter
                 json.WritePropertyName(name);
                 if (logEvent.Properties.TryGetValue(name, out var value))
                 {
-                    WriteValue(json, name, value, scrub: name is not ("traceId" or "requestId"));
+                    WriteValue(json, name, value, scrub: name is not ("traceId" or "requestId" or "tenantId" or "userId" or "releaseVersion" or "operation"));
                 }
                 else
                 {

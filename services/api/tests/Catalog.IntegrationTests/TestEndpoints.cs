@@ -21,12 +21,26 @@ internal sealed class TestEndpoints : IEndpointContributor
             await Task.Delay(Timeout.Infinite, context.RequestAborted);
         }).ExcludeFromDescription();
 
+        endpoints.MapPost("/__test/read", async (HttpContext context) =>
+        {
+            await context.Request.Body.CopyToAsync(Stream.Null);
+            return Results.Ok();
+        }).ExcludeFromDescription();
+
+        endpoints.MapGet("/__test/items/{id}", (string id) => Results.Ok(id)).ExcludeFromDescription();
+
         endpoints.MapPost("/__test/echo", (HttpContext context, ILogger<TestEndpoints> logger) =>
         {
-            logger.LogInformation("plain {A}", "x");
-            logger.LogInformation("Contato2 {Email}", "x");
-            logger.LogInformation("Contato3 {@Dados}", new { Email = "SENTINEL_OBJ" });
-            logger.LogInformation("Contato {Email} {@Dados} {@Headers}", "SENTINEL_LOG_EMAIL", new { Email = "SENTINEL_OBJ", Phone = "SENTINEL_FONE" }, context.Request.Headers);
+            var h = context.Request.Headers;
+            // Registra cada cabeçalho sensível POR NOME, com o valor cru: só a redação evita o vazamento.
+            logger.LogInformation(
+                "Cabecalhos {Authorization} {Cookie} {XServiceKey} {SetCookie} {Email}",
+                h.Authorization.ToString(),
+                h.Cookie.ToString(),
+                h["X-Service-Key"].ToString(),
+                "sid=SENTINEL_SETCOOKIE",
+                "SENTINEL_LOG_EMAIL");
+            logger.LogInformation("Contato {@Dados} {@Headers}", new { Email = "SENTINEL_OBJ", Phone = "SENTINEL_FONE" }, h);
             context.Response.Headers.SetCookie = "sid=SENTINEL_SETCOOKIE; HttpOnly";
             return Results.Ok();
         }).ExcludeFromDescription();

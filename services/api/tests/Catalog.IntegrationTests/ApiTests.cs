@@ -76,7 +76,7 @@ public sealed class ApiTests : IClassFixture<CatalogApiFactory>
         {
             Content = new StringContent("""{"email":"SENTINEL_BODY_EMAIL","senha":"SENTINEL_BODY_PWD"}""", Encoding.UTF8, "application/json"),
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "SENTINEL_AUTHORIZATION");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Sentinel", "SENTINEL_AUTHORIZATION");
         request.Headers.Add("Cookie", "sid=SENTINEL_COOKIE");
         request.Headers.Add("X-Service-Key", "SENTINEL_SERVICE_KEY");
 
@@ -91,6 +91,7 @@ public sealed class ApiTests : IClassFixture<CatalogApiFactory>
         // Não vazio: o log da requisição e o do endpoint existem (senão o teste seria vácuo).
         Assert.Contains("/__test/echo", logs, StringComparison.Ordinal);
         Assert.Contains("respondeu 200", logs, StringComparison.Ordinal);
+        Assert.Contains("Cabecalhos", logs, StringComparison.Ordinal);
         Assert.Contains("Contato", logs, StringComparison.Ordinal);
         Assert.Contains("[REDACTED]", logs, StringComparison.Ordinal);
 
@@ -163,6 +164,7 @@ public sealed class ApiTests : IClassFixture<CatalogApiFactory>
     {
         using var factory = _factory.WithWebHostBuilder(b => b.UseSetting("ApiLimits:RequestTimeout", "00:00:00.300"));
         using var client = factory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(10);
 
         var response = await client.GetAsync("/__test/slow");
         var raw = await response.Content.ReadAsStringAsync();

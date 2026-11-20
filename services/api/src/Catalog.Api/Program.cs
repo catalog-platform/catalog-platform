@@ -82,7 +82,7 @@ app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseMiddleware<RequestLimitsMiddleware>();
 app.UseRequestTimeouts();
 
-if (!app.Environment.IsProduction())
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.MapOpenApi();
 }
