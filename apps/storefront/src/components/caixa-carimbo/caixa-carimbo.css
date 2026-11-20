@@ -358,6 +358,7 @@
 
 /* ===== CARDÁPIO: forno ===== */
 .cc .forno {
+  margin-top: 18px; /* as escamas da borda (16 px acima do forno) deixam de cobrir a base do logo e do menu */
   background: var(--forno);
   color: var(--papel);
   padding: clamp(40px, 8vw, 104px) var(--gut) clamp(48px, 8vw, 112px);

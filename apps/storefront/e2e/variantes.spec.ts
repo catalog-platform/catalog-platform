@@ -348,6 +348,13 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(dot).toBe(true);
     await page.goto("/cardapio");
     expect(await page.locator(".mt-ficha .mt-n").evaluateAll((els) => els.every((e) => getComputedStyle(e).whiteSpace === "nowrap"))).toBe(true);
+    // as escamas do forno não tocam o logo nem o menu
+    const gap = await page.evaluate(() => {
+      const header = document.querySelector("header.header")!.getBoundingClientRect();
+      const forno = document.querySelector(".forno")!.getBoundingClientRect();
+      return forno.top - 16 - header.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
     // cabeçalho acima das escamas do forno
     expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).zIndex)).toBe("40");
   });
