@@ -575,6 +575,13 @@
   .ob-bar-info span {
     white-space: normal;
   }
+  .ob .ob-bar > a.ob-btn.ob-btn {
+    font-size: min(0.95rem, 4.2vw); /* o botão também não cresce sem limite e deixa espaço para o total */
+    padding-inline: 10px;
+  }
+  .ob-bar-info span {
+    font-size: min(1em, 3.4vw);
+  }
 }
 .ob-bar {
   padding-top: 7px;
