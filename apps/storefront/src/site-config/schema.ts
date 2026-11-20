@@ -124,6 +124,8 @@ export const siteConfigSchema = z.object({
       surfaceDark: hexColor.nullable().default(null),
       paper: hexColor.nullable().default(null),
       highlight: hexColor.nullable().default(null),
+      /** Areia: faixas, bordas suaves e fundo de bandejas (opcional; sem ela o tema deriva do fundo). */
+      sand: hexColor.nullable().default(null),
       /** Cor por recheio/sabor, usada nas marcas das ilustrações. */
       fillings: z.array(hexColor).max(8).default([]),
     }),

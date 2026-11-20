@@ -298,7 +298,7 @@ section {
 
 .state-error {
   border-style: solid;
-  border-color: #9b1c1c;
+  border-color: var(--c-accent, var(--c-primary));
 }
 
 .skeleton {
@@ -335,7 +335,7 @@ section {
 }
 
 .fallback a {
-  color: var(--c-primary, #8a4c35);
+  color: var(--c-primary, #652d08);
 }
 
 .fallback-btn {

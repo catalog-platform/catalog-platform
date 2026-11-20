@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { loadSiteConfig } from "@/site-config/load";
 import { themeVars } from "@/site-config/theme";
@@ -22,6 +22,12 @@ const bigShoulders = localFont({
 /** Só o que é global: base das URLs, ícone e, em demonstração, noindex. Canonical, Open Graph e robots de site indexável ficam em cada página. */
 export function generateMetadata(): Metadata {
   return globalMetadata(loadSiteConfig());
+}
+
+/** Cor da barra do navegador no celular: o cabeçalho escuro do tema (só na família caixa-carimbo; nas demais, o fundo). */
+export function generateViewport(): Viewport {
+  const { family, colors } = loadSiteConfig().theme;
+  return { themeColor: family === "caixa-carimbo" && colors.surfaceDark ? colors.surfaceDark : colors.background };
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

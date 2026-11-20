@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { SiteConfig } from "./schema";
 
 /** Cores de recheio usadas quando o tenant não define theme.colors.fillings. Material de ilustração, não marca. */
-export const DEFAULT_FILLINGS = ["#7C8A3C", "#D9593C", "#F1B52E", "#4A4424"] as const;
+export const DEFAULT_FILLINGS = ["#8A9A4F", "#D9A441", "#8B5E34", "#5F6B35"] as const;
 
 export function effectiveFillings(config: SiteConfig): string[] {
   return config.theme.colors.fillings.length ? config.theme.colors.fillings : [...DEFAULT_FILLINGS];
@@ -32,6 +32,7 @@ export function themeVars(config: SiteConfig): CSSProperties {
   if (colors.surfaceDark) vars["--c-surface-dark"] = colors.surfaceDark;
   if (colors.paper) vars["--c-paper"] = colors.paper;
   if (colors.highlight) vars["--c-highlight"] = colors.highlight;
+  if (colors.sand) vars["--c-sand"] = colors.sand;
   return vars as CSSProperties;
 }
 
@@ -50,7 +51,7 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 export const MIN_TEXT_CONTRAST = 4.5;
-export const DEFAULT_PAPER = "#EBD7B0";
+export const DEFAULT_PAPER = "#FBF6EA";
 
 /** Tinta (escura) e papel (clara) que o tema usa como cor de texto sobre fundos de recheio. */
 export function textOptions(config: SiteConfig): { ink: string; paper: string } {
