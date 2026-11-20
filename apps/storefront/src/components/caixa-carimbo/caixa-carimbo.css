@@ -1335,7 +1335,7 @@
 @media (max-width: 999px) {
   /* a legenda abre espaço para o carimbo que pende da bandeja */
   .cc .legenda {
-    padding-right: calc(var(--sel) + 36px); /* o carimbo fica 30 px da borda da caixa */
+    padding-right: calc(var(--sel) + 40px); /* o carimbo fica 30 px da borda da caixa */
   }
 }
 

@@ -238,6 +238,8 @@ for (const width of WIDTHS) {
 
     test("home: o carimbo não cobre nenhuma empada, fica na largura da caixa e a legenda ocupa a largura toda", async ({ page }) => {
       await page.goto("/");
+      // mede a posição final: o carimbo entra com "bate" (escala 1,6 e opacidade 0) e a caixa girada dele cresce durante a animação
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       const [tray, stamp, caption] = await Promise.all([
         page.locator(".bandeja").boundingBox(),
         page.locator(".carimbo").boundingBox(),
