@@ -556,6 +556,7 @@
 }
 /* valor e "est." quebram em duas linhas em vez de passar por baixo do botão */
 .ob-bar-info span {
+  font-size: min(1em, 5vw); /* total de 5-6 dígitos encolhe em vez de passar por baixo do botão */
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.3em;
