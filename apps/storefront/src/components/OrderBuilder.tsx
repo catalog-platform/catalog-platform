@@ -248,7 +248,11 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   useEffect(() => {
     if (!topShown || noticeOff || !boot.hasParams) return;
     const id = setTimeout(() => {
-      document.querySelector(".ob-top .ob-pre")?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      const el = document.querySelector(".ob-top .ob-pre");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) return; // já está à vista
+      el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }, 120);
     return () => clearTimeout(id);
   }, [topShown, noticeOff, boot.hasParams]);
@@ -927,13 +931,11 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             {failed.map((f, i) => (
               <Fragment key={f}>
                 {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
-                {/* o ponto final fica colado no último link: nunca cai sozinho numa linha */}
-                <span className="ob-nw">
-                  <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
-                    {FIELD_LABEL[f]}
-                  </a>
+                {/* o ponto final fica dentro do último link: nunca cai sozinho numa linha */}
+                <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
+                  {FIELD_LABEL[f]}
                   {i === failed.length - 1 && "."}
-                </span>
+                </a>
               </Fragment>
             ))}
           </div>

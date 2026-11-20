@@ -344,7 +344,7 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await openOrder(page);
     await page.addStyleTag({ content: "html { font-size: 160% !important; }" });
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
-    const dot = await page.locator(".ob-errsum .ob-nw").last().evaluate((e) => e.textContent?.endsWith("."));
+    const dot = await page.locator(".ob-errsum a").last().evaluate((e) => e.textContent?.endsWith("."));
     expect(dot).toBe(true);
     await page.goto("/cardapio");
     expect(await page.locator(".mt-ficha .mt-n").evaluateAll((els) => els.every((e) => getComputedStyle(e).whiteSpace === "nowrap"))).toBe(true);

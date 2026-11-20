@@ -552,7 +552,7 @@
   gap: 0 0.7em;
   margin: 0;
   min-width: 0;
-  flex: 1 1 8rem;
+  flex: 1 1 9em;
   font-size: clamp(14px, 1rem, 22px);
   line-height: 1.2;
 }
@@ -570,13 +570,8 @@
 .ob-bar a.ob-btn {
   flex: none;
 }
-@media (max-width: 420px) {
-  .ob-bar-info {
-    flex: 1 1 100%;
-  }
-  .ob .ob-bar > a.ob-btn.ob-btn {
-    flex: 1 1 100%;
-  }
+.ob .ob-bar > a.ob-btn.ob-btn {
+  margin-left: auto; /* se o total ficar numa linha própria, o botão vai embaixo à direita */
 }
 .ob-bar {
   padding-top: 7px;
