@@ -1,0 +1,4 @@
+# OpenAPI exportado: sempre LF para o diff do CI (Linux) bater com o build local (Windows).
+services/api/openapi/*.json text eol=lf
+# Scripts de shell rodam no CI Linux.
+scripts/*.sh text eol=lf

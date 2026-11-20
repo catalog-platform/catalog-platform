@@ -107,3 +107,37 @@ jobs:
           if CATALOG_ENV=production npm run build; then
             echo 'ERRO: build de producao aceitou configuracao de demonstracao'; exit 1
           fi
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: services/api/global.json
+      - name: Restore
+        run: dotnet restore Catalog.sln
+      - name: Build (warnings como erro; regenera openapi/catalog-v1.json)
+        run: dotnet build Catalog.sln --configuration Release --no-restore -warnaserror
+      - name: Testes (unitarios e integracao)
+        run: dotnet test Catalog.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx"
+      - name: OpenAPI gerado deve ser igual ao commitado
+        working-directory: .
+        run: |
+          git status --porcelain -- services/api/openapi
+          git diff --exit-code -- services/api/openapi/catalog-v1.json
+          test -z "$(git status --porcelain -- services/api/openapi)" || { echo 'ERRO: openapi/catalog-v1.json desatualizado ou novo; rode o build local e commite.'; exit 1; }
+      - name: Varredura de segredos (services/api)
+        working-directory: .
+        run: bash scripts/scan-secrets-api.sh services/api
+      - name: Upload de resultados de teste em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: services/api/**/TestResults
+          if-no-files-found: ignore
