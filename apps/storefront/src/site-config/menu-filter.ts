@@ -74,7 +74,7 @@ export function filterMenu(config: SiteConfig, filter: Partial<MenuFilter> = EMP
   for (const { category, products } of all) {
     for (const p of products) catNames.set(p.key, [...(catNames.get(p.key) ?? []), normalizeText(category.name)]);
   }
-  const hayOf = (p: Product) => normalizeText(`${p.name} ${p.description ?? ""}`) + " " + (catNames.get(p.key) ?? []).join(" ");
+  const hayOf = (p: Product) => normalizeText(`${p.name} ${p.flavor ?? ""} ${p.description ?? ""} ${p.variants.map((v) => v.descriptor).join(" ")}`) + " " + (catNames.get(p.key) ?? []).join(" ");
   const hits = (p: Product, mode: "all" | "any") => {
     if (terms.length === 0) return true;
     const hay = hayOf(p);

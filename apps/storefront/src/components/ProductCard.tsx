@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { Product } from "@/site-config/schema";
 import { formatPrice } from "@/site-config/format";
+import { hasExplicitVariants } from "@/site-config/product-variants";
+import { ProductMedia } from "./ProductMedia";
+import { VariantList } from "./VariantList";
 
 export function Price({ cents, unit }: { cents: number; unit: string }) {
   return (
@@ -25,15 +28,21 @@ export function OrderLink({ product, label = "Pedir" }: { product: Product; labe
 }
 
 /** Card do layout genérico. As variantes da família caixa-carimbo ficam em caixa-carimbo/ProductCardCaixa. */
-export function ProductCard({ product }: { product: Product; whatsappE164?: string | null }) {
+export function ProductCard({ product, showExample = false }: { product: Product; whatsappE164?: string | null; showExample?: boolean }) {
+  const explicit = hasExplicitVariants(product);
   return (
     <li className="product">
       <div className="product-head">
         <h3>{product.name}</h3>
-        {product.priceCents !== null && <Price cents={product.priceCents} unit={product.unitLabel} />}
+        {!explicit && product.priceCents !== null && <Price cents={product.priceCents} unit={product.unitLabel} />}
       </div>
       {product.description && <p>{product.description}</p>}
-      <OrderLink product={product} />
+      <ProductMedia product={product} art="neutra" color="currentColor" illustrations={false} />
+      {explicit ? (
+        <VariantList product={product} showExample={showExample} />
+      ) : (
+        !product.pendingFlavor && <OrderLink product={product} />
+      )}
     </li>
   );
 }

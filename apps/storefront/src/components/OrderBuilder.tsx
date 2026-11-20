@@ -5,12 +5,23 @@ import type { ChangeEvent, CSSProperties, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPhone, formatPrice, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import {
+  CONSULT_WHATSAPP_TEXT,
+  needsConsult,
+  variantPriceLine,
+  variantPrice,
+  nextQuantity,
+  prevQuantity,
+  variantDetails,
+} from "@/site-config/product-variants";
+import {
   BIG_ORDER_TEXT,
   BIG_ORDER_UNITS,
   FIELD_LABEL,
   MAX_QTY_TEXT,
   NOTES_CUT_TEXT,
   UNKNOWN_FLAVOR_TEXT,
+  UNKNOWN_VARIANT_TEXT,
+  INCOMPLETE_LINK_TEXT,
   isEmptyOrder,
   parseOrderState,
   serializeOrderState,
@@ -32,7 +43,10 @@ import {
   firstErrorField,
   minOrderDate,
   orderTotals,
-  orderableProducts,
+  allOrderLines,
+  lineIssue,
+  lineNotice,
+  lineName,
   toDateInput,
   pluralUnits,
   validateOrder,
@@ -41,7 +55,10 @@ import {
   type OrderField,
   type OrderState,
 } from "@/site-config/order";
+import { nb } from "./nobreak";
 import "./order-builder.css";
+
+const NEG_QTY_TEXT = "Use só números, sem sinal de menos. Para tirar o item, deixe 0.";
 
 /** Relógio por minuto: no servidor vale 0 (sem "agora"), então o HTML estático não depende da data do build. */
 function subscribeMinute(cb: () => void) {
@@ -86,8 +103,20 @@ interface Boot {
   /** Valor de ?sabor= (existente ou não); nulo se não veio. */
   flavor: string | null;
   flavorOk: boolean;
+  /** Chave da linha (produto ou produto~variante) que ?sabor= e ?variante= apontam; nulo se não existe. */
+  resolved: string | null;
+  /** ?sabor= existe, mas ?variante= não: mensagem própria. */
+  badVariant: boolean;
+  /** ?sabor= de produto com várias apresentações e sem ?variante=: a pessoa escolhe (nada é somado). */
+  needVariant: { key: string; names: string[] } | null;
+  /** ?variante= sem ?sabor=. */
+  incomplete: boolean;
+  /** Veio algum parâmetro (?sabor= ou ?variante=). */
+  hasParams: boolean;
+  /** Quantidade da linha depois de somar o item vindo da URL (mínimo/passo da variante respeitados). */
+  nextQty: number;
 }
-const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false };
+const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false, resolved: null, badVariant: false, needVariant: null, incomplete: false, hasParams: false, nextQty: 0 };
 const storageKey = (config: SiteConfig) => `catalog-order:${config.tenantKey}`;
 
 function readStorage(config: SiteConfig): string | null {
@@ -106,29 +135,47 @@ function writeStorage(config: SiteConfig, state: OrderState) {
   }
 }
 function readBoot(config: SiteConfig): Boot {
-  const flavor = new URLSearchParams(window.location.search).get("sabor");
+  const params = new URLSearchParams(window.location.search);
+  const flavor = params.get("sabor");
+  const variant = params.get("variante");
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
-  return { id: "c", saved, flavor, flavorOk: !!flavor && orderableProducts(config).some((p) => p.key === flavor) };
+  const candidates = allOrderLines(config).filter((l) => l.product.key === flavor);
+  // Sem ?variante=, só soma sozinho se o produto tem uma apresentação só (nunca escolhe a primeira por conta própria).
+  const line = candidates.find((l) => (variant ? l.variant.key === variant : candidates.length === 1));
+  const needVariant = !variant && candidates.length > 1 ? { key: candidates[0]!.key, names: candidates.map((l) => l.variant.descriptor || l.variant.label) } : null;
+  const resolved = line?.key ?? null;
+  const nextQty = line ? clampQuantity(nextQuantity(line.variant, saved?.quantities[line.key] ?? 0)) : 0;
+  return { id: "c", saved, flavor, flavorOk: !!line, resolved, badVariant: candidates.length > 0 && !line && !needVariant,
+    needVariant,
+    incomplete: flavor === null && variant !== null,
+    hasParams: flavor !== null || variant !== null,
+    nextQty,
+  };
 }
-const flatName = (config: SiteConfig, key: string) => orderableProducts(config).find((p) => p.key === key)?.name ?? "";
+const flatName = (config: SiteConfig, key: string) => {
+  const line = allOrderLines(config).find((l) => l.key === key);
+  return line ? lineName(line) : "";
+};
 const isTextField = (t: EventTarget) =>
   t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "radio";
 
 /** Estado inicial: o pedido guardado + 1 unidade do ?sabor= (se existir). */
 function initialState(boot: Boot): OrderState {
   const base = boot.saved ?? emptyOrderState();
-  if (!boot.flavorOk || !boot.flavor) return base;
-  return { ...base, quantities: { ...base.quantities, [boot.flavor]: clampQuantity((base.quantities[boot.flavor] ?? 0) + 1) } };
+  if (!boot.flavorOk || !boot.resolved) return base;
+  return { ...base, quantities: { ...base.quantities, [boot.resolved]: boot.nextQty } };
 }
 
 function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot }) {
   const { order, contact } = config;
-  const initialKey = boot.flavorOk ? boot.flavor : null;
+  const initialKey = boot.flavorOk ? boot.resolved : null;
   const persist = boot.id === "c"; // na hidratação (servidor) nada é gravado, para não apagar o pedido guardado
   const [state, setState] = useState<OrderState>(() => initialState(boot));
   const [restored] = useState(() => boot.saved !== null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [qtyWarnKey, setQtyWarnKey] = useState<string | null>(null);
+  const [negKey, setNegKey] = useState<string | null>(null);
+  const [noticeOff, setNoticeOff] = useState(false);
   const [undo, setUndo] = useState<OrderState | null>(null);
   const [topShown, setTopShown] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
@@ -175,28 +222,55 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const waHref = e164 ? whatsappLink(e164, message) : null;
   const tooLong = waHref ? waLinkTooLong(waHref) : false;
   const waOn = !!waHref && !tooLong;
+  // Pedido vazio ou incompleto: o link não tem href (nada de abrir o WhatsApp por clique do meio ou toque longo); o clique mostra o que falta.
+  const pendingErrors = now ? validateOrder(config, eff, now) : null;
+  const orderValid = !!pendingErrors && Object.keys(pendingErrors).length === 0;
+  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => FIELD_LABEL[f]).join(", ")}.` : "Carregando o formulário.";
 
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
     totals.units === 0
       ? "Escolha os sabores."
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}` : ""}.`;
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}` : ""}.`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
     if (persist) writeStorage(config, state);
   }, [config, state, persist]);
   useEffect(() => {
-    if (!persist || boot.flavor === null) return;
+    if (!persist || !boot.hasParams) return;
     const params = new URLSearchParams(window.location.search);
     params.delete("sabor");
+    params.delete("variante");
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
-  }, [persist, boot.flavor]);
+  }, [persist, boot.hasParams]);
+  // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
+  useEffect(() => {
+    if (!topShown || noticeOff || !boot.hasParams) return;
+    const id = setTimeout(() => {
+      const el = document.querySelector(".ob-top .ob-pre");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) return; // já está à vista
+      el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }, 120);
+    return () => clearTimeout(id);
+  }, [topShown, noticeOff, boot.hasParams]);
+  // ?sabor= de produto com várias apresentações: leva a pessoa às linhas do sabor (sem somar nada).
+  useEffect(() => {
+    if (!boot.needVariant) return;
+    const id = setTimeout(() => {
+      const row = document.getElementById(`item-${boot.needVariant!.key}`);
+      row?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+      row?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    }, 350);
+    return () => clearTimeout(id);
+  }, [boot.needVariant]);
   const [announced, setAnnounced] = useState(summary);
   const hasOwnNotice = qtyWarnKey !== null || notesCut || totals.units >= BIG_ORDER_UNITS;
   useEffect(() => {
-    if (hasOwnNotice) return; // o aviso próximo já foi anunciado: um anúncio só
-    const id = setTimeout(() => setAnnounced(summary), 800);
+    // Com aviso próprio na tela o resumo fica vazio (um anúncio só); sem ele, acompanha o pedido, nunca fica parado.
+    const id = setTimeout(() => setAnnounced(hasOwnNotice ? "" : summary), 800);
     return () => clearTimeout(id);
   }, [summary, hasOwnNotice]);
 
@@ -210,10 +284,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   }, []);
 
   const set = (patch: Partial<OrderState>) => {
+    setNoticeOff(true); // o aviso do ?sabor= vale só até a primeira mudança da pessoa
     setState((s) => ({ ...s, ...patch }));
     setStatus(null);
   };
   const setQty = (key: string, qty: number) => {
+    setNegKey(null);
     setQtyWarnKey(qty > MAX_QUANTITY ? key : null);
     // O aviso de 999 fica na linha do sabor: traz a linha inteira para a tela (sem rolar à toa se já estiver à vista).
     if (qty > MAX_QUANTITY) {
@@ -225,6 +301,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   };
   function clearOrder() {
     const previous = state;
+    setNoticeOff(true);
     setState(emptyOrderState());
     setSubmitted(false);
     setStatus(null);
@@ -383,15 +460,36 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const slots = availableTimeSlots(config, state.date, now);
   const noSlots = !!state.date && !!now && slots.length === 0;
   const needsAddress = addressRequired(config, eff);
-  const flat = sections.flatMap((s) => s.products);
+  const allLines = allOrderLines(config);
+  // Atalhos de caixa só para itens com sentido de caixa (empada individual); o Coquetel já é caixa fechada.
+  const flat = allLines.filter((l) => l.variant.implicit || l.variant.boxShortcuts).map((l) => ({ key: l.key, name: lineName(l) }));
   const targetKey = target || flat[0]?.key || "";
+  const showExample = config.sections.menu.showExamplePrices;
+  // Primeiro aviso de linha (bloqueante ou não): anunciado numa região só.
+  const rowWarnings =
+    (qtyWarnKey !== null ? MAX_QTY_TEXT : negKey !== null ? NEG_QTY_TEXT : "") ||
+    (allLines
+      .map((l) => ({ ...l, quantity: state.quantities[l.key] ?? 0 }))
+      .filter((l) => l.quantity > 0)
+      .map((l) => lineIssue(l) ?? lineNotice(l))
+      .find((t) => !!t) ?? "");
 
   const copyBtn = (primary: boolean) => (
     <button type="button" className={`ob-btn${primary ? " ob-primary" : ""}`} onClick={copy}>
       Copiar mensagem
     </button>
   );
-  const waBtn = waOn ? (
+  const waBtn = waOn && !orderValid ? (
+    // Pedido vazio ou incompleto: botão (não link sem destino); ao ativar, mostra o que falta.
+    <>
+      <button type="button" className="ob-btn ob-primary" aria-disabled="true" aria-describedby="ob-wa-need" onClick={() => void check()}>
+        {order.whatsappLabel}
+      </button>
+      <span className="visually-hidden" id="ob-wa-need">
+        {pendingText}
+      </span>
+    </>
+  ) : waOn ? (
     <a
       className="ob-btn ob-primary"
       href={waHref!}
@@ -425,11 +523,11 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
       </noscript>
       {/* Região viva sempre presente: o aviso entra depois e é anunciado. */}
       <div className="ob-top" role="status">
-        {topShown && boot.flavor !== null &&
+        {topShown && !noticeOff && boot.hasParams &&
           (initialKey ? (
             <p className="ob-pre">
               <span>
-                +1 {flatName(config, initialKey)} (agora {initialState(boot).quantities[initialKey] ?? 1} de {flatName(config, initialKey)}). Pedido:{" "}
+                Adicionamos {boot.nextQty - (boot.saved?.quantities[initialKey] ?? 0)} {flatName(config, initialKey)}. Pedido:{" "}
                 {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
@@ -437,9 +535,22 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </a>
             </p>
           ) : (
-            <p className="ob-pre ob-pre-warn">{UNKNOWN_FLAVOR_TEXT}</p>
+            boot.needVariant ? (
+              <p className="ob-pre">
+                <span>
+                  Escolha a apresentação: {boot.needVariant.names.slice(0, -1).join(", ")} ou {boot.needVariant.names[boot.needVariant.names.length - 1]}.
+                </span>{" "}
+                <a href={`#item-${boot.needVariant.key}`} onClick={(e) => goToItem(e, boot.needVariant!.key)}>
+                  Ver as apresentações
+                </a>
+              </p>
+            ) : (
+              <p className="ob-pre ob-pre-warn">
+                {boot.incomplete ? INCOMPLETE_LINK_TEXT : boot.badVariant ? UNKNOWN_VARIANT_TEXT : UNKNOWN_FLAVOR_TEXT}
+              </p>
+            )
           ))}
-        {topShown && restored && boot.flavor === null && (
+        {topShown && !noticeOff && restored && !boot.hasParams && (
           <p className="ob-pre ob-restored">Seu pedido anterior foi restaurado (guardado só neste aparelho, nesta aba).</p>
         )}
       </div>
@@ -608,6 +719,9 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                   </option>
                 ))}
               </select>
+              <p className="ob-target">
+                Somando em: <strong>{flat.find((f) => f.key === targetKey)?.name}</strong>
+              </p>
               <div className="ob-chips" style={{ "--n": Math.min(config.boxSizes.length, 3) } as CSSProperties}>
                 {config.boxSizes.map((b) => (
                   <button
@@ -623,28 +737,53 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             </div>
           )}
           <div className="ob-cats">
-            {sections.map(({ category, products }, ci) => (
+            {sections.map(({ category }, ci) => allLines.some((l) => l.product.categoryKeys.includes(category.key)) && (
+
               <div key={category.key} className="ob-cat" role="group" aria-label={category.name}>
                 <h2>{category.name}</h2>
+                {allLines.some((l) => l.product.categoryKeys.includes(category.key) && l.variant.restrictionOnCategory) && category.description && (
+                  <p className="ob-cat-note">{nb(category.description)}</p>
+                )}
                 <ul>
-                  {products.map((p, pi) => {
-                    const q = state.quantities[p.key] ?? 0;
+                  {allLines.filter((l) => l.product.categoryKeys.includes(category.key)).map((line, pi) => {
+                    const { product: p, variant: v } = line;
+                    const k = line.key;
+                    const label = lineName(line);
+                    const q = state.quantities[k] ?? 0;
+                    const issue = q > 0 ? lineIssue({ ...line, quantity: q }) : null;
+                    const consult = needsConsult(v, showExample);
+                    const notice = q > 0 ? lineNotice({ ...line, quantity: q }) : null;
+                    const warnText = qtyWarnKey === k ? MAX_QTY_TEXT : negKey === k ? NEG_QTY_TEXT : (issue ?? notice ?? "");
+                    const details = variantDetails(v, true); // restrição do Coquetel é dita no cabeçalho da seção
                     return (
-                      <li key={p.key} id={`item-${p.key}`} className="ob-item" data-picked={p.key === initialKey ? "true" : undefined}>
+                      <li key={k} id={`item-${k}`} className="ob-item" data-picked={k === initialKey ? "true" : undefined}>
                         <div className="ob-name">
                           <span>{p.name}</span>
-                          {p.priceCents !== null && (
-                            <small>
-                              {formatPrice(p.priceCents)} / {p.unitLabel}
-                            </small>
+                          {!v.implicit && <span className="ob-var">{v.label}</span>}
+                          {!v.implicit && <span className="visually-hidden">, </span>}
+                          {v.implicit ? (
+                            v.priceCents !== null && (
+                              <small>
+                                {formatPrice(v.priceCents)} / {v.unitLabel}
+                              </small>
+                            )
+                          ) : (
+                            <>
+                              <small>{variantPriceLine(v, { showExample })}</small>
+                              {details.length > 0 && <span className="visually-hidden">, </span>}
+                              {details.map((d, i) => (
+                                <small key={i}>{d}</small>
+                              ))}
+                            </>
                           )}
+                          {consult && variantPrice(v, showExample) === null && <small className="ob-consult">{CONSULT_WHATSAPP_TEXT}</small>}
                         </div>
-                        <div className="ob-step" role="group" aria-label={`Quantidade de ${p.name}`}>
+                        <div className="ob-step">
                           <button
                             type="button"
-                            aria-label={`Diminuir ${p.name}`}
+                            aria-label={`Diminuir ${label}`}
                             aria-disabled={q <= 0}
-                            onClick={() => q > 0 && setQty(p.key, q - 1)}
+                            onClick={() => q > 0 && setQty(k, prevQuantity(v, q))}
                           >
                             <span aria-hidden="true">−</span>
                           </button>
@@ -653,26 +792,34 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                             inputMode="numeric"
                             pattern="[0-9]*"
                             autoComplete="off"
-                                    aria-label={`Quantidade de ${p.name}`}
+                            aria-label={`Quantidade de ${label}`}
+                            aria-invalid={issue || negKey === k ? true : undefined}
+                            aria-describedby={warnText ? `warn-${k}` : undefined}
                             ref={(el) => {
                               if (ci === 0 && pi === 0) refs.current.items = el;
                             }}
                             value={String(q)}
                             onFocus={(e) => e.target.select()}
-                            onChange={(e) => setQty(p.key, Number(e.target.value.replace(/\D/g, "").slice(0, 9) || 0))}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              // Sinal de menos: não vira positivo; fica 0 e a linha explica.
+                              const negative = raw.trim().startsWith("-");
+                              setQty(k, negative ? 0 : Number(raw.replace(/\D/g, "").slice(0, 9) || 0));
+                              if (negative) setNegKey(k);
+                            }}
                           />
                           <button
                             type="button"
-                            aria-label={`Aumentar ${p.name}`}
+                            aria-label={`Aumentar ${label}`}
                             aria-disabled={q >= MAX_QUANTITY}
-                            onClick={() => q < MAX_QUANTITY && setQty(p.key, q + 1)}
+                            onClick={() => q < MAX_QUANTITY && setQty(k, nextQuantity(v, q))}
                           >
                             <span aria-hidden="true">+</span>
                           </button>
                         </div>
                         {/* O aviso aparece na própria linha do sabor, perto do campo em foco. */}
-                        <p className="ob-warn ob-row-warn" role="status">
-                          {qtyWarnKey === p.key ? MAX_QTY_TEXT : ""}
+                        <p className="ob-warn ob-row-warn" id={`warn-${k}`}>
+                          {warnText}
                         </p>
                       </li>
                     );
@@ -681,7 +828,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </div>
             ))}
           </div>
+          {allLines.length === 0 && <p className="ob-hint">Ainda não dá para encomendar por aqui. Fale com a gente pelo WhatsApp.</p>}
           {errEl("items")}
+          {/* Uma região viva só para os avisos das linhas (em vez de uma por linha). */}
+          <p className="visually-hidden" role="status">
+            {rowWarnings}
+          </p>
         </fieldset>
 
         <fieldset className="ob-box">
@@ -746,8 +898,14 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             <>
               {" · "}
               <span>
-                Total estimado: <strong>{formatPrice(totals.totalCents)}</strong>
+                {totals.example ? "Total de exemplo" : "Total estimado"}: <strong>{formatPrice(totals.totalCents)}</strong>
               </span>
+            </>
+          )}
+          {totals.needsConsult && (
+            <>
+              {" · "}
+              <span>Valor: {CONSULT_WHATSAPP_TEXT}</span>
             </>
           )}
         </p>
@@ -764,7 +922,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         {totals.totalCents !== null && (
           <p className="ob-hint">
             Valor estimado, só para você ter uma ideia
-            {config.isDemo ? " (preços de exemplo)" : ""}. O valor final é confirmado na conversa.
+            {totals.example ? " (valor de exemplo, não vai na mensagem)" : ""}. Sem desconto por quantidade. O valor final é confirmado na conversa.
           </p>
         )}
         {failed.length > 0 && (
@@ -773,12 +931,13 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             {failed.map((f, i) => (
               <Fragment key={f}>
                 {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
+                {/* o ponto final fica dentro do último link: nunca cai sozinho numa linha */}
                 <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
                   {FIELD_LABEL[f]}
+                  {i === failed.length - 1 && "."}
                 </a>
               </Fragment>
             ))}
-            .
           </div>
         )}
         <div className="ob-actions">

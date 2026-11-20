@@ -1,5 +1,16 @@
 import type { Product, SiteConfig } from "./schema";
 import { formatPrice, menuSections } from "./format";
+import {
+  effectiveVariants,
+  hasExplicitVariants,
+  quantityNotice,
+  isOrderable,
+  lineKey,
+  needsConsult,
+  quantityIssue,
+  variantPrice,
+  type EffectiveVariant,
+} from "./product-variants";
 
 /**
  * Montador de pedido: funções puras, sem I/O. O pedido NUNCA é enviado a servidor; o navegador só o guarda em
@@ -15,6 +26,8 @@ export const NOTES_CUT_TEXT = `Texto cortado em ${MAX_NOTES} caracteres`;
 export const MAX_QTY_TEXT = `Máximo de ${MAX_QUANTITY} por sabor`;
 export const BIG_ORDER_TEXT = "Pedido grande: combine prazo e entrega na conversa";
 export const UNKNOWN_FLAVOR_TEXT = "Não encontramos esse sabor. Escolha abaixo.";
+export const UNKNOWN_VARIANT_TEXT = "Não encontramos essa apresentação. Escolha abaixo.";
+export const INCOMPLETE_LINK_TEXT = "Link incompleto: falta indicar o sabor. Escolha abaixo.";
 export const MAX_NAME = 80;
 export const MAX_ADDRESS = 200;
 export const MAX_ADDRESS_NOTE = 120;
@@ -60,7 +73,7 @@ export interface OrderState {
   address: string;
   /** Complemento / ponto de referência (opcional). */
   addressNote: string;
-  /** Quantidade por chave de produto. */
+  /** Quantidade por chave de linha (ver lineKey: produto, ou "produto~variante"). */
   quantities: Record<string, number>;
   name: string;
   notes: string;
@@ -78,10 +91,16 @@ export function isEmptyOrder(state: OrderState): boolean {
   );
 }
 
+/**
+ * Versão do formato guardado na aba. v2: as chaves de `quantities` são chaves de LINHA (produto, ou "produto~variante").
+ * Formatos de outra versão (v1 antigo ou futuro) são descartados com segurança (pedido volta vazio).
+ */
+export const ORDER_STATE_VERSION = 2;
+
 /** Estado -> texto para o sessionStorage (só quantidades > 0). */
 export function serializeOrderState(state: OrderState): string {
   const quantities = Object.fromEntries(Object.entries(state.quantities).filter(([, q]) => q > 0));
-  return JSON.stringify({ v: 1, ...state, quantities });
+  return JSON.stringify({ v: ORDER_STATE_VERSION, ...state, quantities });
 }
 
 /**
@@ -96,10 +115,10 @@ export function parseOrderState(config: SiteConfig, raw: string | null | undefin
   } catch {
     return null;
   }
-  if (!data || typeof data !== "object" || (data as { v?: unknown }).v !== 1) return null;
+  if (!data || typeof data !== "object" || (data as { v?: unknown }).v !== ORDER_STATE_VERSION) return null;
   const d = data as Record<string, unknown>;
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
-  const keys = new Set(orderableProducts(config).map((p) => p.key));
+  const keys = new Set(allOrderLines(config).map((l) => l.key));
   const quantities: Record<string, number> = {};
   if (d.quantities && typeof d.quantities === "object") {
     for (const [k, v] of Object.entries(d.quantities as Record<string, unknown>)) {
@@ -171,13 +190,16 @@ export function minOrderDate(config: SiteConfig, now: Date): string {
   return first;
 }
 
-/** Produtos do montador: publicados, em categorias ativas, na ordem do cardápio, sem repetir. */
+/**
+ * Produtos do montador: publicados, em categorias ativas, na ordem do cardápio, sem repetir. Fora: vagas de sabor
+ * pendente e produtos sem nenhuma variante que possa ser pedida.
+ */
 export function orderableProducts(config: SiteConfig): Product[] {
   const seen = new Set<string>();
   const out: Product[] = [];
   for (const s of menuSections(config)) {
     for (const p of s.products) {
-      if (!seen.has(p.key)) {
+      if (!seen.has(p.key) && effectiveVariants(p).some((v) => isOrderable(p, v))) {
         seen.add(p.key);
         out.push(p);
       }
@@ -191,29 +213,84 @@ export function clampQuantity(n: number): number {
   return Math.min(MAX_QUANTITY, Math.max(0, Math.trunc(n)));
 }
 
+/** Uma linha do montador: (produto, variante). */
 export interface OrderLine {
   product: Product;
+  variant: EffectiveVariant;
+  /** Chave da linha em OrderState.quantities (ver lineKey). */
+  key: string;
   quantity: number;
 }
 
-/** Itens com quantidade > 0, só de produtos que ainda podem ser pedidos. */
+/** Todas as linhas pedíveis (produto x variante), na ordem do cardápio, com quantidade 0. */
+export function allOrderLines(config: SiteConfig): OrderLine[] {
+  return orderableProducts(config).flatMap((product) =>
+    effectiveVariants(product)
+      .filter((variant) => isOrderable(product, variant))
+      .map((variant) => ({ product, variant, key: lineKey(product, variant), quantity: 0 })),
+  );
+}
+
+/** Itens com quantidade > 0, só de produtos/variantes que ainda podem ser pedidos. */
 export function orderLines(config: SiteConfig, state: OrderState): OrderLine[] {
-  return orderableProducts(config)
-    .map((product) => ({ product, quantity: clampQuantity(state.quantities[product.key] ?? 0) }))
+  return allOrderLines(config)
+    .map((l) => ({ ...l, quantity: clampQuantity(state.quantities[l.key] ?? 0) }))
     .filter((l) => l.quantity > 0);
 }
 
 export interface OrderTotals {
   units: number;
-  /** Soma estimada em centavos; nulo se não há itens ou algum item escolhido não tem preço. */
+  /** Soma estimada em centavos; nulo se não há itens ou algum item escolhido não tem preço (ou regra em aberto). */
   totalCents: number | null;
+  /** true = a soma usa valores de exemplo (demonstração): não vai para a mensagem. */
+  example: boolean;
+  /** Há item escolhido que precisa de consulta pelo WhatsApp (preço pendente ou regra de caixa em aberto). */
+  needsConsult: boolean;
 }
 
 export function orderTotals(config: SiteConfig, state: OrderState): OrderTotals {
+  const showExample = config.sections.menu.showExamplePrices;
   const lines = orderLines(config, state);
   const units = lines.reduce((n, l) => n + l.quantity, 0);
-  if (lines.length === 0 || lines.some((l) => l.product.priceCents === null)) return { units, totalCents: null };
-  return { units, totalCents: lines.reduce((n, l) => n + l.quantity * (l.product.priceCents ?? 0), 0) };
+  const consult = lines.some((l) => needsConsult(l.variant, showExample));
+  if (lines.length === 0 || consult) return { units, totalCents: null, example: false, needsConsult: consult };
+  const prices = lines.map((l) => variantPrice(l.variant, showExample)!);
+  return {
+    units,
+    totalCents: lines.reduce((n, l, i) => n + l.quantity * prices[i]!.cents, 0),
+    example: prices.some((p) => p.example),
+    needsConsult: false,
+  };
+}
+
+/** Nome do produto no pedido: orderName (ex.: "Empada de Frango Cremoso") ou o nome do cardápio. */
+export function orderName(product: Product): string {
+  return product.orderName ?? product.name;
+}
+
+/**
+ * Nome da linha na mensagem e nas listas: "Empada de Frango Cremoso (Individual)", "Frango (Coquetel, caixa fechada)".
+ * Variante implícita, ou única entre as publicadas (ex.: quiche só Grande), leva só o nome; a restrição de caixa fechada acompanha.
+ */
+export function lineName(line: Pick<OrderLine, "product" | "variant">): string {
+  const { product, variant } = line;
+  if (variant.implicit || !variant.descriptor) return orderName(product);
+  const only = hasExplicitVariants(product) && effectiveVariants(product).length === 1 && !variant.boxOnly;
+  if (only) return orderName(product);
+  // A restrição que a cliente informou viaja junto: caixa fechada só onde foi dito; mínimo/"acima de" só onde existe.
+  const rule = variant.minQuantity !== null ? `, ${variant.minExclusive ? "acima de" : "mínimo de"} ${variant.minQuantity} unidades` : "";
+  return `${orderName(product)} (${variant.descriptor}${variant.boxOnly ? ", caixa fechada" : ""}${rule})`;
+}
+
+/** Aviso não bloqueante da linha (ex.: Coquetel abaixo do "acima de 50"), ou nulo. */
+export function lineNotice(line: OrderLine): string | null {
+  return quantityNotice(line.variant, line.quantity);
+}
+
+/** Problema de quantidade da linha (mínimo, caixa fechada, múltiplo), em pt-BR, ou nulo. */
+export function lineIssue(line: OrderLine): string | null {
+  const issue = quantityIssue(line.variant, line.quantity);
+  return issue && !line.variant.implicit ? `${orderName(line.product)}, ${issue}` : issue;
 }
 
 /** "1 empada" / "12 empadas". */
@@ -238,14 +315,14 @@ export function buildOrderMessage(config: SiteConfig, rawState: OrderState, now?
   // Com "agora", um horário que já não está disponível não entra na mensagem.
   const state = now ? normalizeOrderState(config, rawState, now) : rawState;
   const lines = orderLines(config, state);
-  const { totalCents } = orderTotals(config, state);
+  const { totalCents, example } = orderTotals(config, state);
   const date = formatOrderDate(state.date);
   const time = TIME_RE.test(state.time) ? state.time : "";
   const fulfillment = config.order.fulfillmentOptions.find((o) => o.key === state.fulfillment);
   const quando = date && time ? `Para o dia ${date} às ${time}` : date ? `Para o dia ${date}` : time ? `Para as ${time}` : "";
   const values: Record<string, string> = {
     marca: config.identity.displayName,
-    itens: lines.map((l) => `${l.quantity} × ${l.product.name}`).join("\n"),
+    itens: lines.map((l) => `${l.quantity} × ${lineName(l)}`).join("\n"),
     quando,
     data: date,
     hora: time,
@@ -255,7 +332,8 @@ export function buildOrderMessage(config: SiteConfig, rawState: OrderState, now?
     complemento: fulfillment?.requiresAddress ? state.addressNote.trim().replace(/\s+/g, " ") : "",
     nome: state.name.trim().replace(/\s+/g, " "),
     observacoes: state.notes.trim().replace(/\s*\n\s*/g, " "),
-    total: totalCents === null ? "" : formatPrice(totalCents).replace(/ /g, " "),
+    // Valor de exemplo (demonstração) nunca vai para a mensagem enviada à cliente.
+    total: totalCents === null || example ? "" : formatPrice(totalCents).replace(/ /g, " "),
   };
   return fillTemplate(config.order.messageTemplate ?? DEFAULT_MESSAGE_TEMPLATE, values);
 }
@@ -412,6 +490,9 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
 
   if (orderLines(config, state).length === 0) {
     errors.items = `Escolha ao menos ${unitNoun.oneText ?? `1 ${unitNoun.singular}`}.`;
+  } else {
+    const issue = orderLines(config, state).map(lineIssue).find((t) => t !== null);
+    if (issue) errors.items = issue;
   }
 
   if (state.name.length > MAX_NAME) errors.name = `O nome pode ter até ${MAX_NAME} caracteres.`;

@@ -301,6 +301,12 @@
 .ob-chips button {
   min-width: 0;
 }
+.ob-pre a {
+  display: inline-block;
+  padding: 11px 4px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
 .ob-pre {
   grid-column: 1 / -1;
   margin: 0;
@@ -534,20 +540,38 @@
   color: var(--ob-paper);
   border-top: 3px solid var(--ob-hi);
 }
-/* barra de 2 linhas fixas: "N empadas" e "R$ x est."; sem separador que quebre */
+/* barra: total em linha própria quando falta espaço; o valor nunca é menor que o "est." e tem piso de 14 px */
+.ob-bar {
+  flex-wrap: wrap;
+}
 .ob-bar-info {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.7em;
   margin: 0;
   min-width: 0;
-  font-size: 1rem;
-  line-height: 1.15;
+  flex: 1 1 9em;
+  font-size: clamp(14px, 1rem, 22px);
+  line-height: 1.2;
 }
-.ob-bar-info span,
-.ob-bar-info strong {
+.ob-bar-info strong,
+.ob-bar-info span {
+  min-width: 0;
+  overflow-wrap: normal;
+}
+.ob-bar-info span {
   white-space: nowrap;
 }
 .ob-bar-info small {
-  font-size: 0.75rem;
+  font-size: 0.75em; /* relativo ao valor: nunca maior que ele */
+}
+.ob-bar a.ob-btn {
+  flex: none;
+}
+.ob .ob-bar > a.ob-btn.ob-btn {
+  margin-left: auto; /* se o total ficar numa linha própria, o botão vai embaixo à direita */
 }
 .ob-bar {
   padding-top: 7px;
@@ -639,17 +663,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  line-height: 1.4;
 }
 .ob-errsum .sep {
   white-space: pre;
 }
 .ob-errsum strong {
-  margin-right: 0.4em;
+  margin-right: 0.25em;
 }
 .ob-errsum a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
+  min-width: 44px;
+  line-height: 1.3;
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -759,4 +787,37 @@
 .ob-btn.ob-secondary,
 .ob-clear {
   border-style: solid;
+}
+
+/* ===== variantes por linha ===== */
+.ob-name .ob-var {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.ob-target {
+  margin: 4px 0 0;
+  flex: 1 1 100%;
+  font-size: 0.9375rem;
+}
+.ob-shortcuts select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.ob-name .ob-consult {
+  font-style: italic;
+}
+
+.ob-nw {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.ob-cat-note {
+  margin: 6px 0 2px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.ob-pre a {
+  display: block;
+  margin-top: 6px;
 }

@@ -42,7 +42,7 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
       {config.isDemo && (
         <aside aria-label="Aviso de demonstração">
           <p className="demo-banner" role="note">
-            <strong>Demonstração:</strong> conteúdo ilustrativo ainda não aprovado pelo cliente. Não é uma loja real.
+            <strong>Demonstração:</strong> site em validação, ainda sem aprovação final da cliente. Não é uma loja real.
           </p>
         </aside>
       )}
@@ -122,7 +122,7 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
               <h2>{category.name}</h2>
               <ul className="products">
                 {products.map((p) => (
-                  <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} />
+                  <ProductCard key={p.key} product={p} whatsappE164={contact.whatsappE164} showExample={config.sections.menu.showExamplePrices} />
                 ))}
               </ul>
             </div>

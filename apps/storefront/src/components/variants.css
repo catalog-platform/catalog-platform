@@ -1,0 +1,138 @@
+/* Variantes de produto e foto. Só usa currentColor/herança: vale na família genérica e na caixa-carimbo. */
+.vars {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 2px;
+  min-width: 0;
+}
+.var {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  align-items: baseline;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid currentColor;
+  min-width: 0;
+}
+.var .v-name {
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  flex: 1 1 100%; /* preço sempre abaixo do nome, igual nas apresentações do mesmo cartão */
+}
+.var .v-pr {
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: left;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.var .v-pr small {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.var .v-pr[data-pending="true"] {
+  font-weight: 400;
+  font-style: italic;
+}
+.var .v-det {
+  display: grid;
+  gap: 1px;
+}
+.var .v-det,
+.var .v-off {
+  flex: 1 1 100%;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  min-width: 0;
+}
+.var .v-act {
+  flex: 1 1 100%;
+}
+.var .v-act .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  color: inherit;
+}
+/* cartão estreito (bandeja): empilha nome, preço e detalhes centralizados */
+.vars.compact {
+  width: 100%;
+  gap: 4px;
+}
+.vars.compact .var {
+  flex-direction: column;
+  align-items: stretch;
+  border-left: 0;
+  padding: 2px 0;
+  text-align: center;
+}
+.vars.compact .var > * {
+  flex: 0 1 auto;
+  max-width: 100%;
+  text-align: center;
+}
+.vars.compact .v-pr {
+  text-align: center;
+  white-space: normal;
+  margin-left: 0;
+}
+.vars.compact .v-name {
+  font-size: 0.9375rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.vars.compact .v-act .link {
+  justify-content: center;
+}
+/* foto do produto */
+.pm {
+  margin: 4px 0 6px;
+  max-width: 14rem;
+  min-width: 0;
+}
+.pm img,
+.pm .pm-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 2px solid currentColor;
+  background: rgba(255, 255, 255, 0.35);
+}
+.pm .pm-art {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+.pm .pm-art svg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+.pm .pm-txt {
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.pm figcaption {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  margin-top: 3px;
+}
+/* sabor ainda não confirmado: discreto e legível */
+.pend-flavor {
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+.var .v-sep::before {
+  content: " ·\00a0";
+}

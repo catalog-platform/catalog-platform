@@ -67,13 +67,13 @@ describe("publishErrors", () => {
     expect(publishErrors(tenantA())).toEqual([]);
   });
 
-  it("exige preço e foto para produto publicado", () => {
+  it("exige preço para produto publicado; foto é opcional (o catálogo funciona com a ilustração de reserva)", () => {
     const c = tenantA();
     c.products[0]!.priceCents = null;
     c.products[0]!.imageUrl = null;
     const errors = publishErrors(c).join("\n");
     expect(errors).toContain("priceCents obrigatório");
-    expect(errors).toContain("foto autorizada obrigatória");
+    expect(errors).not.toContain("foto");
   });
 
   it("exige WhatsApp real", () => {

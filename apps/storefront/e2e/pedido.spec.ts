@@ -118,7 +118,8 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await expect(preview(page)).toBeVisible();
     expect(await violations(page)).toEqual([]);
     // WhatsApp com pedido inválido também valida e não abre nada.
-    await page.getByRole("link", { name: "Enviar pelo WhatsApp" }).click();
+    // pedido inválido: botão (não link sem destino); ao ativar, mostra o que falta
+    await page.getByRole("button", { name: "Enviar pelo WhatsApp" }).click({ force: true });
     await expect(page.locator(".ob-errsum")).toBeFocused();
     // Corrigir tira o erro.
     await page.locator("#ob-date").fill("2026-11-20");
@@ -304,7 +305,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 });
 
 test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", () => {
-  test.use({ baseURL: "http://localhost:3101" });
+  test.use({ baseURL: "http://localhost:3105" });
 
   test("o relógio avança e o horário escolhido some: select, prévia e validação o tratam como vazio", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-13T10:10:00-03:00") });
@@ -469,7 +470,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
 });
 
 test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
-  test.use({ baseURL: "http://localhost:3101" });
+  test.use({ baseURL: "http://localhost:3105" });
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(NOW);
   });
@@ -477,11 +478,12 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
   test("com o WhatsApp real: botão ativo e primário, link com texto codificado; copiar funciona", async ({ page, context }) => {
     const toWa: string[] = [];
     page.on("request", (r) => new URL(r.url()).hostname.endsWith("wa.me") && toWa.push(r.url()));
-    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3105" });
     await openOrder(page);
-    const wa = page.getByRole("link", { name: "Enviar pelo WhatsApp" });
-    await expect(wa).toBeVisible();
-    await expect(wa).not.toHaveAttribute("aria-disabled", "true");
+    // com o pedido vazio o WhatsApp é um botão sem destino; vira link com href quando o pedido fica válido
+    const waBtn = page.getByRole("button", { name: "Enviar pelo WhatsApp" });
+    await expect(waBtn).toBeVisible();
+    await expect(page.locator("a", { hasText: "Enviar pelo WhatsApp" })).toHaveCount(0);
     await expect(page.locator(".ob-actions .ob-btn").first()).toHaveText("Enviar pelo WhatsApp");
     await expect(page.locator(".ob-actions .ob-primary")).toHaveText("Enviar pelo WhatsApp");
     await expect(page.locator("#ob-wa-note")).toHaveCount(0);
@@ -510,7 +512,9 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     expect(clip).toContain("1 × Frango\n");
     expect(clip).toContain("Para o dia sex, 20/11 às 15:30");
     expect(clip).toContain("Total estimado: R$ 21,50"); // 2 x 7,00 + 1 x 7,50
-    await expect(page.locator(".ob-sum")).toContainText("preços de exemplo");
+    await expect(page.locator(".ob-sum")).toContainText("Sem desconto por quantidade");
+    const wa = page.getByRole("link", { name: "Enviar pelo WhatsApp" });
+    await expect(wa).not.toHaveAttribute("aria-disabled", "true");
     const href = (await wa.getAttribute("href"))!;
     expect(href.startsWith(DEMO_WA_PREFIX)).toBe(true);
     expect(decodeURIComponent(href.split("?text=")[1]!).replace(/\r\n/g, "\n")).toBe(clip);

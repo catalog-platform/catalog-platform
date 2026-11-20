@@ -1,11 +1,11 @@
 {
-  "$comment": "Exemplo estrutural ficticio. NUNCA publicar como dados reais; substituir apos aprovacao do cliente.",
+  "$comment": "Demonstracao com os dados do catalogo informados pela cliente (nov/2026). isDemo=true e publishable=false ate o aceite do casal; ainda pendentes para producao: horario, entrega, pagamento, fotos, SEO, texto aprovado. Regras do coquetel (limite exato, caixa fixa ou variavel) a confirmar.",
   "schemaVersion": 1,
   "isDemo": true,
   "publishable": false,
   "tenantKey": "empadas-exemplo",
   "identity": {
-    "displayName": "Lena",
+    "displayName": "Lena Empadas",
     "tagline": "[TEXTO APROVADO — PENDENTE]"
   },
   "theme": {
@@ -59,314 +59,521 @@
   },
   "categories": [
     {
-      "key": "tradicionais",
-      "name": "Tradicionais",
+      "key": "empadas",
+      "name": "Empadas",
       "sortOrder": 10,
       "active": true,
-      "description": "Os sabores de sempre.",
-      "layout": "talao"
+      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
+      "layout": "talao",
+      "illustration": "empada"
     },
     {
-      "key": "especiais",
-      "name": "Especiais",
+      "key": "tortas-doces",
+      "name": "Tortas doces",
       "sortOrder": 20,
       "active": true,
-      "description": "Recheios mais elaborados.",
-      "layout": "etiquetas"
+      "description": "Cada sabor em três apresentações: individual, coquetel e grande. Coquetel: pedidos acima de 50 unidades.",
+      "layout": "etiquetas",
+      "illustration": "torta"
     },
     {
-      "key": "mini",
-      "name": "Mini",
+      "key": "quiches",
+      "name": "Quiches",
       "sortOrder": 30,
       "active": true,
-      "description": "Do tamanho de um bocado.",
-      "layout": "bandeja"
-    },
-    {
-      "key": "doces",
-      "name": "Doces",
-      "sortOrder": 40,
-      "active": true,
-      "description": null,
-      "layout": "prosa"
+      "description": "Só no tamanho grande, cerca de 1,5 kg.",
+      "layout": "talao",
+      "illustration": "quiche"
     }
   ],
   "products": [
     {
-      "key": "frango",
-      "name": "Frango",
-      "slug": "frango",
-      "description": "Frango desfiado com temperos da casa.",
-      "priceCents": 750,
+      "key": "empada-frango-cremoso",
+      "name": "Frango Cremoso",
+      "slug": "empada-frango-cremoso",
+      "description": "Frango desfiado preparado com temperos especiais da casa, combinado com requeijão cremoso. Um recheio leve e sem erro.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "tradicionais"
+        "empadas"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "orderName": "Empada de Frango Cremoso",
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de 45 ml",
+          "priceCents": 500,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 230,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
+        }
+      ]
     },
     {
-      "key": "palmito",
-      "name": "Palmito",
-      "slug": "palmito",
-      "description": "Palmito picado em creme leve.",
-      "priceCents": 800,
+      "key": "empada-presunto-queijo",
+      "name": "Presunto com Queijo",
+      "slug": "empada-presunto-queijo",
+      "description": "Combinação clássica e irresistível de presunto, queijo e requeijão cremoso, finalizada com um toque de orégano.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "tradicionais"
+        "empadas"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "orderName": "Empada de Presunto com Queijo",
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de 45 ml",
+          "priceCents": 500,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 230,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
+        }
+      ]
     },
     {
-      "key": "carne-seca",
-      "name": "Carne seca",
-      "slug": "carne-seca",
-      "description": "Carne seca desfiada com cebola.",
-      "priceCents": 850,
+      "key": "empada-brocolis-bacon",
+      "name": "Brócolis com Bacon",
+      "slug": "empada-brocolis-bacon",
+      "description": "Brócolis selecionados, combinados com bacon, ricota e requeijão cremoso. Uma mistura equilibrada, com cremosidade e o sabor especial do bacon.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "tradicionais"
+        "empadas"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "orderName": "Empada de Brócolis com Bacon",
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de 45 ml",
+          "priceCents": 500,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 230,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
+        }
+      ]
     },
     {
-      "key": "queijo",
-      "name": "Queijo",
-      "slug": "queijo",
-      "description": "Queijo derretido, simples assim.",
-      "priceCents": 900,
+      "key": "empada-linguica-blumenau",
+      "name": "Linguiça Blumenau",
+      "slug": "empada-linguica-blumenau",
+      "description": "Um recheio leve e cremoso, com o sabor marcante da famosa linguiça Blumenau.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "tradicionais"
+        "empadas"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "orderName": "Empada de Linguiça Blumenau",
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "measureLabel": "forminha de 45 ml",
+          "priceCents": 500,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 230,
+          "unitLabel": "unidade",
+          "saleMode": "box",
+          "boxOnly": true,
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
+        }
+      ]
     },
     {
-      "key": "camarao",
-      "name": "Camarão",
-      "slug": "camarao",
-      "description": "Camarão refogado em molho cremoso.",
-      "priceCents": 950,
+      "key": "torta-bolada",
+      "name": "Torta Bolada",
+      "slug": "torta-bolada",
+      "description": "Uma combinação de camadas de bolacha crocante com creme e um delicado toque de cacau. Uma sobremesa leve e cremosa.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": null,
+      "fillingColor": "#A67C52",
       "categoryKeys": [
-        "especiais"
+        "tortas-doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1000,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 350,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
     },
     {
-      "key": "bacalhau",
-      "name": "Bacalhau",
-      "slug": "bacalhau",
-      "description": "Bacalhau desfiado com azeitona.",
-      "priceCents": 1000,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "frango-requeijao",
-      "name": "Frango com requeijão",
-      "slug": "frango-requeijao",
-      "description": "Frango desfiado com requeijão cremoso.",
-      "priceCents": 1050,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "escarola-queijo",
-      "name": "Escarola com queijo",
-      "slug": "escarola-queijo",
-      "description": "Escarola refogada com queijo.",
-      "priceCents": 1100,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "especiais"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-frango",
-      "name": "Mini frango",
-      "slug": "mini-frango",
-      "description": null,
-      "priceCents": 450,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-palmito",
-      "name": "Mini palmito",
-      "slug": "mini-palmito",
-      "description": null,
-      "priceCents": 450,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-carne",
-      "name": "Mini carne",
-      "slug": "mini-carne",
-      "description": null,
-      "priceCents": 500,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-camarao",
-      "name": "Mini camarão",
-      "slug": "mini-camarao",
-      "description": null,
-      "priceCents": 500,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-queijo",
-      "name": "Mini queijo",
-      "slug": "mini-queijo",
-      "description": null,
-      "priceCents": 550,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "mini-ervas",
-      "name": "Mini ervas",
-      "slug": "mini-ervas",
-      "description": null,
-      "priceCents": 550,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "mini"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "limao",
-      "name": "Limão",
-      "slug": "limao",
-      "description": null,
-      "priceCents": 700,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": "#C8D45A",
-      "categoryKeys": [
-        "doces"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "maracuja",
-      "name": "Maracujá",
-      "slug": "maracuja",
-      "description": null,
-      "priceCents": 800,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": "#F0A81E",
-      "categoryKeys": [
-        "doces"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false
-    },
-    {
-      "key": "morango",
-      "name": "Morango",
-      "slug": "morango",
-      "description": null,
-      "priceCents": 900,
+      "key": "torta-morango",
+      "name": "Torta de Morango",
+      "slug": "torta-morango",
+      "description": "Massa delicada com recheio cremoso de baunilha, finalizada com uma deliciosa geleia de morango. Combinação delicada e equilibrada.",
+      "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": "#E0524A",
       "categoryKeys": [
-        "doces"
+        "tortas-doces"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
-      "trackStock": false
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1000,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 350,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
+    },
+    {
+      "key": "torta-maracuja",
+      "name": "Torta de Maracujá",
+      "slug": "torta-maracuja",
+      "description": "Massa delicada com recheio cremoso de maracujá, trazendo o equilíbrio perfeito entre o doce e o azedo da fruta.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#F0A81E",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1000,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 350,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
+    },
+    {
+      "key": "torta-limao",
+      "name": "Torta de Limão",
+      "slug": "torta-limao",
+      "description": "Massa delicada com recheio cremoso de limão, proporcionando uma combinação refrescante do doce com o cítrico da fruta.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#C8D45A",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "individual",
+          "label": "Individual",
+          "descriptor": "Individual",
+          "weightLabel": "≈ 50 g",
+          "priceCents": 1000,
+          "unitLabel": "unidade",
+          "saleMode": "unit"
+        },
+        {
+          "key": "coquetel",
+          "label": "Coquetel",
+          "descriptor": "Coquetel",
+          "priceCents": 350,
+          "unitLabel": "unidade",
+          "saleMode": "unit",
+          "minQuantity": 50,
+          "minExclusive": true,
+          "minAdvisory": true,
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
+        },
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
+    },
+    {
+      "key": "quiche-brocolis-bacon",
+      "name": "Brócolis com Bacon",
+      "slug": "quiche-brocolis-bacon",
+      "description": "Uma combinação deliciosa de brócolis envolvido em um recheio cremoso e saboroso, que une a leveza do vegetal ao toque crocante do bacon.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Quiche de Brócolis com Bacon",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 14500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-lorraine",
+      "name": "Lorraine (Alho-poró e Bacon)",
+      "slug": "quiche-lorraine",
+      "description": "A delicadeza e o sabor suave do alho-poró combinados com o toque marcante do bacon, em um recheio cremoso e cheio de personalidade.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Quiche Lorraine (Alho-poró e Bacon)",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 14500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-caprese",
+      "name": "Caprese",
+      "slug": "quiche-caprese",
+      "description": "Uma combinação inspirada nos sabores italianos, com queijo, tomate e manjericão. Uma mistura leve, aromática e cheia de frescor.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Quiche Caprese",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 14500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-quatro-queijos",
+      "name": "Quatro Queijos",
+      "slug": "quiche-quatro-queijos",
+      "description": "Combinação especial de queijos que proporciona uma experiência de sabor marcante, resultando em um recheio extremamente cremoso.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Quiche Quatro Queijos",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 15500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
     }
   ],
   "seo": {
-    "title": "Lena",
+    "title": "Lena Empadas",
     "description": "[DESCRIÇÃO APROVADA]",
     "canonicalUrl": null
   },
@@ -409,8 +616,9 @@
   "sections": {
     "menu": {
       "heading": "O que sai\ndo forno",
-      "intro": "Sabores, descrições e valores de exemplo, só para mostrar como o cardápio se organiza.",
-      "note": "Sabores, descrições e valores de exemplo, só para visualizar. O cardápio e os preços reais serão definidos pela Lena."
+      "intro": null,
+      "note": null,
+      "showExamplePrices": false
     },
     "sizes": {
       "heading": "Do tamanho\nda fome",
@@ -433,11 +641,11 @@
     "steps": [
       {
         "title": "Escolha os sabores",
-        "text": "Abra o cardápio e anote os que quer na caixa."
+        "text": "Abra o cardápio e veja empadas, tortas doces e quiches."
       },
       {
         "title": "Diga quantas e para quando",
-        "text": "Dúzia, meia ou cento. Dia e hora da retirada."
+        "text": "Versão, quantidade, dia e hora da retirada."
       },
       {
         "title": "Confirme a entrega",
@@ -450,10 +658,11 @@
     ],
     "messageHeading": "A mensagem já vem quase pronta",
     "messageLines": [
-      "Olá! Quero encomendar empadas.",
-      "Quantidade: _____ (dúzia / meia / cento)",
-      "Sabores: __________",
-      "Para o dia: _____ · retirada ou entrega?"
+      "Olá! Quero fazer uma encomenda.",
+      "Itens: __________",
+      "Quantidade: _____",
+      "Para o dia: _____",
+      "Retirada ou entrega? _____"
     ],
     "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
     "fulfillmentOptions": [
@@ -473,23 +682,12 @@
     "timeRange": {
       "start": "08:00",
       "end": "20:00"
+    },
+    "unitNoun": {
+      "singular": "item",
+      "plural": "itens",
+      "oneText": "um item"
     }
   },
-  "boxSizes": [
-    {
-      "key": "meia-duzia",
-      "label": "meia dúzia",
-      "count": 6
-    },
-    {
-      "key": "duzia",
-      "label": "dúzia",
-      "count": 12
-    },
-    {
-      "key": "cento",
-      "label": "cento",
-      "count": 100
-    }
-  ]
+  "boxSizes": []
 }

@@ -419,3 +419,9 @@ section {
   background: var(--c-primary);
   color: var(--c-paper, var(--c-bg));
 }
+
+/* foco por teclado nunca fica colado na borda inferior (barra fixa do montador) */
+html {
+  scroll-padding-bottom: 1rem;
+  scroll-padding-top: 1rem;
+}

@@ -110,6 +110,7 @@
   text-align: left;
 }
 .cc .mt-ficha .mt-n {
+  white-space: nowrap;
   font-weight: 400;
 }
 .cc .mt-ficha.zero {
@@ -325,4 +326,13 @@
 /* o recorte do forno não pode cobrir o fim da marca e da navegação (alvo clicável inteiro) */
 .cc .forno::before {
   pointer-events: none;
+}
+
+/* ?sabor= inexistente no cardápio */
+.cc .mt-aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--queijo);
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 700;
 }

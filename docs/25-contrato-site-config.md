@@ -8,7 +8,7 @@
 - `tenantKey`: identificador estável para seed/migração, diferente de nome público.
 - `identity`, `theme`, `navigation`, `contact`, `categories`, `products`, `seo` compõem o site.
 - `categories[].key` e `products[].key` são identificadores estáveis, independentes de slug; permitem importação idempotente para F2.
-- `products[].priceCents` é inteiro não negativo **quando publicado**, nulo permitido somente draft em arquivo de demonstração.
+- `products[].priceCents` é inteiro não negativo **quando publicado e sem `variants`**, nulo permitido somente draft em arquivo de demonstração. Com `variants`, `priceCents` do produto deve ser `null` e o preço mora em `variants[].priceCents` (ver "Variantes, fotos e ficha pública").
 - `products[].categoryKeys` deve apontar apenas para categorias da mesma configuração.
 - `publishable:true` exige validação de texto, foto autorizada, contato real e SEO aprovado; exigir também pipeline de aprovação comercial antes de deploy.
 
@@ -161,3 +161,20 @@ Regras (`src/site-config/seo.ts`):
 - 404 e erro: `noindex`, com uma única meta `robots`, sem canonical, sem `og:url` nem `og:image`. O `layout.tsx` emite só o global (`metadataBase`, ícone e, em demo, `noindex`); canonical, Open Graph e `index, follow` ficam no `generateMetadata` de cada página.
 - `twitter:card=summary_large_image` só quando `seo.shareImageUrl` existe; a logo quadrada serve de `og:image` mas o card fica `summary`.
 - `publishErrors` (produção) exige `canonicalUrl`, `shareImageUrl` interno e em JPG ou PNG (`.webp`/`.svg` são recusados), título <= 60 e descrição <= 160 caracteres, sem placeholders `[...]` em título, descrição e alt, e títulos distintos nas 4 páginas. Em preview os mesmos avisos saem no log de build (`[seo] ...`). Demo/placeholders continuam bloqueando produção.
+
+## Variantes, fotos e ficha pública (docs/37)
+Campos opcionais com default; `schemaVersion` continua 1 e produto sem `variants` se comporta como antes (uma variante implícita).
+
+- `products[].variants[]`: `key` (único no produto), `label`, `descriptor`, `weightLabel`/`measureLabel` (texto livre), `priceCents|null`, `examplePriceCents|null` (só demo), `unitLabel`, `saleMode` (`unit`|`box`|`whole`), `boxOnly`, `minQuantity|null`, `minExclusive` ("acima de N"), `minAdvisory` (limite só avisa), `restrictionLabel` (texto da cliente), `boxShortcuts`, `quantityStep|null`, `boxSizes[]`, `status` (DRAFT|PUBLISHED|ARCHIVED), `availability` (available|unavailable), `note`.
+- `products[].flavor`, `products[].orderName` (nome na mensagem do pedido), `products[].pendingFlavor` (vaga de sabor a confirmar: aparece discreta, não entra no pedido, bloqueia publicação).
+- `products[].images[]`: `url` interna (`/...`), `alt` obrigatório, `represents` (`this`|`variant-mini`|`variant-grande`|`illustrative`), `caption`. `imageUrl` legado continua aceito.
+- `products[].publicSpec`: `composition`, `allergens`, `shelfLife`, `notes`; só o autorizado pela cliente. Nunca custos ou receitas.
+- `categories[].illustration` (`empada`|`torta`|`quiche`|`neutra`, padrão `empada`).
+- `sections.menu.showExamplePrices` (padrão `false`): mostra `examplePriceCents` sempre rotulado "(valor de exemplo)"; nunca entra na mensagem do WhatsApp.
+
+Validação de integridade (`validateSiteConfig`): chave de variante única; `priceCents` nulo no produto com variantes; `minQuantity` múltiplo de `quantityStep` e não menor que a menor caixa fixa; `boxSizes` sem repetição; `boxOnly` exige `saleMode: box`. Não há regra por categoria.
+
+Publicação (`publishErrors`): bloqueia variante PUBLISHED sem preço, `boxOnly` sem regra (mínimo, passo ou caixas), `examplePriceCents`, `pendingFlavor` publicado, produto sem variante PUBLISHED, imagem remota, `alt` vazio. Foto deixou de ser obrigatória por produto (nem todo item tem foto; o catálogo usa a ilustração de reserva).
+
+Pedido: chave de linha = chave do produto (variante implícita) ou `produto~variante`; estado na aba (`sessionStorage`) em `v:2`, formato antigo descartado.
+

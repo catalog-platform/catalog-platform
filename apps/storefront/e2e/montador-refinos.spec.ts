@@ -7,7 +7,7 @@ const settle = (page: Page) =>
 
 // Refinos do montador (demo das empadas, :3101): pedido guardado na aba, ?sabor= limpo da URL, avisos de limite,
 // resumo de erros, linha "Como receber" e aviso sem JavaScript.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const NOW = new Date("2026-11-13T10:00:00-03:00");
 const axe = async (page: Page) =>
@@ -57,7 +57,7 @@ test.describe("pedido guardado nesta aba", () => {
     await page.getByRole("link", { name: "Pedir Frango", exact: true }).click();
     await ready(page);
     await expect(qty(page, "Frango")).toHaveValue("4");
-    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 4 de Frango). Pedido: 4 empadas. Pedido anterior mantido.");
+    await expect(page.locator(".ob-pre")).toContainText("Adicionamos 1 Frango. Pedido: 4 empadas. Pedido anterior mantido.");
   });
 
   test("'Limpar pedido': confirmação com o tamanho, foco em 'Manter', Escape cancela, 'Desfazer' restaura", async ({ page }) => {
@@ -149,7 +149,7 @@ test.describe("?sabor=", () => {
   test("soma 1, sai da URL e recarregar não soma de novo", async ({ page }) => {
     await open(page, "/encomendar?sabor=frango");
     await expect(qty(page, "Frango")).toHaveValue("1");
-    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 1 de Frango). Pedido: 1 empada.");
+    await expect(page.locator(".ob-pre")).toContainText("Adicionamos 1 Frango. Pedido: 1 empada.");
     await expect.poll(() => new URL(page.url()).search).toBe("");
     await page.reload();
     await ready(page);
@@ -186,7 +186,7 @@ test.describe("limites e avisos", () => {
     await open(page);
     await qty(page, "Frango").fill("1200");
     await expect(qty(page, "Frango")).toHaveValue("999");
-    await expect(page.getByRole("status").filter({ hasText: "Máximo de 999 por sabor" })).toBeVisible();
+    await expect(page.locator("#item-frango .ob-row-warn")).toHaveText("Máximo de 999 por sabor");
     await qty(page, "Frango").fill("12");
     await expect(page.getByText("Máximo de 999 por sabor")).toHaveCount(0);
   });
@@ -207,11 +207,11 @@ test.describe("avisos perto do foco e resumo à vista", () => {
   test("999: o aviso fica na linha do sabor (à vista) e o resumo atrasado não repete o anúncio", async ({ page }) => {
     await open(page);
     await qty(page, "Palmito").fill("5000");
-    const row = page.locator("#item-palmito").getByRole("status");
+    const row = page.locator("#item-palmito .ob-row-warn");
     await expect(row).toHaveText("Máximo de 999 por sabor");
     await expect(row).toBeInViewport();
     await page.waitForTimeout(1200);
-    await expect(page.getByTestId("ob-summary-status")).toHaveText("Escolha os sabores."); // sem terceiro anúncio
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(""); // com aviso próprio na tela o resumo fica vazio: sem terceiro anúncio
     // o aviso de pedido grande não é uma segunda região viva enquanto o de 999 está ativo
     await expect(page.getByText("Pedido grande: combine prazo e entrega na conversa")).not.toHaveAttribute("role", "status");
   });
@@ -277,7 +277,7 @@ test.describe("mensagem", () => {
 
 test.describe("sem JavaScript", () => {
   test("aviso visível no tema, com o WhatsApp do config, e o formulário oculto", async ({ browser }) => {
-    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3101" });
+    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3105" });
     const page = await ctx.newPage();
     await page.goto("/encomendar");
     const note = page.locator(".ob-noscript");

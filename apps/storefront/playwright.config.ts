@@ -37,6 +37,22 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // Fixture fictícia com variantes, fotos (uma quebrada), caixa fechada e mínimo.
+      command: start(3104),
+      url: "http://localhost:3104",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-variantes.json", NEXT_DIST_DIR: ".next-variantes" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Fixture no formato antigo (muitos sabores, sem variantes): busca, filtro e montador. Prova a retrocompatibilidade.
+      command: start(3105),
+      url: "http://localhost:3105",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-cardapio-busca.json", NEXT_DIST_DIR: ".next-busca" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

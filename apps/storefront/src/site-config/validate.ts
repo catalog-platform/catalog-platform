@@ -1,6 +1,7 @@
 import { effectiveFillings, MIN_TEXT_CONTRAST, pickTextColor, textOptions } from "./theme";
 import { MESSAGE_MARKERS } from "./order";
 import { seoIssues } from "./seo";
+import { ruleIsPending } from "./product-variants";
 import { siteConfigSchema, type SiteConfig } from "./schema";
 
 export type ValidationResult =
@@ -70,6 +71,21 @@ export function validateSiteConfig(input: unknown): ValidationResult {
 
   const categoryKeys = new Set(config.categories.map((c) => c.key));
   for (const p of config.products) {
+    duplicates(p.variants.map((v) => v.key)).forEach((k) => errors.push(`products.${p.key}.variants: chave duplicada "${k}".`));
+    if (p.variants.length > 0 && p.priceCents !== null) {
+      errors.push(`products.${p.key}: priceCents deve ser null quando há variants (o preço fica em variants[].priceCents).`);
+    }
+    for (const v of p.variants) {
+      const at = `products.${p.key}.variants.${v.key}`;
+      if (v.minQuantity !== null && v.quantityStep !== null && v.quantityStep > 1 && v.minQuantity % v.quantityStep !== 0) {
+        errors.push(`${at}: minQuantity (${v.minQuantity}) precisa ser múltiplo de quantityStep (${v.quantityStep}).`);
+      }
+      if (v.minQuantity !== null && v.boxSizes.length > 0 && v.minQuantity < Math.min(...v.boxSizes)) {
+        errors.push(`${at}: minQuantity (${v.minQuantity}) menor que a menor caixa fixa (${Math.min(...v.boxSizes)}).`);
+      }
+      duplicates(v.boxSizes.map(String)).forEach((n) => errors.push(`${at}.boxSizes: quantidade duplicada ${n}.`));
+      if (v.boxOnly && v.saleMode === "unit") errors.push(`${at}: boxOnly exige saleMode "box".`);
+    }
     for (const ck of p.categoryKeys) {
       if (!categoryKeys.has(ck)) errors.push(`products.${p.key}: categoria inexistente "${ck}".`);
     }
@@ -99,10 +115,28 @@ export function publishErrors(config: SiteConfig): string[] {
   const published = config.products.filter((p) => p.status === "PUBLISHED");
   if (published.length === 0) errors.push("Nenhum produto PUBLISHED.");
   for (const p of published) {
-    if (p.priceCents === null) errors.push(`products.${p.key}: priceCents obrigatório quando PUBLISHED.`);
-    if (!p.imageUrl) errors.push(`products.${p.key}: foto autorizada obrigatória.`);
-    else if (!isInternalPath(p.imageUrl)) {
+    if (p.pendingFlavor) errors.push(`products.${p.key}: vaga de sabor pendente (pendingFlavor) não pode ser publicada.`);
+    if (p.variants.length === 0) {
+      if (p.priceCents === null) errors.push(`products.${p.key}: priceCents obrigatório quando PUBLISHED.`);
+    } else {
+      const shown = p.variants.filter((v) => v.status === "PUBLISHED");
+      if (shown.length === 0) errors.push(`products.${p.key}: nenhuma variante PUBLISHED.`);
+      for (const v of shown) {
+        const at = `products.${p.key}.variants.${v.key}`;
+        if (v.priceCents === null) errors.push(`${at}: priceCents obrigatório quando PUBLISHED.`);
+        if (v.examplePriceCents !== null) errors.push(`${at}: examplePriceCents (valor de exemplo) não pode ir para produção.`);
+        if (v.boxOnly && ruleIsPending(v)) {
+          errors.push(`${at}: boxOnly sem regra definida (minQuantity, quantityStep ou boxSizes).`);
+        }
+      }
+    }
+    // Foto é opcional: nem todo item tem foto e o catálogo funciona com a ilustração de reserva.
+    if (p.imageUrl && !isInternalPath(p.imageUrl)) {
       errors.push(`products.${p.key}: imagem deve ser arquivo interno (/...); hosts remotos não são autorizados.`);
+    }
+    for (const [i, img] of p.images.entries()) {
+      if (!isInternalPath(img.url)) errors.push(`products.${p.key}.images[${i}]: imagem deve ser arquivo interno (/...).`);
+      if (!img.alt.trim()) errors.push(`products.${p.key}.images[${i}]: texto alternativo (alt) obrigatório.`);
     }
     const visible = p.categoryKeys.some((ck) => config.categories.some((c) => c.key === ck && c.active));
     if (!visible) errors.push(`products.${p.key}: precisa de ao menos uma categoria ativa, senão não aparece no cardápio.`);

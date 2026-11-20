@@ -4,14 +4,18 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Regra do site: nenhuma palavra é partida no meio (botões, fichas, rótulos, cabeçalhos). O detector é o mesmo do
 // scripts/mobile-audit.mjs (scripts/broken-words.mjs). Demo das empadas (:3101), 320 e 360 px, fonte 130% e 160%.
-test.use({ baseURL: "http://localhost:3101", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const DETECTOR = readFileSync(path.resolve(__dirname, "../../../scripts/broken-words.mjs"), "utf8").replace(
   "export const findBrokenWords =",
   "window.findBrokenWords =",
 );
 const NOW = new Date("2026-11-13T10:10:00-03:00");
-const ROUTES = ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"];
+/** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
+const SERVERS = [
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+];
 
 async function broken(page: Page): Promise<string[]> {
   await page.addScriptTag({ content: DETECTOR });
@@ -26,13 +30,15 @@ for (const width of [320, 360]) {
         await page.setViewportSize({ width, height: 740 });
         await page.clock.setFixedTime(NOW);
       });
-      for (const route of ROUTES) {
-        test(`${route}: nenhuma palavra partida`, async ({ page }) => {
-          await page.goto(route);
+      for (const { label, base, routes } of SERVERS) {
+      for (const route of routes) {
+        test(`${label} ${route}: nenhuma palavra partida`, async ({ page }) => {
+          await page.goto(base + route);
           await page.waitForLoadState("networkidle");
           await page.addStyleTag({ content: `html { font-size: ${pct}% !important; }` });
           expect(await broken(page)).toEqual([]);
         });
+      }
       }
       test("/encomendar com entrega, erros, avisos e confirmação: nenhuma palavra partida", async ({ page }) => {
         await page.goto("/encomendar?sabor=nao-existe");

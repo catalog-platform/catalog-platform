@@ -38,7 +38,11 @@
     ".next-gama/types/**/*.ts",
     ".next-gama/dev/types/**/*.ts",
     ".next-sem-zap/types/**/*.ts",
-    ".next-sem-zap/dev/types/**/*.ts"
+    ".next-sem-zap/dev/types/**/*.ts",
+    ".next-variantes/types/**/*.ts",
+    ".next-variantes/dev/types/**/*.ts",
+    ".next-busca/types/**/*.ts",
+    ".next-busca/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
