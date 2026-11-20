@@ -28,6 +28,9 @@ export function themeVars(config: SiteConfig): CSSProperties {
     "--f-heading": fontStack(fontHeading),
     "--f-body": fontStack(fontBody),
   };
+  // Texto sobre o secundário (botões, passos do contador, faixa de demonstração): tinta ou papel, o de maior contraste.
+  // Com a paleta oliva é o papel; um tenant com secundário claro (laranja) recebe a tinta e continua legível.
+  vars["--c-on-secondary"] = pickTextColor(colors.secondary, textOptions(config)).color;
   if (colors.accent) vars["--c-accent"] = colors.accent;
   if (colors.surfaceDark) vars["--c-surface-dark"] = colors.surfaceDark;
   if (colors.paper) vars["--c-paper"] = colors.paper;

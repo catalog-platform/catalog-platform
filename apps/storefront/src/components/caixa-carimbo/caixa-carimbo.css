@@ -12,6 +12,7 @@
   --papel: var(--c-paper, #fbf6ea);
   --forno: var(--c-surface-dark, #3a2413);
   --brasa: var(--c-secondary);
+  --sobre-brasa: var(--c-on-secondary, var(--papel));
   --carimbo: var(--c-accent, #652d08);
   --queijo: var(--c-highlight, #d9a441);
   --massa: #d99a33;
@@ -81,11 +82,11 @@
 
 /* faixa de demonstração + cabeçalho */
 .cc .demo-banner strong {
-  color: var(--papel);
+  color: var(--sobre-brasa);
 }
 .cc .demo-banner {
   background: var(--brasa);
-  color: var(--papel);
+  color: var(--sobre-brasa);
   font-size: 1rem;
   letter-spacing: 0.02em;
   line-height: 1.35;
@@ -220,7 +221,7 @@
   align-items: stretch;
   text-decoration: none;
   background: var(--brasa);
-  color: var(--papel);
+  color: var(--sobre-brasa);
   border: 0;
   padding: 0;
   text-align: left;
@@ -244,7 +245,7 @@
   font-weight: 700;
   font-size: 0.9rem;
   letter-spacing: 0.04em;
-  border-right: 3px dashed var(--papel);
+  border-right: 3px dashed var(--sobre-brasa);
 }
 .cc .etiqueta-btn span {
   display: grid;
@@ -776,7 +777,7 @@
 }
 .cc .bolha {
   background: var(--brasa);
-  color: var(--papel);
+  color: var(--sobre-brasa);
   padding: 18px 18px 20px;
   border-radius: 2px 18px 18px 18px;
   font-size: 1rem;
@@ -1365,7 +1366,7 @@
     justify-content: start;
     padding: 8px 14px;
     border-right: 0;
-    border-bottom: 3px dashed var(--papel);
+    border-bottom: 3px dashed var(--sobre-brasa);
   }
   .cc .etiqueta-btn span {
     place-items: center start;

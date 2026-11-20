@@ -12,6 +12,7 @@
   --ob-stamp: var(--c-accent, var(--c-primary));
   --ob-hi: var(--c-highlight, var(--c-secondary));
   --ob-dark: var(--c-surface-dark, var(--c-primary));
+  --ob-on-brasa: var(--c-on-secondary, var(--ob-paper));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 4vw, 40px);
@@ -395,7 +396,7 @@
   font-weight: 900;
   line-height: 1;
   background: var(--ob-brasa);
-  color: var(--ob-paper);
+  color: var(--ob-on-brasa);
   border: 2px solid var(--ob-ink);
   cursor: pointer;
   padding: 0;
