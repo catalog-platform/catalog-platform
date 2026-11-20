@@ -10,7 +10,7 @@ Resumo fiel dos pedidos da cliente e dos esclarecimentos do proprietário. São 
    - Tortas doces: **Limão, Maracujá, Morango**; o 4º sabor fica PENDENTE.
    - Quiches: os 4 sabores PENDENTES.
    - Sabores novos, valores e ficha técnica: o proprietário passa depois. Manter configurável, pendente, sem inventar (nem descrições: `null` ou "em breve").
-4. Paleta (bege/creme, marrom, verde-oliva) confirmada, mas é **fase própria depois**: não aplicada ainda.
+4. Paleta (bege/creme, marrom, verde-oliva) confirmada; era fase própria e foi aplicada na F1-10 (valores aprovados pelo proprietário em 20/11/2026, tabela em `docs/25-contrato-site-config.md`). Fontes, layout e rotas não mudaram.
 
 ## Categorias
 Doces, Tortas doces, Empadas, Quiches. Catálogo integrado numa página só (`/cardapio`) com acesso direto a cada categoria. A categoria geral "Doces" só existirá se houver outros itens: hoje nenhum está confirmado.

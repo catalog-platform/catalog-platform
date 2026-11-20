@@ -7,12 +7,14 @@
   --ink: var(--c-primary);
   --kraft: var(--c-bg);
   --kraft-hi: color-mix(in srgb, var(--kraft) 80%, white);
-  --kraft-dk: color-mix(in srgb, var(--kraft) 87%, black);
-  --papel: var(--c-paper, #ebd7b0);
-  --forno: var(--c-surface-dark, #2a1d15);
+  --areia: var(--c-sand, color-mix(in srgb, var(--kraft) 87%, black));
+  --kraft-dk: var(--areia);
+  --papel: var(--c-paper, #fbf6ea);
+  --forno: var(--c-surface-dark, #3a2413);
   --brasa: var(--c-secondary);
-  --carimbo: var(--c-accent, #9c2a14);
-  --queijo: var(--c-highlight, #f1b52e);
+  --sobre-brasa: var(--c-on-secondary, var(--papel));
+  --carimbo: var(--c-accent, #652d08);
+  --queijo: var(--c-highlight, #d9a441);
   --massa: #d99a33;
   --massa-hi: #f2c766;
   --massa-dk: #8e5217;
@@ -21,7 +23,7 @@
   --f-display: var(--f-heading), "Arial Narrow", Impact, sans-serif;
   --gut: clamp(16px, 4.2vw, 64px);
   background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .5 -.08'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .22 -.04'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
     var(--kraft);
   color: var(--ink);
   font-size: 1.125rem;
@@ -55,6 +57,9 @@
 .cc .skip-link {
   background: var(--ink);
   color: var(--papel);
+  z-index: 100; /* acima do cabeçalho (z-index 40): o link inteiro fica visível ao focar (WCAG 2.4.11) */
+  position: fixed; /* acima de tudo, no canto da janela, sem depender da altura do banner */
+  border: 3px solid var(--queijo);
 }
 .cc .display {
   font-family: var(--f-display);
@@ -80,18 +85,21 @@
 
 /* faixa de demonstração + cabeçalho */
 .cc .demo-banner strong {
-  color: var(--queijo);
+  color: var(--sobre-brasa);
 }
 .cc .demo-banner {
-  background: var(--ink);
-  color: var(--papel);
+  background: var(--brasa);
+  color: var(--sobre-brasa);
   font-size: 1rem;
   letter-spacing: 0.02em;
   line-height: 1.35;
 }
 .cc .header {
   border: 0;
-  padding: 14px var(--gut) 0;
+  background: var(--forno);
+  color: var(--papel);
+  border-bottom: 3px solid var(--queijo); /* filete mel: separa o cabeçalho do bloco escuro de /contato e /cardapio */
+  padding: 14px var(--gut);
   position: relative;
   z-index: 40; /* as escamas da borda do forno (cardápio) passam por baixo do logo e do menu */
 }
@@ -100,10 +108,10 @@
   font-weight: 700;
   font-size: 0.9375rem;
   letter-spacing: 0.06em;
-  color: var(--ink);
-  border: 2px dashed var(--ink);
+  color: var(--papel);
+  border: 2px dashed var(--papel);
   padding: 5px 10px;
-  background: color-mix(in srgb, var(--papel) 55%, transparent);
+  background: transparent;
   min-width: 0;
 }
 .cc .brand.brand-logo {
@@ -112,8 +120,12 @@
   background: none;
   letter-spacing: 0;
 }
+/* O selo é marrom sobre transparente (arquivo da cliente, intocado): sobre o cabeçalho escuro some (1,5:1),
+   por isso ganha um disco de papel e um aro de areia atrás. */
 .cc .brand-img {
-  box-shadow: 0 3px 0 rgba(28, 21, 17, 0.3);
+  background: var(--papel);
+  padding: 3px;
+  box-shadow: 0 0 0 3px var(--areia);
 }
 .cc .header nav a {
   font-size: 1rem;
@@ -123,17 +135,30 @@
   text-decoration: none;
   padding: 6px 0;
   border-bottom: 3px solid transparent;
-  color: var(--ink);
+  color: var(--papel);
 }
 .cc .header nav a:hover {
   text-decoration: none;
-  border-bottom-color: var(--carimbo);
+  border-bottom-color: var(--queijo);
 }
 .cc .nav-toggle {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--papel);
+}
+.cc .header :focus-visible {
+  outline: 3px solid var(--queijo);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--forno);
+}
+@media (max-width: 767px) {
+  /* menu aberto: painel escuro igual ao cabeçalho (os links são claros) */
+  .cc .nav ul {
+    background: var(--forno);
+    border: 2px solid var(--queijo);
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--ink) 45%, transparent);
+  }
 }
 @media (max-width: 420px) {
   .cc .header ul {
@@ -200,8 +225,8 @@
   display: inline-flex;
   align-items: stretch;
   text-decoration: none;
-  background: var(--ink);
-  color: var(--papel);
+  background: var(--brasa);
+  color: var(--sobre-brasa);
   border: 0;
   padding: 0;
   text-align: left;
@@ -225,7 +250,7 @@
   font-weight: 700;
   font-size: 0.9rem;
   letter-spacing: 0.04em;
-  border-right: 3px dashed var(--ink);
+  border-right: 3px dashed var(--sobre-brasa);
 }
 .cc .etiqueta-btn span {
   display: grid;
@@ -281,7 +306,7 @@
   background-color: var(--kraft-dk);
   padding: calc(clamp(10px, 3vw, 26px) + 18px) clamp(10px, 3vw, 26px) calc(clamp(10px, 3vw, 26px) + 44px);
   border: 4px solid var(--ink);
-  background-image: repeating-linear-gradient(90deg, rgba(28, 21, 17, 0.07) 0 2px, transparent 2px 9px);
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 2px, transparent 2px 9px);
 }
 .cc .bandeja .grid {
   display: grid;
@@ -296,10 +321,10 @@
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 3px 0 rgba(28, 21, 17, 0.35));
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 35%, transparent));
 }
 .cc .bandeja .vazio {
-  border: 2.5px dashed rgba(28, 21, 17, 0.7);
+  border: 2.5px dashed color-mix(in srgb, var(--ink) 70%, transparent);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -407,7 +432,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px 40px;
   padding: 28px 0 38px;
-  border-top: 2px solid rgba(235, 215, 176, 0.35);
+  border-top: 2px solid color-mix(in srgb, var(--papel) 35%, transparent);
 }
 .cc .cat:last-child {
   padding-bottom: 0;
@@ -417,7 +442,7 @@
   font-weight: 900;
   font-size: clamp(3.4rem, 10vw, 6.4rem);
   line-height: 0.8;
-  color: var(--brasa);
+  color: var(--queijo);
   display: block;
 }
 .cc .cat-h h2 {
@@ -470,7 +495,7 @@
   gap: 2px 10px;
   align-items: baseline;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(28, 21, 17, 0.25);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 .cc .talao li:last-child {
   border: 0;
@@ -586,7 +611,7 @@
   color: var(--ink);
   padding: 16px 12px;
   border: 3px solid var(--ink);
-  background-image: repeating-linear-gradient(90deg, rgba(28, 21, 17, 0.07) 0 2px, transparent 2px 9px);
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 2px, transparent 2px 9px);
 }
 .cc .mini .fila li {
   display: flex;
@@ -601,7 +626,7 @@
   max-width: 110px;
   margin: 0 0 8px;
   aspect-ratio: 1;
-  filter: drop-shadow(0 3px 0 rgba(28, 21, 17, 0.35));
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 35%, transparent));
 }
 .cc .mini .fila h3 {
   font-size: 0.85rem;
@@ -756,8 +781,8 @@
   text-transform: uppercase;
 }
 .cc .bolha {
-  background: var(--ink);
-  color: var(--papel);
+  background: var(--brasa);
+  color: var(--sobre-brasa);
   padding: 18px 18px 20px;
   border-radius: 2px 18px 18px 18px;
   font-size: 1rem;
@@ -786,7 +811,7 @@
 
 /* ===== CONTATO: etiqueta de remetente ===== */
 .cc .contato {
-  background: var(--ink);
+  background: var(--forno);
   color: var(--papel);
   padding: clamp(40px, 7vw, 100px) var(--gut) clamp(32px, 5vw, 56px);
 }
@@ -802,6 +827,7 @@
   max-width: 62rem;
   margin: 0;
   border: 3px solid var(--papel);
+  padding: 5px; /* 3 px de borda + 5 px = 8 px: as células (e seus fios) ficam dentro da moldura interna (outline a -8 px) */
   outline: 2px solid var(--ink);
   outline-offset: -8px;
 }
@@ -845,14 +871,14 @@
   font-size: 1rem;
 }
 .cc .footer {
-  background: var(--ink);
+  background: var(--forno);
   color: var(--papel);
   border: 0;
   padding: 0 var(--gut) 30px;
   font-size: 1rem;
 }
 .cc .footer p {
-  border-top: 1px dashed rgba(235, 215, 176, 0.5);
+  border-top: 1px dashed color-mix(in srgb, var(--papel) 50%, transparent);
   padding-top: 16px;
   max-width: 44rem;
 }
@@ -901,7 +927,7 @@
     gap: 0 44px;
     padding-top: 44px;
     min-height: min(820px, calc(100vh - 100px));
-    padding-bottom: 64px;
+    padding-bottom: 196px;
   }
   .cc .tampa .txt-h {
     grid-column: 1;
@@ -929,7 +955,7 @@
   }
   .cc .carimbo {
     right: 14px;
-    bottom: -104px;
+    bottom: calc(-1 * clamp(150px, 12vw, 180px) - 8px); /* o selo fica inteiro abaixo da caixa (que gira 2 graus): o fio dela não cruza o texto do arco */
     width: clamp(150px, 12vw, 180px);
   }
   .cc .legenda {
@@ -994,7 +1020,7 @@
 
 /* ===== PÁGINAS: página atual, cardápio/contato como primeira seção ===== */
 .cc .header nav a[aria-current="page"] {
-  border-bottom-color: var(--carimbo);
+  border-bottom-color: var(--queijo);
 }
 .cc .contato .go .link-sub {
   display: inline-flex;
@@ -1024,6 +1050,7 @@
   .cc .contato .rotulo .w {
     grid-column: 1 / -1;
   }
+
   .cc .contato .rotulo .big {
     font-size: clamp(2.4rem, 4.4vw, 4rem);
   }
@@ -1042,7 +1069,7 @@
   text-transform: uppercase;
   font-size: 0.9375rem;
   color: var(--queijo);
-  border-bottom: 3px solid var(--brasa);
+  border-bottom: 3px solid var(--queijo);
 }
 .cc .product .act .link {
   display: inline-flex;
@@ -1095,7 +1122,11 @@
   .cc .carimbo {
     right: 30px;
     bottom: 34px;
-    width: clamp(62px, 18vw, 100px);
+    width: var(--sel, 100px);
+  }
+  /* o carimbo pende para fora da caixa: o fundo da bandeja não reserva mais 44 px para ele (sobrava ~90 px de vazio) */
+  .cc .bandeja:not(.peq) {
+    padding-bottom: calc(clamp(10px, 3vw, 26px) + 14px);
   }
   .cc .legenda {
     padding-right: 0;
@@ -1272,11 +1303,17 @@
 }
 /* o carimbo pende para baixo da bandeja em vez de cobrir a empada do canto */
 @media (max-width: 999px) {
+  /* --sel: lado do carimbo abaixo de 1000 px; bottom, altura mínima e recuo da legenda partem dele (antes usavam 150 px
+     com carimbo de 100 px: sobrava ~150 px de vazio a 768 e a legenda ficava estreita a 320) */
+  .cc .tampa {
+    --sel: clamp(100px, 30vw, 128px); /* carimbo legível a 320 px (100 px) e a 768 px (128 px) */
+    --hang: calc(0.85 * var(--sel) + 28px); /* 28 px a mais: a borda escura da caixa não toca o texto do arco */
+  }
   .cc .carimbo {
-    bottom: calc(-0.85 * clamp(96px, 26vw, 150px));
+    bottom: calc(-1 * var(--hang));
   }
   .cc .legenda {
-    min-height: calc(0.85 * clamp(96px, 26vw, 150px) - 8px);
+    min-height: calc(var(--hang) - 8px);
   }
 }
 
@@ -1294,7 +1331,7 @@
 @media (max-width: 999px) {
   /* a legenda abre espaço para o carimbo que pende da bandeja */
   .cc .legenda {
-    padding-right: calc(clamp(96px, 26vw, 150px) + 12px);
+    padding-right: calc(var(--sel) + 40px); /* o carimbo fica 30 px da borda da caixa */
   }
 }
 
@@ -1303,10 +1340,12 @@
   padding-inline: 2px;
 }
 /* ?sabor= no cardápio: item indicado fica destacado */
+/* item indicado: aro duplo, tinta por fora e mel por dentro (o mel aparece sobre o marrom escuro, a tinta sobre etiquetas e papel); o oliva sumia no fundo escuro */
 .cc .product[data-picked="true"],
 .cc .var[data-picked="true"] {
-  outline: 3px solid var(--brasa, currentColor);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--queijo);
 }
 
 /* celular: sem fio pontilhado depois do nome do item (nome longo quebra e deixava um resto solto) */
@@ -1339,7 +1378,7 @@
     justify-content: start;
     padding: 8px 14px;
     border-right: 0;
-    border-bottom: 3px dashed var(--ink);
+    border-bottom: 3px dashed var(--sobre-brasa);
   }
   .cc .etiqueta-btn span {
     place-items: center start;

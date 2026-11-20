@@ -11,6 +11,8 @@
   --ob-shadow: color-mix(in srgb, var(--ob-ink) 38%, transparent);
   --ob-stamp: var(--c-accent, var(--c-primary));
   --ob-hi: var(--c-highlight, var(--c-secondary));
+  --ob-dark: var(--c-surface-dark, var(--c-primary));
+  --ob-on-brasa: var(--c-on-secondary, var(--ob-paper));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 4vw, 40px);
@@ -393,8 +395,8 @@
   font-size: 1.6rem;
   font-weight: 900;
   line-height: 1;
-  background: var(--ob-ink);
-  color: var(--ob-paper);
+  background: var(--ob-brasa);
+  color: var(--ob-on-brasa);
   border: 2px solid var(--ob-ink);
   cursor: pointer;
   padding: 0;
@@ -415,15 +417,17 @@
 .ob-sum {
   min-width: 0;
   padding: 18px;
-  background: var(--ob-ink);
+  background: var(--ob-dark);
   color: var(--ob-paper);
-  border: 3px solid var(--ob-ink);
+  border: 3px solid var(--ob-dark);
   outline: 2px dashed color-mix(in srgb, var(--ob-paper) 60%, transparent);
   outline-offset: -9px;
 }
-.ob-sum :focus-visible {
-  outline-color: var(--ob-hi);
-  box-shadow: 0 0 0 6px var(--ob-ink);
+/* `.site` sobe a especificidade para (0,3,0): `.cc :focus-visible` (0,2,0) vinha depois no CSS do build e vencia o empate */
+.site .ob-sum :focus-visible {
+  outline: 3px solid var(--ob-paper); /* anel de papel: o mel do botão principal engolia o anel mel */
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ob-dark);
 }
 .ob-sum h2 {
   scroll-margin-top: 12px;
@@ -466,7 +470,7 @@
 }
 .ob .ob-primary {
   background: var(--ob-hi);
-  color: #1c1511;
+  color: var(--ob-ink);
 }
 .ob .ob-btn.is-off {
   flex-direction: column;
@@ -536,7 +540,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px clamp(16px, 4.2vw, 64px) calc(10px + env(safe-area-inset-bottom));
-  background: var(--ob-ink);
+  background: var(--ob-dark);
   color: var(--ob-paper);
   border-top: 3px solid var(--ob-hi);
 }
@@ -590,7 +594,7 @@
 }
 .ob .ob-bar a.ob-btn {
   background: var(--ob-hi);
-  color: #1c1511;
+  color: var(--ob-ink);
   border-color: var(--ob-paper);
   flex: none;
 }
@@ -676,7 +680,9 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  min-width: 44px;
+  /* alvo de 44 px por preenchimento compensado por margem: o texto não ganha vão antes da vírgula */
+  padding-inline: 7px;
+  margin-inline: -7px;
   line-height: 1.3;
   color: inherit;
   text-decoration: underline;
@@ -693,7 +699,7 @@
   background: transparent;
   color: inherit;
   border: 0;
-  border-bottom: 3px solid var(--ob-brasa);
+  border-bottom: 3px solid currentColor;
   border-radius: 0;
   cursor: pointer;
 }
@@ -820,4 +826,11 @@
 .ob-pre a {
   display: block;
   margin-top: 6px;
+}
+
+/* barra fixa escura: o foco usa o mel com aro escuro (a tinta some sobre o fundo da barra) */
+.site .ob-bar :focus-visible {
+  outline: 3px solid var(--ob-paper);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ob-dark);
 }

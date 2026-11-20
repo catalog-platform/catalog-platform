@@ -11,19 +11,20 @@
   "theme": {
     "family": "caixa-carimbo",
     "colors": {
-      "primary": "#1C1511",
-      "secondary": "#E8842B",
-      "background": "#C99B63",
-      "text": "#1C1511",
-      "accent": "#9C2A14",
-      "surfaceDark": "#2A1D15",
-      "paper": "#EBD7B0",
-      "highlight": "#F1B52E",
+      "primary": "#2E1B0E",
+      "secondary": "#4F5D2F",
+      "background": "#F4EBD9",
+      "text": "#2E1B0E",
+      "accent": "#652D08",
+      "surfaceDark": "#3A2413",
+      "paper": "#FBF6EA",
+      "highlight": "#D9A441",
+      "sand": "#E6D5B4",
       "fillings": [
-        "#7C8A3C",
-        "#D9593C",
-        "#F1B52E",
-        "#4A4424"
+        "#8A9A4F",
+        "#D9A441",
+        "#8B5E34",
+        "#5F6B35"
       ]
     },
     "logoUrl": "/brand/lena-logo.webp",
@@ -267,7 +268,7 @@
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": "#A67C52",
+      "fillingColor": "#BF9566",
       "categoryKeys": [
         "tortas-doces"
       ],
@@ -317,7 +318,7 @@
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": "#E0524A",
+      "fillingColor": "#C98A78",
       "categoryKeys": [
         "tortas-doces"
       ],
@@ -367,7 +368,7 @@
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": "#F0A81E",
+      "fillingColor": "#E3B64A",
       "categoryKeys": [
         "tortas-doces"
       ],
@@ -417,7 +418,7 @@
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": "#C8D45A",
+      "fillingColor": "#A9B46A",
       "categoryKeys": [
         "tortas-doces"
       ],

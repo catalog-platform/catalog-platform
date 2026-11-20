@@ -43,7 +43,7 @@ interface Props {
   art?: ArtKind;
 }
 
-const TAG_DEFAULTS = ["#F1B52E", "#D9593C", "#7C8A3C"] as const;
+const TAG_DEFAULTS = ["#D9A441", "#8A9A4F", "#C9B07A"] as const;
 
 function priceText(product: Product, pending: string | null): string | null {
   if (product.priceCents === null) return pending;

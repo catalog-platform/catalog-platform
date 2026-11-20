@@ -1,6 +1,6 @@
 # 37 — Catálogo com variações (tamanho, caixa, mínimo, foto)
 
-Modelo de variantes, dados reais informados pela cliente e renderização mínima. Sem redesign visual, **sem mudança de rotas** (home, `/cardapio`, `/encomendar`, `/contato` permanecem; "página única" foi expressão errada da cliente) e sem paleta nova. Briefing: `clients/empadas/BRIEFING-AJUSTES-2026-11.md`. Contrato de dados: `docs/25-contrato-site-config.md`.
+Modelo de variantes, dados reais informados pela cliente e renderização mínima. Sem redesign visual, **sem mudança de rotas** (home, `/cardapio`, `/encomendar`, `/contato` permanecem; "página única" foi expressão errada da cliente) e sem paleta nova (a paleta bege/creme, marrom e verde-oliva foi aplicada depois, como fase própria F1-10: ver `docs/25-contrato-site-config.md`, seção "Paleta creme, marrom e verde-oliva"; este documento descreve o catálogo, não as cores). Briefing: `clients/empadas/BRIEFING-AJUSTES-2026-11.md`. Contrato de dados: `docs/25-contrato-site-config.md`.
 
 ## 1. Inventário do modelo anterior
 

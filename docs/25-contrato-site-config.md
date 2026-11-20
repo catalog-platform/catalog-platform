@@ -34,8 +34,8 @@ Importar com upsert por `tenantKey + product.key/category.key`, comparar preços
 | Campo | Default | Uso |
 |---|---|---|
 | `theme.family` | `generic` | `generic` ou `caixa-carimbo` (escolhe o conjunto de componentes; sem fork por cliente) |
-| `theme.colors.accent/surfaceDark/paper/highlight` | `null` | carimbo, interior escuro do cardápio, papel de talão, faixa de tamanhos (fallback no CSS) |
-| `theme.colors.fillings[]` | `[]` | até 8 cores de recheio/sabor, usadas nas marcas das ilustrações (vazio = paleta neutra do componente) |
+| `theme.colors.accent/surfaceDark/paper/highlight/sand` | `null` | `accent`: títulos e ênfase (carimbo); `surfaceDark`: cabeçalho, interior escuro do cardápio, contato, rodapé e barra do pedido (texto em `paper`); `paper`: cartões e talões; `highlight`: seleção, foco e faixa de tamanhos (texto em `primary`); `sand`: areia, fundo de bandejas e faixas (campo novo da paleta de nov/2026, opcional: sem ele o CSS deriva do fundo). Fallbacks no CSS |
+| `theme.colors.fillings[]` | `[]` | até 8 cores de recheio/sabor, usadas nas marcas das ilustrações (vazio = paleta padrão de 4 recheios do componente: oliva, mel, castanha e oliva escuro) |
 | `theme.fontHeading/fontBody` | obrigatórios | `"Big Shoulders Display"` e `"Bitter"` mapeiam para fontes **auto-hospedadas** via `next/font/local` (WOFF2 em `src/fonts`, licença OFL); outros nomes passam como família CSS |
 | `hero` | `{}` | `kicker`, `titleLines[]` (vazio = nome), `lede`, `ctaLabel`, `ctaDisabledNote`, `secondaryLabel`, `illustrationCaption`, `ribbon` (fita), `stamp {arcText,centerText,footText}` (carimbo decorativo), `tray {cells[],emptyLabel,ariaLabel}` (bandeja 4 colunas; `cells` = índice em `fillings`, `-1` = casa vazia) |
 | `sections.menu/sizes/order/contact` | títulos padrão | `heading` (use `\n` para quebrar linha), `intro`, `note` |
@@ -51,7 +51,7 @@ Regras de renderização: em demonstração aparecem banner, selo "exemplo" (kic
 E2E: `e2e/fixtures/loja-gama.json` (marca fictícia, produtos e WhatsApp) é buildada em `NEXT_DIST_DIR=.next-gama` e servida em `:3102`, ao lado do demo das empadas em `:3101`.
 
 ### Regras adicionais (revisão F1-02)
-- **Contraste de recheio:** `products[].fillingColor` e `theme.colors.fillings[]` precisam permitir texto legível (razão >= 4.5:1) com a tinta (`theme.colors.primary`) **ou** com o papel (`theme.colors.paper`, padrão `#EBD7B0`). `validateSiteConfig` rejeita cores que falham nas duas opções. Nas etiquetas de caixa o componente escolhe, por luminância, a cor de texto com maior contraste.
+- **Contraste de recheio:** `products[].fillingColor` e `theme.colors.fillings[]` precisam permitir texto legível (razão >= 4.5:1) com a tinta (`theme.colors.primary`) **ou** com o papel (`theme.colors.paper`, padrão `#FBF6EA`). `validateSiteConfig` rejeita cores que falham nas duas opções. Nas etiquetas de caixa o componente escolhe, por luminância, a cor de texto com maior contraste.
 - **Texto vira mensagem de WhatsApp:** `order.messageLines` é enviado como texto do CTA principal e o nome de cada produto entra na mensagem do link do produto. Não coloque nesses campos dados que não possam ir para a conversa (e lembre que placeholders `[...]` bloqueiam produção).
 - **Bandeja (`layout: bandeja`):** peças em faixa única com legenda curta (nome do produto), preço e link; a descrição do produto não é exibida nesse layout.
 - **Ilustração:** todas as empadas são fechadas (forminha de papel branca plissada e tampa dourada lisa); sabores se distinguem só pela marca de cor (`fillingColor`).
@@ -178,3 +178,21 @@ Publicação (`publishErrors`): bloqueia variante PUBLISHED sem preço, `boxOnly
 
 Pedido: chave de linha = chave do produto (variante implícita) ou `produto~variante`; estado na aba (`sessionStorage`) em `v:2`, formato antigo descartado.
 
+
+
+## Paleta creme, marrom e verde-oliva (F1-10, aprovada pelo proprietário em 20/11/2026)
+Só valores: nenhum campo do contrato mudou, exceto o opcional `theme.colors.sand` (default `null`, configs antigas seguem válidas). Papéis de cada cor no tema `caixa-carimbo`:
+
+| Token | Valor | Uso | Par de texto | Contraste |
+|---|---|---|---|---|
+| `background` | `#F4EBD9` | página | `text` `#2E1B0E` | 13,9 |
+| `paper` | `#FBF6EA` | cartões, talões | `primary` `#2E1B0E` | 15,2 |
+| `sand` | `#E6D5B4` | faixas, bandejas, bordas suaves | `primary` `#2E1B0E` | 11,4 |
+| `primary` / `text` | `#2E1B0E` | texto e traços | sobre `background` | 13,9 |
+| `accent` | `#652D08` | títulos de ênfase, carimbo, número dos passos | sobre `background` / `paper` / `sand` | 9,2 / 10,1 / 7,5 |
+| `secondary` | `#4F5D2F` | botões, passos do contador, faixa de demonstração | `paper` `#FBF6EA` | 6,6 |
+| `surfaceDark` | `#3A2413` | cabeçalho, cardápio, contato, rodapé, barra do pedido | `paper` `#FBF6EA` | 13,5 |
+| `highlight` | `#D9A441` | seleção, foco, botão principal do pedido, números no fundo escuro | texto `primary` / sobre `surfaceDark` | 7,3 / 6,5 |
+| `fillings[]` | `#8A9A4F` `#D9A441` `#8B5E34` `#5F6B35` | marcas das ilustrações e etiquetas | `primary` ou `paper` (o melhor) | 5,3 / 7,3 / 5,2 / 5,4 |
+
+Regras: o oliva não é usado como texto sobre o marrom escuro (2,0:1); lá o destaque é o mel. O selo da cliente (`logoUrl`, marrom sobre transparente) não é alterado; no cabeçalho escuro ele fica sobre um disco de `paper` com aro de `sand`. O demo também ajusta as cores de sabor dos produtos (`products[].fillingColor`) para tons da paleta que passam na validação de contraste.
