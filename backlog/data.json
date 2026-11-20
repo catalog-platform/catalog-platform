@@ -437,7 +437,7 @@
       "phase": "F2",
       "title": "Tenant, membership, auth e middleware de autorização",
       "description": "",
-      "status": "blocked",
+      "status": "in_progress",
       "priority": "medium",
       "owner": "Backend",
       "dependsOn": [
@@ -446,13 +446,16 @@
       "acceptance": [
         "casos cross-tenant"
       ],
-      "branch": null,
-      "commit": null,
-      "prUrl": null,
+      "branch": "feat/f2-01-s0-esqueleto-api",
+      "commit": "fbb8759",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/31",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": ["ADR-0003 e plano F2-01 mergeados como PROPOSTA (PR 24, 5aaad6f); ameacas T1-T3,T5,T11,T13,T15,T17,T18,T21,T22 planejadas em F2-01 (docs/34)"],
-      "blockedReason": "Aguardando aprovacao humana do ADR-0003 (docs/35) e respostas Q1,Q2,Q3,Q5,Q6,Q8,Q9,Q10 + ciencia C-1. Plano em docs/36 (fatias S0-S8, F2-01 absorve a infra minima de banco: Testcontainers com PgBouncer, papeis, migration 0001). Revisao de seguranca independente: aprovada como proposta (2 rodadas)."
+      "evidence": [
+        "ADR-0003 e plano F2-01 mergeados como PROPOSTA (PR 24, 5aaad6f); ameacas T1-T3,T5,T11,T13,T15,T17,T18,T21,T22 planejadas em F2-01 (docs/34)",
+        "S0 (esqueleto da API .NET 10, Result/ProblemDetails, redacao de logs T13, OpenAPI diffado, job api) mesclada: PR 31, fbb8759; 91 testes verdes; revisao independente APPROVE em 2 rodadas. Restam S1-S8; card NAO esta done"
+      ],
+      "blockedReason": null
     },
     {
       "id": "F2-02",
