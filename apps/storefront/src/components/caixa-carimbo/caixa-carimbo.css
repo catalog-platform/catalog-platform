@@ -1319,7 +1319,7 @@
 }
 .cc .v-sep::before,
 .var .v-sep::before {
-  content: " · ";
+  content: " ·content: " · ";0a0";
 }
 @media (max-width: 479px) {
   /* A etiqueta vira duas linhas claras: selo em cima (largura total, borda pontilhada embaixo) e texto embaixo. */

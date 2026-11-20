@@ -130,5 +130,5 @@
   font-style: italic;
 }
 .var .v-sep::before {
-  content: " · ";
+  content: " ·content: " · ";0a0";
 }

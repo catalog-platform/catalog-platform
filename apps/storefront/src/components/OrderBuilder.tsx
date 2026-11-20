@@ -755,7 +755,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                             <>
                               <small>{variantPriceLine(v, { showExample })}</small>
                               {details.length > 0 && <span className="visually-hidden">, </span>}
-                              {details.length > 0 && <small>{details.join(" · ")}</small>}
+                              {details.length > 0 && <small>{details.join(" ·00a0")}</small>}
                             </>
                           )}
                           {consult && variantPrice(v, showExample) === null && <small className="ob-consult">{CONSULT_WHATSAPP_TEXT}</small>}
