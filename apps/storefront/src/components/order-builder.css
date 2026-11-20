@@ -424,7 +424,7 @@
   outline-offset: -9px;
 }
 .ob-sum :focus-visible {
-  outline-color: var(--ob-hi);
+  outline-color: var(--ob-paper); /* anel de papel: o mel do botão principal engolia o anel mel */
   box-shadow: 0 0 0 6px var(--ob-dark);
 }
 .ob-sum h2 {
@@ -678,7 +678,9 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  min-width: 44px;
+  /* alvo de 44 px por preenchimento compensado por margem: o texto não ganha vão antes da vírgula */
+  padding-inline: 7px;
+  margin-inline: -7px;
   line-height: 1.3;
   color: inherit;
   text-decoration: underline;
@@ -826,6 +828,6 @@
 
 /* barra fixa escura: o foco usa o mel com aro escuro (a tinta some sobre o fundo da barra) */
 .ob-bar :focus-visible {
-  outline-color: var(--ob-hi);
+  outline-color: var(--ob-paper);
   box-shadow: 0 0 0 6px var(--ob-dark);
 }

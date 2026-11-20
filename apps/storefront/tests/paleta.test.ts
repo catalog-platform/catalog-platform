@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateSiteConfig } from "@/site-config/validate";
-import { contrastRatio, DEFAULT_FILLINGS, DEFAULT_PAPER, MIN_TEXT_CONTRAST, themeVars } from "@/site-config/theme";
+import { contrastRatio, DEFAULT_FILLINGS, DEFAULT_PAPER, MIN_TEXT_CONTRAST, pickTextColor, textOptions, themeVars } from "@/site-config/theme";
 
 /** Paleta creme, marrom e verde-oliva (F1-10, aprovada em 20/11/2026): valores e pares de texto do demo da Lena. */
 const file = path.resolve(import.meta.dirname, "../../../clients/empadas/site-config.example.json");
@@ -53,6 +53,17 @@ describe("paleta do demo da Lena", () => {
       if (!p.fillingColor) continue;
       const best = Math.max(contrastRatio(p.fillingColor, colors.primary), contrastRatio(p.fillingColor, colors.paper!));
       expect(best, p.slug).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    }
+  });
+
+  it("cartões de torta renderizados: o texto escolhido (nome, preço, PEDIR) passa de 5,5:1 sobre a cor do sabor", () => {
+    const opts = textOptions(parsed.config);
+    const tortas = parsed.config.products.filter((p) => p.categoryKeys.includes("tortas-doces"));
+    expect(tortas.length).toBe(4);
+    for (const p of tortas) {
+      const { color, ratio } = pickTextColor(p.fillingColor!, opts);
+      expect(color, p.slug).toBe(colors.primary); // tinta, como no cartão
+      expect(ratio, p.slug).toBeGreaterThanOrEqual(5.5);
     }
   });
 

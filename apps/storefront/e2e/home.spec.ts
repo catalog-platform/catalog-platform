@@ -129,6 +129,27 @@ test("com a logo, o foco do teclado chega ao link da marca e o skip-link continu
   await expect(page.locator("a.brand-logo")).toBeFocused();
 });
 
+test("skip-link focado fica inteiro visível, acima do cabeçalho (WCAG 2.4.11)", async ({ page }) => {
+  for (const route of ["/", "/contato"]) {
+    await page.goto(route);
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Ir para o conteúdo" });
+    await expect(skip).toBeFocused();
+    const box = (await skip.boundingBox())!;
+    const vw = page.viewportSize()!.width;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(vw);
+    // os quatro cantos e o centro (um pouco para dentro) pertencem ao link: nada o cobre (o cabeçalho tem z-index menor)
+    const covered = await skip.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const pts = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4], [r.left + r.width / 2, r.top + r.height / 2]];
+      return pts.filter(([x, y]) => !el.contains(document.elementFromPoint(x!, y!))).length;
+    });
+    expect(covered, route).toBe(0);
+  }
+});
+
 test("skip-link leva o foco ao conteúdo principal", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");

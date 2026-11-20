@@ -105,21 +105,21 @@ export function Stamp({ arcText, centerText, footText }: { arcText: string; cent
     <div className="carimbo" aria-hidden="true">
       <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
         <defs>
-          <path id="cc-stamp-arc" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0" />
+          <path id="cc-stamp-arc" d="M100 100 m-70 0 a70 70 0 1 1 140 0 a70 70 0 1 1 -140 0" />
         </defs>
         <circle cx="100" cy="100" r="95" strokeWidth="6" />
         <circle cx="100" cy="100" r="58" strokeWidth="2.5" />
-        <text style={font} fontWeight="900" fontSize="24" letterSpacing="2.4" fill="currentColor" stroke="none">
+        <text style={font} fontWeight="900" fontSize="21" letterSpacing="2.1" fill="currentColor" stroke="none">
           <textPath href="#cc-stamp-arc" startOffset="0">
             {arcText}
           </textPath>
         </text>
-        <text x="100" y="94" textAnchor="middle" style={font} fontWeight="900" fontSize="34" fill="currentColor" stroke="none">
+        <text x="100" y="96" textAnchor="middle" style={font} fontWeight="900" fontSize="29" fill="currentColor" stroke="none">
           {centerText}
         </text>
-        <path d="M62 105h76" strokeWidth="3" />
+        <path d="M68 106h64" strokeWidth="3" />
         {footText && (
-          <text x="100" y="132" textAnchor="middle" style={{ fontFamily: "var(--f-body)" }} fontWeight="700" fontSize="14" fill="currentColor" stroke="none">
+          <text x="100" y="128" textAnchor="middle" style={{ fontFamily: "var(--f-body)" }} fontWeight="700" fontSize="13" fill="currentColor" stroke="none">
             {footText}
           </text>
         )}
