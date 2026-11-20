@@ -351,7 +351,7 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     expect(minLabel(cq.variant)).toBe("acima de 50");
     expect(firstQuantity(cq.variant)).toBe(51);
     expect(quantityIssue(cq.variant, 20)).toBeNull(); // não bloqueia
-    expect(quantityNotice(cq.variant, 50)).toBe("Coquetel: caixas fechadas acima de 50 unidades; a Lena confirma na conversa.");
+    expect(quantityNotice(cq.variant, 50)).toBe("Caixas fechadas acima de 50 unidades; a Lena confirma na conversa.");
     expect(quantityNotice(cq.variant, 51)).toBeNull();
     const base = { ...emptyOrderState(), date: "2026-11-20", time: "15:00" };
     expect(validateOrder(demo, { ...base, quantities: { "empada-frango-cremoso~coquetel": 20 } }, NOW).items).toBeUndefined();

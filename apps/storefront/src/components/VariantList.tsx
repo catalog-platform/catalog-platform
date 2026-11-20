@@ -27,7 +27,7 @@ interface Props {
 
 /** Texto do rótulo de uma variante: o nome, e o peso/medida logo em seguida na linha de detalhes. */
 function Row({ product, v, showExample }: { product: Product; v: EffectiveVariant; showExample: boolean }) {
-  const details = variantDetails(v);
+  const details = variantDetails(v, true);
   const orderable = isOrderable(product, v);
   const price = variantPriceLine(v, { showExample });
   const pending = price === "Consulte";
@@ -42,13 +42,8 @@ function Row({ product, v, showExample }: { product: Product; v: EffectiveVarian
         <span className="v-det">
           {details.map((d, i) => (
             <Fragment key={i}>
-              {i > 0 && (
-                <>
-                  <span className="v-sep" aria-hidden="true" />
-                  <span className="visually-hidden">, </span>
-                </>
-              )}
-              {d}
+              {i > 0 && <span className="visually-hidden">, </span>}
+              <span className="v-line">{d}</span>
             </Fragment>
           ))}
         </span>

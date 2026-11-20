@@ -65,6 +65,8 @@ export const productVariantSchema = z.object({
   minExclusive: z.boolean().default(false),
   /** true = o limite é só um AVISO no montador (a cliente confirma na conversa); false = bloqueia o envio. */
   minAdvisory: z.boolean().default(false),
+  /** A restrição (caixa fechada, acima de N) é dita uma vez no cabeçalho da seção; o cartão mostra só preço e peso/medida. */
+  restrictionOnCategory: z.boolean().default(false),
   /** Texto da restrição como a cliente escreveu, ex.: "caixas fechadas acima de 50 unidades". Sem ele, deriva do modo de venda e do mínimo. */
   restrictionLabel: optText,
   quantityStep: z.number().int().min(1).max(999).nullable().default(null),

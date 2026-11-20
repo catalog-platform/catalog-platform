@@ -36,6 +36,10 @@
   font-weight: 400;
   font-style: italic;
 }
+.var .v-det {
+  display: grid;
+  gap: 1px;
+}
 .var .v-det,
 .var .v-off {
   flex: 1 1 100%;

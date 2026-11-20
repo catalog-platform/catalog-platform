@@ -63,7 +63,7 @@
       "name": "Empadas",
       "sortOrder": 10,
       "active": true,
-      "description": "Cada sabor em duas apresentações: individual e coquetel.",
+      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
       "layout": "talao",
       "illustration": "empada"
     },
@@ -72,7 +72,7 @@
       "name": "Tortas doces",
       "sortOrder": 20,
       "active": true,
-      "description": "Cada sabor em três apresentações: individual, coquetel e grande.",
+      "description": "Cada sabor em três apresentações: individual, coquetel e grande. Coquetel: pedidos acima de 50 unidades.",
       "layout": "etiquetas",
       "illustration": "torta"
     },
@@ -125,7 +125,8 @@
           "minExclusive": true,
           "minAdvisory": true,
           "restrictionLabel": "Só em caixa fechada · acima de 50 unidades",
-          "note": "Tamanho reduzido em relação à individual."
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
         }
       ]
     },
@@ -167,7 +168,8 @@
           "minExclusive": true,
           "minAdvisory": true,
           "restrictionLabel": "Só em caixa fechada · acima de 50 unidades",
-          "note": "Tamanho reduzido em relação à individual."
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
         }
       ]
     },
@@ -209,7 +211,8 @@
           "minExclusive": true,
           "minAdvisory": true,
           "restrictionLabel": "Só em caixa fechada · acima de 50 unidades",
-          "note": "Tamanho reduzido em relação à individual."
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
         }
       ]
     },
@@ -251,7 +254,8 @@
           "minExclusive": true,
           "minAdvisory": true,
           "restrictionLabel": "Só em caixa fechada · acima de 50 unidades",
-          "note": "Tamanho reduzido em relação à individual."
+          "note": "Tamanho reduzido em relação à individual.",
+          "restrictionOnCategory": true
         }
       ]
     },
@@ -290,7 +294,8 @@
           "minQuantity": 50,
           "minExclusive": true,
           "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades"
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
         },
         {
           "key": "grande",
@@ -339,7 +344,8 @@
           "minQuantity": 50,
           "minExclusive": true,
           "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades"
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
         },
         {
           "key": "grande",
@@ -388,7 +394,8 @@
           "minQuantity": 50,
           "minExclusive": true,
           "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades"
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
         },
         {
           "key": "grande",
@@ -437,7 +444,8 @@
           "minQuantity": 50,
           "minExclusive": true,
           "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades"
+          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionOnCategory": true
         },
         {
           "key": "grande",
@@ -653,7 +661,8 @@
       "Olá! Quero fazer uma encomenda.",
       "Itens: __________",
       "Quantidade: _____",
-      "Para o dia: _____ · retirada ou entrega?"
+      "Para o dia: _____",
+      "Retirada ou entrega? _____"
     ],
     "caption": "Uma caixa montada: é isso que a comanda ao lado vira.",
     "fulfillmentOptions": [

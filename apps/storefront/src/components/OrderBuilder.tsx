@@ -514,7 +514,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           (initialKey ? (
             <p className="ob-pre">
               <span>
-                +{boot.nextQty - (boot.saved?.quantities[initialKey] ?? 0)} {flatName(config, initialKey)} (agora {initialState(boot).quantities[initialKey] ?? 1} de {flatName(config, initialKey)}). Pedido:{" "}
+                Adicionamos {boot.nextQty - (boot.saved?.quantities[initialKey] ?? 0)} {flatName(config, initialKey)}. Pedido:{" "}
                 {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
@@ -755,7 +755,9 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                             <>
                               <small>{variantPriceLine(v, { showExample })}</small>
                               {details.length > 0 && <span className="visually-hidden">, </span>}
-                              {details.length > 0 && <small>{details.join(" ·\u00a0")}</small>}
+                              {details.map((d, i) => (
+                                <small key={i}>{d}</small>
+                              ))}
                             </>
                           )}
                           {consult && variantPrice(v, showExample) === null && <small className="ob-consult">{CONSULT_WHATSAPP_TEXT}</small>}

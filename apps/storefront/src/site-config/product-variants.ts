@@ -45,6 +45,7 @@ function implicitVariant(product: Product): EffectiveVariant {
     minExclusive: false,
     minAdvisory: false,
     restrictionLabel: null,
+    restrictionOnCategory: false,
     quantityStep: null,
     boxSizes: [],
     status: "PUBLISHED",
@@ -121,7 +122,9 @@ export function minLabel(variant: ProductVariant): string | null {
 }
 
 /** Linha de detalhes da variante: peso/medida, restrição (texto da cliente, ou modo de venda + mínimo) e nota. Sem repetição. */
-export function variantDetails(variant: ProductVariant): string[] {
+export function variantDetails(variant: ProductVariant, inCard = false): string[] {
+  // No cartão, restrição e nota já estão no cabeçalho da seção (restrictionOnCategory): dita uma vez só.
+  if (inCard && variant.restrictionOnCategory) return [variant.weightLabel, variant.measureLabel].filter((t): t is string => !!t).map(tightUnits);
   const rule = variant.restrictionLabel
     ? [variant.restrictionLabel]
     : [saleLabel(variant), minLabel(variant), ...(variant.boxSizes.length ? [`caixas de ${variant.boxSizes.join(", ")}`] : [])];
@@ -130,7 +133,10 @@ export function variantDetails(variant: ProductVariant): string[] {
 
 /** Espaço não separável entre número e unidade ("50 g", "45 ml", "1,5 kg", "50 unidades") e depois de "≈": nada se parte no meio. */
 export function tightUnits(text: string): string {
-  return text.replace(/≈ /g, "≈\u00a0").replace(/(\d) (g|kg|ml|l|unidades?|fatias?)\b/g, "$1\u00a0$2");
+  return text
+    .replace(/≈ /g, "≈\u00a0")
+    .replace(/(\d) a (\d)/g, "$1\u00a0a\u00a0$2")
+    .replace(/(\d) (g|kg|ml|l|unidades?|fatias?)\b/g, "$1\u00a0$2");
 }
 
 /** Preço em texto: "R$ 5,00 por unidade"; peça inteira, só "R$ 115,00"; pendente = "Consulte". */
@@ -209,10 +215,9 @@ export function quantityIssue(variant: ProductVariant, q: number): string | null
 export function quantityNotice(variant: ProductVariant, q: number): string | null {
   const min = minValid(variant);
   if (q <= 0 || !variant.minAdvisory || min === null || q >= min) return null;
-  const name = variant.descriptor || variant.label;
   const rel = `${variant.minExclusive ? "acima de" : "a partir de"} ${variant.minQuantity} unidades`;
   const rule = `${variant.boxOnly ? "caixas fechadas" : "pedidos"} ${rel}`;
-  return `${name}: ${rule}; a Lena confirma na conversa.`;
+  return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}; a Lena confirma na conversa.`;
 }
 
 /** Aviso padrão de uma foto que representa outra versão (nulo = nenhum aviso). */

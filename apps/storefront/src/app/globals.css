@@ -423,4 +423,5 @@ section {
 /* foco por teclado nunca fica colado na borda inferior (barra fixa do montador) */
 html {
   scroll-padding-bottom: 1rem;
+  scroll-padding-top: 1rem;
 }

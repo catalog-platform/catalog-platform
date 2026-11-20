@@ -148,7 +148,11 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(norm(await frango.locator(".var").nth(0).textContent())).toContain("R$ 5,00 por unidade");
     expect(norm(await frango.locator(".var").nth(0).textContent())).toContain("forminha de 45 ml");
     expect(norm(await frango.locator(".var").nth(1).textContent())).toContain("R$ 2,30 por unidade");
-    expect(norm(await frango.locator(".var").nth(1).textContent())).toContain("Só em caixa fechada · acima de 50 unidades");
+    // a restrição do Coquetel é dita uma vez, no cabeçalho da seção, e não em cada cartão
+    expect(norm(await frango.locator(".var").nth(1).textContent())).not.toContain("acima de 50");
+    expect(norm(await page.locator("#cat-empadas .cat-h").textContent())).toContain("Coquetel: só em caixa fechada, pedidos acima de 50 unidades");
+    expect(norm(await page.locator("#cat-tortas-doces .cat-h").textContent())).toContain("Coquetel: pedidos acima de 50 unidades");
+    expect(norm(await page.locator("#cat-tortas-doces .cat-h").textContent())).not.toContain("caixa fechada");
     const torta = page.locator("li.product", { hasText: "Torta de Maracujá" });
     await expect(torta.locator(".var")).toHaveCount(3);
     const t = norm(await torta.textContent());
@@ -200,7 +204,7 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     // abaixo do "acima de 50": só aviso, não bloqueia
     const cq = qty(page, "Empada de Frango Cremoso (Coquetel, caixa fechada, acima de 50 unidades)");
     await cq.fill("20");
-    await expect(page.locator("[id='warn-empada-frango-cremoso~coquetel']")).toContainText("caixas fechadas acima de 50 unidades; a Lena confirma na conversa");
+    await expect(page.locator("[id='warn-empada-frango-cremoso~coquetel']")).toContainText("Caixas fechadas acima de 50 unidades; a Lena confirma na conversa");
     await expect(cq).not.toHaveAttribute("aria-invalid", "true");
     await expect(cq).toHaveAttribute("aria-describedby", "warn-empada-frango-cremoso~coquetel");
     expect(await axe(page)).toEqual([]);
@@ -282,6 +286,40 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await page.addStyleTag({ content: "html { font-size: 160% !important; }" });
     const [h, card] = await Promise.all([page.locator("#contact-title").boundingBox(), page.locator(".rotulo").boundingBox()]);
     expect(card!.y - (h!.y + h!.height)).toBeGreaterThanOrEqual(8); // o título não encosta no cartão
+  });
+
+  test("barra fixa do pedido: total de 5 dígitos não passa por baixo do botão (320 px, fonte 160%)", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await openOrder(page);
+    await page.addStyleTag({ content: "html { font-size: 160% !important; }" });
+    await qty(page, "Empada de Frango Cremoso (Individual)").fill("999");
+    await qty(page, "Torta Bolada (Grande)").fill("999");
+    await qty(page, "Quiche Caprese").fill("999");
+    await page.locator("body").click({ position: { x: 2, y: 2 } }); // tira o foco do campo (teclado aberto esconde a barra)
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bar = page.getByTestId("ob-bar");
+    await expect(bar).toBeVisible();
+    const [info, btn, b] = await Promise.all([bar.locator(".ob-bar-info").boundingBox(), bar.locator("a").boundingBox(), bar.boundingBox()]);
+    expect(info!.x + info!.width).toBeLessThanOrEqual(btn!.x + 1);
+    expect(b!.height).toBeLessThanOrEqual(125); // pior caso: 320 px, fonte 160% e total de 6 dígitos
+    const over = await bar.locator(".ob-bar-info *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(over).toBe(0);
+  });
+
+  test("aviso de topo e 'Faltam:' têm alvos de toque de 44 px; aviso válido sem parêntese duplo", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await openOrder(page, "?sabor=torta-limao&variante=grande");
+    await expect(page.locator(".ob-pre")).toContainText("Adicionamos 1 Torta de Limão (Grande). Pedido: 1 item.");
+    const link = await page.locator(".ob-pre a").boundingBox();
+    expect(link!.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    for (const a of await page.locator(".ob-errsum a").all()) {
+      const bb = (await a.boundingBox())!;
+      expect(bb.height).toBeGreaterThanOrEqual(44);
+      expect(bb.width).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test("cabeçalho não é fixo: nada cobre o topo ao rolar", async ({ page }) => {

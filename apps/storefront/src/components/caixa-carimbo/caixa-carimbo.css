@@ -1378,3 +1378,18 @@
     grid-column: auto;
   }
 }
+
+/* RODADA 4: alvo de ?sabor=, legenda e carimbo da home em tela estreita */
+.cc .product[data-picked="true"],
+.cc .var[data-picked="true"] {
+  scroll-margin-top: 24px;
+}
+@media (max-width: 380px) {
+  .cc .carimbo {
+    width: 92px;
+  }
+  .cc .legenda {
+    padding-right: 104px;
+    min-height: 0;
+  }
+}
