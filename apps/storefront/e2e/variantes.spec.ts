@@ -349,7 +349,7 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await page.goto("/cardapio");
     expect(await page.locator(".mt-ficha .mt-n").evaluateAll((els) => els.every((e) => getComputedStyle(e).whiteSpace === "nowrap"))).toBe(true);
     // cabeçalho acima das escamas do forno
-    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).zIndex)).toBe("2");
+    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).zIndex)).toBe("40");
   });
 
   test("aviso de topo e 'Faltam:' têm alvos de toque de 44 px; aviso válido sem parêntese duplo", async ({ page }) => {

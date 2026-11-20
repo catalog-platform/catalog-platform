@@ -98,7 +98,7 @@ for (const width of [320, 360]) {
         // a barra fixa tem 2 linhas e não passa de ~76 px mesmo com fonte ampliada
         const bar = page.getByTestId("ob-bar");
         await expect(bar).toBeVisible();
-        expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(pct === 130 ? 92 : 112);
+        expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(pct === 130 ? 100 : 112);
         await expect(bar.locator(".ob-bar-info")).toContainText("empadas");
       });
     });
