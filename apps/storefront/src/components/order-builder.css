@@ -569,7 +569,11 @@
 }
 @media (max-width: 420px) {
   .ob-bar-info {
-    font-size: 0.9375rem;
+    font-size: min(0.9375rem, 4.4vw); /* nunca mais largo que o espaço ao lado do botão, mesmo com fonte 160% */
+  }
+  .ob-bar-info strong,
+  .ob-bar-info span {
+    white-space: normal;
   }
 }
 .ob-bar {

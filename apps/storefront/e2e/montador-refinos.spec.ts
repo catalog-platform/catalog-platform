@@ -57,7 +57,7 @@ test.describe("pedido guardado nesta aba", () => {
     await page.getByRole("link", { name: "Pedir Frango", exact: true }).click();
     await ready(page);
     await expect(qty(page, "Frango")).toHaveValue("4");
-    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 4 de Frango). Pedido: 4 empadas. Pedido anterior mantido.");
+    await expect(page.locator(".ob-pre")).toContainText("Adicionamos 1 Frango. Pedido: 4 empadas. Pedido anterior mantido.");
   });
 
   test("'Limpar pedido': confirmação com o tamanho, foco em 'Manter', Escape cancela, 'Desfazer' restaura", async ({ page }) => {
@@ -149,7 +149,7 @@ test.describe("?sabor=", () => {
   test("soma 1, sai da URL e recarregar não soma de novo", async ({ page }) => {
     await open(page, "/encomendar?sabor=frango");
     await expect(qty(page, "Frango")).toHaveValue("1");
-    await expect(page.locator(".ob-pre")).toContainText("+1 Frango (agora 1 de Frango). Pedido: 1 empada.");
+    await expect(page.locator(".ob-pre")).toContainText("Adicionamos 1 Frango. Pedido: 1 empada.");
     await expect.poll(() => new URL(page.url()).search).toBe("");
     await page.reload();
     await ready(page);

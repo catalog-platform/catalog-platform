@@ -1384,12 +1384,3 @@
 .cc .var[data-picked="true"] {
   scroll-margin-top: 24px;
 }
-@media (max-width: 380px) {
-  .cc .carimbo {
-    width: 92px;
-  }
-  .cc .legenda {
-    padding-right: 104px;
-    min-height: 0;
-  }
-}
