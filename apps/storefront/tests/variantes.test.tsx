@@ -356,10 +356,13 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     const base = { ...emptyOrderState(), date: "2026-11-20", time: "15:00" };
     expect(validateOrder(demo, { ...base, quantities: { "empada-frango-cremoso~coquetel": 20 } }, NOW).items).toBeUndefined();
     const msg = buildOrderMessage(demo, state({ "empada-frango-cremoso~coquetel": 60, "empada-frango-cremoso~individual": 2, "quiche-caprese~grande": 1, "torta-maracuja~grande": 1 }));
-    expect(msg).toContain("60 × Empada de Frango Cremoso (Coquetel, caixa fechada)");
+    expect(msg).toContain("60 × Empada de Frango Cremoso (Coquetel, caixa fechada, acima de 50 unidades)");
     expect(msg).toContain("2 × Empada de Frango Cremoso (Individual)");
     expect(msg).toContain("1 × Quiche Caprese");
     expect(msg).toContain("1 × Torta de Maracujá (Grande)");
+    // torta Coquetel: "acima de 50 unidades", sem inventar "caixa fechada"
+    expect(buildOrderMessage(demo, state({ "torta-maracuja~coquetel": 60 }))).toContain("60 × Torta de Maracujá (Coquetel, acima de 50 unidades)");
+    expect(demo.boxSizes).toEqual([]); // sem atalhos nem seção de caixas de exemplo
     // 60×2,30 + 2×5,00 + 145 + 115 = 408,00, sem desconto
     expect(orderTotals(demo, state({ "empada-frango-cremoso~coquetel": 60, "empada-frango-cremoso~individual": 2, "quiche-caprese~grande": 1, "torta-maracuja~grande": 1 })).totalCents).toBe(40800);
   });

@@ -1312,3 +1312,69 @@
     display: none;
   }
 }
+
+/* ===== RODADA 3: botão-talão empilhado em tela estreita / fonte grande; título do contato; talões das tortas ===== */
+.cc .nw {
+  white-space: nowrap;
+}
+.cc .v-sep::before,
+.var .v-sep::before {
+  content: " · ";
+}
+@media (max-width: 479px) {
+  /* A etiqueta vira duas linhas claras: selo em cima (largura total, borda pontilhada embaixo) e texto embaixo. */
+  .cc .etiqueta-btn {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    max-width: 24rem;
+    min-height: 44px;
+  }
+  .cc .etiqueta-btn i {
+    justify-content: start;
+    padding: 8px 14px;
+    border-right: 0;
+    border-bottom: 3px dashed var(--ink);
+  }
+  .cc .etiqueta-btn span {
+    place-items: center start;
+    padding: 14px 16px;
+    min-width: 0;
+  }
+  .cc .etiqueta-btn.is-off span {
+    padding: 12px 16px;
+  }
+}
+/* título do contato respira antes do cartão (h1 não herdava a margem do h2) */
+.cc .contato .display {
+  margin: 0 0 clamp(18px, 3vw, 26px);
+  padding-top: 0.08em;
+  line-height: 1.02;
+}
+/* preço sempre abaixo do nome, igual nas apresentações do mesmo cartão */
+.var .v-name {
+  flex: 1 1 100%;
+}
+.var .v-pr {
+  margin-left: 0;
+  text-align: left;
+  flex: 1 1 100%;
+}
+.vars.compact .v-pr {
+  flex: 0 1 auto;
+}
+@media (min-width: 1000px) {
+  /* tortas: 2 colunas iguais (4 sabores = 2x2), sem cartão sozinho nem preço quebrado */
+  .cc .tags {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .cc .tag,
+  .cc .tag.t1,
+  .cc .tag.t3,
+  .cc .tag.t4 {
+    grid-column: auto;
+  }
+}

@@ -7,14 +7,15 @@ import { highlightParts } from "@/site-config/menu-filter";
 import { hasExplicitVariants, isOrderable, effectiveVariants } from "@/site-config/product-variants";
 import { ProductArt, type ArtKind } from "./illustration";
 import { ProductMedia } from "../ProductMedia";
+import { nb } from "../nobreak";
 import { VariantList } from "../VariantList";
 
 /** Texto com os termos da busca em <mark>. Sem termos, é só o texto (HTML igual ao do servidor/export). */
 export function Highlight({ text, terms }: { text: string; terms: readonly string[] }) {
-  if (terms.length === 0) return <>{text}</>;
+  if (terms.length === 0) return <>{nb(text)}</>;
   return (
     <>
-      {highlightParts(text, terms).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+      {highlightParts(text, terms).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : <span key={i}>{nb(p.text)}</span>))}
     </>
   );
 }

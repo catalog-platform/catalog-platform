@@ -277,7 +277,9 @@ export function lineName(line: Pick<OrderLine, "product" | "variant">): string {
   if (variant.implicit || !variant.descriptor) return orderName(product);
   const only = hasExplicitVariants(product) && effectiveVariants(product).length === 1 && !variant.boxOnly;
   if (only) return orderName(product);
-  return `${orderName(product)} (${variant.descriptor}${variant.boxOnly ? ", caixa fechada" : ""})`;
+  // A restrição que a cliente informou viaja junto: caixa fechada só onde foi dito; mínimo/"acima de" só onde existe.
+  const rule = variant.minQuantity !== null ? `, ${variant.minExclusive ? "acima de" : "mínimo de"} ${variant.minQuantity} unidades` : "";
+  return `${orderName(product)} (${variant.descriptor}${variant.boxOnly ? ", caixa fechada" : ""}${rule})`;
 }
 
 /** Aviso não bloqueante da linha (ex.: Coquetel abaixo do "acima de 50"), ou nulo. */

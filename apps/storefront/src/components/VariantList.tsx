@@ -44,7 +44,7 @@ function Row({ product, v, showExample }: { product: Product; v: EffectiveVarian
             <Fragment key={i}>
               {i > 0 && (
                 <>
-                  <span aria-hidden="true"> · </span>
+                  <span className="v-sep" aria-hidden="true" />
                   <span className="visually-hidden">, </span>
                 </>
               )}

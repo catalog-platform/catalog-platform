@@ -15,6 +15,7 @@ import {
 } from "@/site-config/menu-filter";
 import { textOptions } from "@/site-config/theme";
 import { EmptyState } from "../feedback";
+import { nb } from "../nobreak";
 import { ProductCardCaixa, type CaixaVariant } from "./ProductCardCaixa";
 import { BoxSizes, Lines } from "./sections";
 import "./menu-filter.css";
@@ -79,6 +80,8 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
     const el = row ?? document.getElementById(`prod-${sabor}`);
     if (!el) return;
     el.setAttribute("data-picked", "true");
+    el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true }); // teclado e leitor de tela começam no item indicado
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
   }, [ready]);
@@ -142,6 +145,25 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   }, [spoken, announced]);
 
   const { heading, intro, note } = config.sections.menu;
+  // ?sabor= (e ?variante=) que não existem: aviso curto no tema e foco no topo do cardápio.
+  const sp = new URLSearchParams(search);
+  const saborParam = sp.get("sabor");
+  const varParam = sp.get("variante");
+  const saborProduct = saborParam ? config.products.find((p) => p.key === saborParam && p.status === "PUBLISHED") : undefined;
+  const missing =
+    ready && saborParam
+      ? !saborProduct
+        ? "Não encontramos esse sabor."
+        : varParam && !saborProduct.variants.some((v) => v.key === varParam)
+          ? "Não encontramos essa apresentação."
+          : null
+      : null;
+  useEffect(() => {
+    if (!missing) return;
+    const h = document.getElementById("menu-title");
+    h?.focus({ preventScroll: true });
+    h?.scrollIntoView({ block: "start" });
+  }, [missing]);
   const pricePending = config.isDemo ? "R$ —" : null;
   const resultsId = `${uid}-results`;
   let visibleIndex = 0;
@@ -150,12 +172,17 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
     <>
       <section className="forno on-dark" id="cardapio" aria-labelledby="menu-title">
         <div className="cab-sec">
-          <h1 className="display" id="menu-title">
+          <h1 className="display" id="menu-title" tabIndex={-1}>
             <Lines text={heading} />
           </h1>
           {intro && <p>{intro}</p>}
         </div>
         {note && <p className="nota-menu">{note}</p>}
+        {missing && (
+          <p className="mt-aviso" role="status">
+            {missing}
+          </p>
+        )}
         {all.length === 0 ? (
           <EmptyState title="O cardápio ainda está sendo preparado.">
             Volte em breve ou fale com a gente para saber o que está disponível.
@@ -282,7 +309,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                         {pad(n || 1)}
                       </span>
                       <h2 className="display">{category.name}</h2>
-                      {category.description && <p>{category.description}</p>}
+                      {category.description && <p>{nb(category.description)}</p>}
                     </div>
                     {layout === "etiquetas" ? (
                       <ul className="tags">{cards}</ul>

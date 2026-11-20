@@ -31,7 +31,7 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     expect(r.config.theme.family).toBe("caixa-carimbo");
     expect(r.config.isDemo).toBe(true);
     expect(r.config.hero.tray?.cells.length).toBe(12);
-    expect(r.config.boxSizes.map((b) => b.count)).toEqual([6, 12, 100]);
+    expect(r.config.boxSizes).toEqual([]); // caixas de exemplo (meia dúzia, dúzia, cento) removidas do demo
   });
 
   it("o exemplo continua bloqueado para publicação", () => {

@@ -111,8 +111,7 @@
           "measureLabel": "forminha de 45 ml",
           "priceCents": 500,
           "unitLabel": "unidade",
-          "saleMode": "unit",
-          "boxShortcuts": true
+          "saleMode": "unit"
         },
         {
           "key": "coquetel",
@@ -154,8 +153,7 @@
           "measureLabel": "forminha de 45 ml",
           "priceCents": 500,
           "unitLabel": "unidade",
-          "saleMode": "unit",
-          "boxShortcuts": true
+          "saleMode": "unit"
         },
         {
           "key": "coquetel",
@@ -197,8 +195,7 @@
           "measureLabel": "forminha de 45 ml",
           "priceCents": 500,
           "unitLabel": "unidade",
-          "saleMode": "unit",
-          "boxShortcuts": true
+          "saleMode": "unit"
         },
         {
           "key": "coquetel",
@@ -240,8 +237,7 @@
           "measureLabel": "forminha de 45 ml",
           "priceCents": 500,
           "unitLabel": "unidade",
-          "saleMode": "unit",
-          "boxShortcuts": true
+          "saleMode": "unit"
         },
         {
           "key": "coquetel",
@@ -684,21 +680,5 @@
       "oneText": "um item"
     }
   },
-  "boxSizes": [
-    {
-      "key": "meia-duzia",
-      "label": "meia dúzia",
-      "count": 6
-    },
-    {
-      "key": "duzia",
-      "label": "dúzia",
-      "count": 12
-    },
-    {
-      "key": "cento",
-      "label": "cento",
-      "count": 100
-    }
-  ]
+  "boxSizes": []
 }

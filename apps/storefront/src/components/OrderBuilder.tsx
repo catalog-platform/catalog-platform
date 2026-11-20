@@ -222,7 +222,9 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const tooLong = waHref ? waLinkTooLong(waHref) : false;
   const waOn = !!waHref && !tooLong;
   // Pedido vazio ou incompleto: o link não tem href (nada de abrir o WhatsApp por clique do meio ou toque longo); o clique mostra o que falta.
-  const orderValid = !!now && Object.keys(validateOrder(config, eff, now)).length === 0;
+  const pendingErrors = now ? validateOrder(config, eff, now) : null;
+  const orderValid = !!pendingErrors && Object.keys(pendingErrors).length === 0;
+  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => FIELD_LABEL[f]).join(", ")}.` : "Carregando o formulário.";
 
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
@@ -464,21 +466,23 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
       Copiar mensagem
     </button>
   );
-  const waBtn = waOn ? (
+  const waBtn = waOn && !orderValid ? (
+    // Pedido vazio ou incompleto: botão (não link sem destino); ao ativar, mostra o que falta.
+    <>
+      <button type="button" className="ob-btn ob-primary" aria-disabled="true" aria-describedby="ob-wa-need" onClick={() => void check()}>
+        {order.whatsappLabel}
+      </button>
+      <span className="visually-hidden" id="ob-wa-need">
+        {pendingText}
+      </span>
+    </>
+  ) : waOn ? (
     <a
       className="ob-btn ob-primary"
-      href={orderValid ? waHref! : undefined}
-      role="link"
-      tabIndex={0}
+      href={waHref!}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onWhatsApp}
-      onKeyDown={(e) => {
-        if (!orderValid && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          check();
-        }
-      }}
     >
       {order.whatsappLabel}
     </a>
@@ -740,6 +744,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                         <div className="ob-name">
                           <span>{p.name}</span>
                           {!v.implicit && <span className="ob-var">{v.label}</span>}
+                          {!v.implicit && <span className="visually-hidden">, </span>}
                           {v.implicit ? (
                             v.priceCents !== null && (
                               <small>
@@ -749,6 +754,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                           ) : (
                             <>
                               <small>{variantPriceLine(v, { showExample })}</small>
+                              {details.length > 0 && <span className="visually-hidden">, </span>}
                               {details.length > 0 && <small>{details.join(" · ")}</small>}
                             </>
                           )}
