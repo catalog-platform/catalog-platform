@@ -1013,7 +1013,7 @@
 
 /* ===== PÁGINAS: página atual, cardápio/contato como primeira seção ===== */
 .cc .header nav a[aria-current="page"] {
-  border-bottom-color: var(--carimbo);
+  border-bottom-color: var(--queijo);
 }
 .cc .contato .go .link-sub {
   display: inline-flex;
@@ -1322,10 +1322,12 @@
   padding-inline: 2px;
 }
 /* ?sabor= no cardápio: item indicado fica destacado */
+/* item indicado: aro duplo, tinta por fora e mel por dentro (o mel aparece sobre o marrom escuro, a tinta sobre etiquetas e papel); o oliva sumia no fundo escuro */
 .cc .product[data-picked="true"],
 .cc .var[data-picked="true"] {
-  outline: 3px solid var(--brasa, currentColor);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--queijo);
 }
 
 /* celular: sem fio pontilhado depois do nome do item (nome longo quebra e deixava um resto solto) */
