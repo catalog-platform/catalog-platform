@@ -1291,11 +1291,16 @@
 }
 /* o carimbo pende para baixo da bandeja em vez de cobrir a empada do canto */
 @media (max-width: 999px) {
+  /* --sel: lado do carimbo abaixo de 1000 px; bottom, altura mínima e recuo da legenda partem dele (antes usavam 150 px
+     com carimbo de 100 px: sobrava ~150 px de vazio a 768 e a legenda ficava estreita a 320) */
+  .cc .tampa {
+    --sel: clamp(62px, 18vw, 100px);
+  }
   .cc .carimbo {
-    bottom: calc(-0.85 * clamp(96px, 26vw, 150px));
+    bottom: calc(-0.85 * var(--sel));
   }
   .cc .legenda {
-    min-height: calc(0.85 * clamp(96px, 26vw, 150px) - 8px);
+    min-height: calc(0.85 * var(--sel) - 8px);
   }
 }
 
@@ -1313,7 +1318,7 @@
 @media (max-width: 999px) {
   /* a legenda abre espaço para o carimbo que pende da bandeja */
   .cc .legenda {
-    padding-right: calc(clamp(96px, 26vw, 150px) + 12px);
+    padding-right: calc(var(--sel) + 40px); /* o carimbo fica 30 px da borda da caixa */
   }
 }
 
