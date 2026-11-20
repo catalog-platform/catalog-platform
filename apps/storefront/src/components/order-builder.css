@@ -423,8 +423,10 @@
   outline: 2px dashed color-mix(in srgb, var(--ob-paper) 60%, transparent);
   outline-offset: -9px;
 }
-.ob-sum :focus-visible {
-  outline-color: var(--ob-paper); /* anel de papel: o mel do botão principal engolia o anel mel */
+/* `.site` sobe a especificidade para (0,3,0): `.cc :focus-visible` (0,2,0) vinha depois no CSS do build e vencia o empate */
+.site .ob-sum :focus-visible {
+  outline: 3px solid var(--ob-paper); /* anel de papel: o mel do botão principal engolia o anel mel */
+  outline-offset: 3px;
   box-shadow: 0 0 0 6px var(--ob-dark);
 }
 .ob-sum h2 {
@@ -827,7 +829,8 @@
 }
 
 /* barra fixa escura: o foco usa o mel com aro escuro (a tinta some sobre o fundo da barra) */
-.ob-bar :focus-visible {
-  outline-color: var(--ob-paper);
+.site .ob-bar :focus-visible {
+  outline: 3px solid var(--ob-paper);
+  outline-offset: 3px;
   box-shadow: 0 0 0 6px var(--ob-dark);
 }

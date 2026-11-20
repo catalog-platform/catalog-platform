@@ -58,6 +58,7 @@
   background: var(--ink);
   color: var(--papel);
   z-index: 100; /* acima do cabeçalho (z-index 40): o link inteiro fica visível ao focar (WCAG 2.4.11) */
+  position: fixed; /* acima de tudo, no canto da janela, sem depender da altura do banner */
   border: 3px solid var(--queijo);
 }
 .cc .display {
@@ -826,11 +827,11 @@
   max-width: 62rem;
   margin: 0;
   border: 3px solid var(--papel);
+  padding: 5px; /* 3 px de borda + 5 px = 8 px: as células (e seus fios) ficam dentro da moldura interna (outline a -8 px) */
   outline: 2px solid var(--ink);
   outline-offset: -8px;
 }
 .cc .rotulo > div {
-  margin-inline: 5px; /* os fios param na moldura interna (outline a 8 px da borda de 3 px), sem vazar */
   padding: 18px 22px;
   border-bottom: 3px solid var(--ink);
   min-width: 0;
@@ -926,7 +927,7 @@
     gap: 0 44px;
     padding-top: 44px;
     min-height: min(820px, calc(100vh - 100px));
-    padding-bottom: 120px;
+    padding-bottom: 196px;
   }
   .cc .tampa .txt-h {
     grid-column: 1;
@@ -954,7 +955,7 @@
   }
   .cc .carimbo {
     right: 14px;
-    bottom: -150px; /* o selo pende quase todo para fora: o fio da caixa só toca o aro, não o texto */
+    bottom: calc(-1 * clamp(150px, 12vw, 180px) - 8px); /* o selo fica inteiro abaixo da caixa (que gira 2 graus): o fio dela não cruza o texto do arco */
     width: clamp(150px, 12vw, 180px);
   }
   .cc .legenda {
@@ -1049,12 +1050,7 @@
   .cc .contato .rotulo .w {
     grid-column: 1 / -1;
   }
-  .cc .contato .rotulo > div:nth-child(odd):not(.w) {
-    margin-right: 0;
-  }
-  .cc .contato .rotulo > div:nth-child(even):not(.w) {
-    margin-left: 0;
-  }
+
   .cc .contato .rotulo .big {
     font-size: clamp(2.4rem, 4.4vw, 4rem);
   }
@@ -1311,7 +1307,7 @@
      com carimbo de 100 px: sobrava ~150 px de vazio a 768 e a legenda ficava estreita a 320) */
   .cc .tampa {
     --sel: clamp(100px, 30vw, 128px); /* carimbo legível a 320 px (100 px) e a 768 px (128 px) */
-    --hang: calc(0.85 * var(--sel) + 12px); /* 12 px a mais para a borda escura da caixa não cortar o topo */
+    --hang: calc(0.85 * var(--sel) + 28px); /* 28 px a mais: a borda escura da caixa não toca o texto do arco */
   }
   .cc .carimbo {
     bottom: calc(-1 * var(--hang));
