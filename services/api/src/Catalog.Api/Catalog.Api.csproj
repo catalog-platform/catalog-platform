@@ -4,7 +4,7 @@
     <UserSecretsId />
     <!-- OpenAPI nativo exportado em build para services/api/openapi/catalog-v1.json (ADR-0003 f). -->
     <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
-    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\..\..\openapi</OpenApiDocumentsDirectory>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../openapi</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name catalog-v1</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
