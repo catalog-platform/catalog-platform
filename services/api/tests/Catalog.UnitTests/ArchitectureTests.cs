@@ -23,7 +23,7 @@ public partial class ArchitectureTests
     {
         var path = Directory.GetFiles(Path.Combine(RepoPaths.ApiRoot(), project), "*.csproj").Single();
         return XDocument.Load(path).Descendants("ProjectReference")
-            .Select(e => Path.GetFileNameWithoutExtension((string)e.Attribute("Include")!))
+            .Select(e => Path.GetFileNameWithoutExtension(((string)e.Attribute("Include")!).Replace('\\', '/')))
             .Order()
             .ToArray();
     }
