@@ -55,6 +55,7 @@ import {
   type OrderField,
   type OrderState,
 } from "@/site-config/order";
+import { nb } from "./nobreak";
 import "./order-builder.css";
 
 const NEG_QTY_TEXT = "Use só números, sem sinal de menos. Para tirar o item, deixe 0.";
@@ -243,6 +244,14 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
   }, [persist, boot.hasParams]);
+  // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
+  useEffect(() => {
+    if (!topShown || noticeOff || !boot.hasParams) return;
+    const id = setTimeout(() => {
+      document.querySelector(".ob-top .ob-pre")?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }, 120);
+    return () => clearTimeout(id);
+  }, [topShown, noticeOff, boot.hasParams]);
   // ?sabor= de produto com várias apresentações: leva a pessoa às linhas do sabor (sem somar nada).
   useEffect(() => {
     if (!boot.needVariant) return;
@@ -728,6 +737,9 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
 
               <div key={category.key} className="ob-cat" role="group" aria-label={category.name}>
                 <h2>{category.name}</h2>
+                {allLines.some((l) => l.product.categoryKeys.includes(category.key) && l.variant.restrictionOnCategory) && category.description && (
+                  <p className="ob-cat-note">{nb(category.description)}</p>
+                )}
                 <ul>
                   {allLines.filter((l) => l.product.categoryKeys.includes(category.key)).map((line, pi) => {
                     const { product: p, variant: v } = line;
@@ -738,7 +750,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                     const consult = needsConsult(v, showExample);
                     const notice = q > 0 ? lineNotice({ ...line, quantity: q }) : null;
                     const warnText = qtyWarnKey === k ? MAX_QTY_TEXT : negKey === k ? NEG_QTY_TEXT : (issue ?? notice ?? "");
-                    const details = variantDetails(v);
+                    const details = variantDetails(v, true); // restrição do Coquetel é dita no cabeçalho da seção
                     return (
                       <li key={k} id={`item-${k}`} className="ob-item" data-picked={k === initialKey ? "true" : undefined}>
                         <div className="ob-name">
@@ -915,12 +927,15 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
             {failed.map((f, i) => (
               <Fragment key={f}>
                 {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
-                <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
-                  {FIELD_LABEL[f]}
-                </a>
+                {/* o ponto final fica colado no último link: nunca cai sozinho numa linha */}
+                <span className="ob-nw">
+                  <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
+                    {FIELD_LABEL[f]}
+                  </a>
+                  {i === failed.length - 1 && "."}
+                </span>
               </Fragment>
             ))}
-            .
           </div>
         )}
         <div className="ob-actions">

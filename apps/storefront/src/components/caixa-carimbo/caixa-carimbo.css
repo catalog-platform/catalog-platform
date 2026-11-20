@@ -92,6 +92,8 @@
 .cc .header {
   border: 0;
   padding: 14px var(--gut) 0;
+  position: relative;
+  z-index: 2; /* as escamas da borda do forno (cardápio) passam por baixo do logo e do menu */
 }
 .cc .brand {
   font-family: var(--f-body), Georgia, serif;

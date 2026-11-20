@@ -288,23 +288,68 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(card!.y - (h!.y + h!.height)).toBeGreaterThanOrEqual(8); // o título não encosta no cartão
   });
 
-  test("barra fixa do pedido: total de 5 dígitos não passa por baixo do botão (320 px, fonte 160%)", async ({ page }) => {
+  for (const [w, pct] of [[320, 130], [320, 160], [360, 160], [390, 160]] as const) {
+    test(`barra fixa do pedido a ${w} px, fonte ${pct}%: totais de 3 a 6 dígitos sem colisão e com hierarquia`, async ({ page }) => {
+      await page.clock.setFixedTime(NOW);
+      await page.setViewportSize({ width: w, height: 740 });
+      await openOrder(page);
+      await page.addStyleTag({ content: `html { font-size: ${pct}% !important; }` });
+      // 70 empadas (R$ 350), depois totais maiores
+      for (const [n, q] of [["Empada de Frango Cremoso (Individual)", "70"], ["Quiche Caprese", "7"], ["Torta Bolada (Grande)", "87"], ["Quiche Quatro Queijos", "999"]] as const) {
+        await qty(page, n).fill(q);
+        await page.locator("body").click({ position: { x: 2, y: 2 } }); // tira o foco do campo (teclado aberto esconde a barra)
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const bar = page.getByTestId("ob-bar");
+        await expect(bar).toBeVisible();
+        const r = await bar.evaluate((el) => {
+          const box = (e: Element) => e.getBoundingClientRect();
+          const info = el.querySelector(".ob-bar-info")!;
+          const price = info.querySelector("span")!;
+          const btn = el.querySelector("a")!;
+          const ib = box(info), bb = box(btn);
+          const overlap = ib.left < bb.right && ib.right > bb.left && ib.top < bb.bottom && ib.bottom > bb.top;
+          const over = Array.from(info.querySelectorAll("*")).filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+          return {
+            overlap, over, w: box(el).width, right: Math.max(ib.right, bb.right),
+            price: parseFloat(getComputedStyle(price).fontSize), est: parseFloat(getComputedStyle(price.querySelector("small")!).fontSize),
+            text: price.textContent,
+          };
+        });
+        expect(r.overlap, r.text ?? "").toBe(false);
+        expect(r.over, r.text ?? "").toBe(0);
+        expect(r.right).toBeLessThanOrEqual(r.w + 1);
+        expect(r.price).toBeGreaterThanOrEqual(14); // o valor nunca é minúsculo
+        expect(r.est).toBeLessThan(r.price); // "est." menor que o valor
+      }
+      await page.getByTestId("ob-bar").screenshot({ path: `e2e/results/barra-${w}-f${pct}.png` });
+    });
+  }
+
+  test("/encomendar: restrição do Coquetel dita uma vez por seção; as linhas só têm preço e medida", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openOrder(page);
+    const emp = page.locator(".ob-cat", { has: page.getByRole("heading", { name: "Empadas" }) });
+    await expect(emp.locator(".ob-cat-note")).toContainText("Coquetel: só em caixa fechada, pedidos acima de 50 unidades");
+    expect(norm(await emp.textContent()).match(/acima de 50 unidades/g)?.length).toBe(1);
+    const tortas = page.locator(".ob-cat", { has: page.getByRole("heading", { name: "Tortas doces" }) });
+    expect(norm(await tortas.textContent()).match(/acima de 50 unidades/g)?.length).toBe(1);
+    // o aviso dinâmico continua quando a quantidade fica abaixo do limite
+    await qty(page, "Torta de Limão (Coquetel, acima de 50 unidades)").fill("10");
+    await expect(page.locator("[id='warn-torta-limao~coquetel']")).toContainText("a Lena confirma na conversa");
+  });
+
+  test("'Faltam:' não deixa o ponto final sozinho; filtros com contador sem quebra", async ({ page }) => {
     await page.clock.setFixedTime(NOW);
     await page.setViewportSize({ width: 320, height: 740 });
     await openOrder(page);
     await page.addStyleTag({ content: "html { font-size: 160% !important; }" });
-    await qty(page, "Empada de Frango Cremoso (Individual)").fill("999");
-    await qty(page, "Torta Bolada (Grande)").fill("999");
-    await qty(page, "Quiche Caprese").fill("999");
-    await page.locator("body").click({ position: { x: 2, y: 2 } }); // tira o foco do campo (teclado aberto esconde a barra)
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const bar = page.getByTestId("ob-bar");
-    await expect(bar).toBeVisible();
-    const [info, btn, b] = await Promise.all([bar.locator(".ob-bar-info").boundingBox(), bar.locator("a").boundingBox(), bar.boundingBox()]);
-    expect(info!.x + info!.width).toBeLessThanOrEqual(btn!.x + 1);
-    expect(b!.height).toBeLessThanOrEqual(125); // pior caso: 320 px, fonte 160% e total de 6 dígitos
-    const over = await bar.locator(".ob-bar-info *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
-    expect(over).toBe(0);
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    const dot = await page.locator(".ob-errsum .ob-nw").last().evaluate((e) => e.textContent?.endsWith("."));
+    expect(dot).toBe(true);
+    await page.goto("/cardapio");
+    expect(await page.locator(".mt-ficha .mt-n").evaluateAll((els) => els.every((e) => getComputedStyle(e).whiteSpace === "nowrap"))).toBe(true);
+    // cabeçalho acima das escamas do forno
+    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).zIndex)).toBe("2");
   });
 
   test("aviso de topo e 'Faltam:' têm alvos de toque de 44 px; aviso válido sem parêntese duplo", async ({ page }) => {
@@ -324,7 +369,7 @@ test.describe("demo da Lena (:3101): dados reais", () => {
 
   test("cabeçalho não é fixo: nada cobre o topo ao rolar", async ({ page }) => {
     await page.goto("/cardapio");
-    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).position)).toBe("static");
+    expect(await page.locator("header.header").evaluate((e) => getComputedStyle(e).position)).toMatch(/^(static|relative)$/); // nunca fixed nem sticky
     await page.evaluate(() => window.scrollTo(0, 1500));
     const covered = await page.evaluate(() => document.elementFromPoint(window.innerWidth / 2, 2)?.closest("header") !== null);
     expect(covered).toBe(false);

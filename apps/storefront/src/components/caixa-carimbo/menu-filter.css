@@ -110,6 +110,7 @@
   text-align: left;
 }
 .cc .mt-ficha .mt-n {
+  white-space: nowrap;
   font-weight: 400;
 }
 .cc .mt-ficha.zero {

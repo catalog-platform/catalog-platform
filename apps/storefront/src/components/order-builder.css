@@ -540,47 +540,42 @@
   color: var(--ob-paper);
   border-top: 3px solid var(--ob-hi);
 }
-/* barra de 2 linhas fixas: "N empadas" e "R$ x est."; sem separador que quebre */
+/* barra: total em linha própria quando falta espaço; o valor nunca é menor que o "est." e tem piso de 14 px */
+.ob-bar {
+  flex-wrap: wrap;
+}
 .ob-bar-info {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.7em;
   margin: 0;
   min-width: 0;
-  flex: 1 1 auto;
-  font-size: 1rem;
-  line-height: 1.1;
+  flex: 1 1 8rem;
+  font-size: clamp(14px, 1rem, 22px);
+  line-height: 1.2;
 }
-.ob-bar-info span,
-.ob-bar-info strong {
+.ob-bar-info strong,
+.ob-bar-info span {
   min-width: 0;
   overflow-wrap: normal;
 }
-/* valor e "est." quebram em duas linhas em vez de passar por baixo do botão */
 .ob-bar-info span {
-  font-size: min(1em, 5vw); /* total de 5-6 dígitos encolhe em vez de passar por baixo do botão */
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.3em;
+  white-space: nowrap;
+}
+.ob-bar-info small {
+  font-size: 0.75em; /* relativo ao valor: nunca maior que ele */
 }
 .ob-bar a.ob-btn {
   flex: none;
 }
-.ob-bar-info small {
-  font-size: 0.75rem;
-}
 @media (max-width: 420px) {
   .ob-bar-info {
-    font-size: min(0.9375rem, 4.4vw); /* nunca mais largo que o espaço ao lado do botão, mesmo com fonte 160% */
-  }
-  .ob-bar-info strong,
-  .ob-bar-info span {
-    white-space: normal;
+    flex: 1 1 100%;
   }
   .ob .ob-bar > a.ob-btn.ob-btn {
-    font-size: min(0.95rem, 4.2vw); /* o botão também não cresce sem limite e deixa espaço para o total */
-    padding-inline: 10px;
-  }
-  .ob-bar-info span {
-    font-size: min(1em, 3.4vw);
+    flex: 1 1 100%;
   }
 }
 .ob-bar {
@@ -815,4 +810,19 @@
 }
 .ob-name .ob-consult {
   font-style: italic;
+}
+
+.ob-nw {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.ob-cat-note {
+  margin: 6px 0 2px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.ob-pre a {
+  display: block;
+  margin-top: 6px;
 }
