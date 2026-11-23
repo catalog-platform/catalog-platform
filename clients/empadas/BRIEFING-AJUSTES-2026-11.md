@@ -15,6 +15,8 @@ Resumo fiel dos pedidos da cliente e dos esclarecimentos do proprietário. São 
 ## Categorias
 Doces, Tortas doces, Empadas, Quiches. Catálogo integrado numa página só (`/cardapio`) com acesso direto a cada categoria. **Atualização (proprietário, 23/11/2026): a categoria "Doces" existe** e traz as empadas doces de forminha, fechadas: **Morango, Maracujá e Limão**. Ordem no site: Doces, Tortas doces, Empadas, Quiches. **Pendentes da cliente para os Doces:** preço, descrição, peso/medida, variantes (individual/coquetel?), foto e se existem outros doces. Enquanto isso o demo mostra "Preço a confirmar", sem valor inventado; a decisão final de apresentação vai à cliente para aprovação.
 
+**Decisão provisória, a confirmar com a cliente (Doces sem preço):** o sabor pode ser pedido; na mensagem do WhatsApp a linha sai como `6 × Empada de Morango (preço a confirmar)`; na tela o pedido só com Doces diz "Os Doces ainda estão sem preço; a Lena informa o valor na conversa." e o pedido misto mostra "Itens com preço: R$ X · Doces: preço a confirmar." (sem "Total estimado"). Quando a cliente passar preço, descrição, medida e variantes, basta preencher os produtos `empada-doce-*` no config.
+
 ## Quiches
 - Só tamanho grande, cerca de 1,5 kg; 4 sabores (todos pendentes).
 - Sem seletor de tamanho; o formato aparece claro na tela.

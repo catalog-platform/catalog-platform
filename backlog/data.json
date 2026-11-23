@@ -1,7 +1,7 @@
 {
   "project": "Plataforma de Sites e Catálogos",
   "subtitle": "Primeiro projeto · Loja de empadas",
-  "lastReview": "2026-11-13",
+  "lastReview": "2026-11-23",
   "phases": [
     {
       "id": "F0",
@@ -339,10 +339,10 @@
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
-        "23/11/2026, executado de verdade na branch feat/lena-qa-final-demo: typecheck, lint e vitest (223 testes) passam; build preview, export estatico (check:static, basePath /empadas-previews/lena), fixture indexavel, test:tz e check:normal-build passam; CATALOG_ENV=production npm run build FALHA como esperado (isDemo, publishable=false, placeholders [...], priceCents dos Doces).",
-        "E2E Playwright (npm run test:e2e, CI=1 como no job storefront, desktop 1440 + mobile 390, axe WCAG 2.2 AA incluso): 759 passed, 1 skipped (teste so de toque, pulado no projeto desktop por design), 0 falhas, 7,6 min, apos rebuild das 5 fixtures.",
-        "node scripts/mobile-audit.mjs: larguras 320, 360 e 390 px (fonte 100% e 160%) e desktop 1280 px (fonte 100%), rotas /, /cardapio, /cardapio?cat=doces, /encomendar e /contato: 0 achados bloqueantes/altos nas 241 capturas mobile; desktop: 3 achados 'media' (cabecalhos de categoria e resumo do pedido sao sticky por projeto, ate 46% do viewport de 1024 px; revisar na F1-07). Fonte 130% e 412/768 px: nao executado nesta rodada.",
-        "Imagens LIDAS (24, em lotes de no maximo 4): Doces (?cat=doces) 320 f100 x3, 320 f160 x4, 360 f100 x2, 360 f160 x3, 390 f100 x2, 390 f160 x2; /cardapio 390 f100 tela 0; /encomendar 390 f100 telas 1-3 e 320 f100 telas 2-3; desktop 1280 /cardapio e /cardapio?cat=doces tela 0. Sem overflow, texto cortado ou alvo pequeno nas imagens lidas. Observacao visual: 'Preco a confirmar' tem o mesmo peso do nome do sabor. As demais ~240 capturas foram geradas e passaram nas metricas, mas NAO foram lidas (para elas o veredito humano e 'Nao executado').",
+        "23/11/2026, executado de verdade na branch feat/lena-qa-final-demo: typecheck, lint e vitest (226 testes) passam; build preview, export estatico (check:static, basePath /empadas-previews/lena), fixture indexavel, test:tz e check:normal-build passam; CATALOG_ENV=production npm run build FALHA como esperado (isDemo, publishable=false, placeholders [...], priceCents dos Doces).",
+        "E2E Playwright reexecutado apos as correcoes da revisao (npm run test:e2e, CI=1 como no job storefront, desktop 1440 + mobile 390, axe WCAG 2.2 AA incluso): 761 passed, 1 skipped (teste so de toque, pulado no desktop por design), 0 falhas, 9,7 min. Rodada anterior: 759 passed, 1 skipped.",
+        "node scripts/mobile-audit.mjs (rodada 1, antes das correcoes): 320/360/390 px (fonte 100% e 160%) e desktop 1280 px, rotas /, /cardapio, /cardapio?cat=doces, /encomendar, /contato: 0 achados bloqueantes/altos em 241 capturas mobile; desktop 3 achados 'media' (sticky por projeto). Rodada 2, depois das correcoes da revisao (I-1 a I-4): 320/360/390 px com fonte 100%, 130% e 160% e desktop 1280 px, rotas /cardapio?cat=doces e /encomendar: 0 achados bloqueantes/altos; / e /contato nao reexecutados (nao mudaram). Mais capturas do resumo do pedido (so Doces e misto) a 320 f100/f160, 360 f130 e 390 f100, sem overflow.",
+        "Imagens LIDAS, em lotes de no maximo 4. Rodada 1: 24 (Doces 320/360/390, /cardapio 390, /encomendar 390 e 320, desktop 1280). Rodada 2 (telas alteradas), 16: resumo do pedido so Doces e misto em 320 f100, 320 f160, 360 f130 e 390 f100 (8); lista Doces em 320 f100, 320 f160, 360 f130, 390 f100 e desktop 1280 (5); /encomendar 390 f100, 320 f160 e 360 f130 (3). Nas leituras: sem overflow, texto cortado ou alvo pequeno; 'Preco a confirmar' agora menor e mais suave que o nome; resumo legivel ate 320 px/160%. As demais capturas geradas (~250 na rodada 2, ~240 na rodada 1) passaram nas metricas mas NAO foram lidas: para elas o veredito humano e 'Nao executado'.",
         "Fallback de foto: E2E variantes.spec (fixture loja-variantes: foto valida de teste com aviso 'Foto da versao mini' e foto quebrada que vira a ilustracao, sem imagem quebrada); a fixture nunca e publicada como foto de produto.",
         "Fluxo ponta a ponta no demo da Lena: retirada (sem endereco) gera 'Como receber: Retirada' sem linha de endereco; entrega com CEP '123' e recusada com 'Esse endereco esta muito curto: informe rua e numero ou o CEP' (comportamento de order.ts, agora coberto por teste unitario e E2E); 89010000 vira 'CEP 89010-000'.",
         "Nao executado: leitor de tela real, Safari/Firefox, aparelho fisico, teste com a cliente. Checklist de F1 assinado depende do aceite do casal; por isso F1-06 NAO esta done."
@@ -371,7 +371,7 @@
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
-        "23/11/2026: gate de interface mobile/desktop executado para as telas afetadas pelos Doces (ver evidencias da F1-06: 24 imagens lidas, metricas sem bloqueantes). Rubrica visual >=13/16 com visual-critic independente: NAO executada nesta rodada; aceite do cliente: nao existe. Continua in_progress, nao done."
+        "23/11/2026: gate de interface mobile/desktop executado para as telas afetadas pelos Doces e pelo resumo do pedido (ver F1-06: imagens lidas e metricas sem bloqueantes). O visual-critic independente FOI executado sobre o PR 36 (APPROVE COM RESSALVAS; mobile e a11y aprovados), mas NAO pontuou a rubrica; portanto a nota >=13/16 nao existe. Aceite do cliente: nao existe. Continua in_progress, nao done."
       ],
       "blockedReason": null
     },
