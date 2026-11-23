@@ -428,6 +428,10 @@ describe("endereço de entrega (texto ou CEP)", () => {
     expect(validateOrder(c, base({ address: "x".repeat(201) }), now).address).toMatch(/200/);
     expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(121) }), now).addressNote).toMatch(/120/);
     expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(120) }), now).addressNote).toBeUndefined();
+    // CEP incompleto ("123", 7 dígitos) não é CEP e, sem letra/tamanho de endereço, é orientado em vez de aceito
+    expect(parseCep("123")).toBeNull();
+    expect(validateOrder(c, base({ address: "123" }), now).address).toBe("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    expect(validateOrder(c, base({ address: "8901000" }), now).address).toMatch(/muito curto/);
     // retirada não exige
     expect(validateOrder(c, base({ fulfillment: "retirada" }), now).address).toBeUndefined();
   });

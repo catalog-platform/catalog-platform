@@ -136,11 +136,11 @@ test.describe("demo da Lena (:3101): dados reais", () => {
   test.use({ baseURL: "http://localhost:3101" });
   const norm = (t: string | null) => (t ?? "").replace(/ /g, " ");
 
-  test("categorias, 12 sabores, preços da cliente, sem pendências nem foto", async ({ page }) => {
+  test("categorias, 15 produtos (12 com preço da cliente + 3 Doces a confirmar), sem foto", async ({ page }) => {
     await page.goto("/cardapio");
-    for (const name of ["Empadas", "Tortas doces", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
-    await expect(page.locator("#cardapio li.product")).toHaveCount(12);
-    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Empadinhas", "a confirmar", "Consulte", "Sabores em breve", "valor de exemplo"]) {
+    for (const name of ["Doces", "Tortas doces", "Empadas", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+    await expect(page.locator("#cardapio li.product")).toHaveCount(15);
+    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Empadinhas", "Consulte", "Sabores em breve", "valor de exemplo"]) {
       await expect(page.locator("main")).not.toContainText(old);
     }
     const frango = page.locator("li.product", { hasText: "Frango Cremoso" });
@@ -268,6 +268,68 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(text).toContain("60 × Empada de Presunto com Queijo (Coquetel, caixa fechada, acima de 50 unidades)");
     expect(text).toContain("55 × Torta de Limão (Coquetel, acima de 50 unidades)");
     expect(text).not.toContain("Torta de Limão (Coquetel, caixa fechada");
+  });
+
+  test("Doces: primeira categoria, 3 sabores sem preço inventado, ficha ?cat=doces e chips com contagem", async ({ page }) => {
+    await page.goto("/cardapio");
+    await expect(page.locator("#cardapio h2")).toHaveText(["Doces", "Tortas doces", "Empadas", "Quiches"]);
+    const doces = page.locator("#cat-doces li.product");
+    await expect(doces).toHaveCount(3);
+    await expect(doces.locator("h3")).toHaveText(["Morango", "Maracujá", "Limão"]);
+    for (const li of await doces.all()) {
+      await expect(li).toContainText("Preço a confirmar");
+      expect(norm(await li.textContent())).not.toMatch(/R\$\s?\d/);
+    }
+    await expect(page.getByRole("button", { name: /^Todos \(15\)$/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Doces \(3\)$/ })).toBeVisible();
+    await page.goto("/cardapio?cat=doces");
+    await expect(page.locator("#cat-doces")).toBeVisible();
+    await expect(page.locator("#cat-empadas")).toBeHidden();
+    expect(await axe(page)).toEqual([]);
+    expect(await noOverflow(page)).toBe(true);
+  });
+
+  test("Doces no pedido: mensagem sem valor, sem total estimado, aviso de consulta", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openOrder(page);
+    await page.getByRole("button", { name: "Aumentar Empada de Morango" }).click();
+    await page.getByRole("button", { name: "Aumentar Empada de Morango" }).click();
+    await page.getByRole("button", { name: "Aumentar Empada de Frango Cremoso (Individual)" }).click();
+    const text = norm(await preview(page).textContent());
+    expect(text).toContain("2 × Empada de Morango");
+    expect(text).not.toContain("Total estimado");
+    await expect(page.locator(".ob-totals")).toContainText("consulte pelo WhatsApp");
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test("retirada (sem endereço) gera a mensagem correta e CEP incompleto ('123') é orientado, não aceito", async ({ page, context }) => {
+    await page.clock.setFixedTime(NOW);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
+    await openOrder(page);
+    await page.locator("#ob-date").fill("2026-11-20");
+    await page.locator("#ob-time").selectOption("15:30");
+    await page.getByRole("button", { name: "Aumentar Quiche Caprese" }).click();
+    // Retirada: não pede endereço e a mensagem não tem a linha "Endereço"
+    await page.getByRole("radio", { name: /^Retirada/ }).check();
+    await expect(page.locator("#ob-address")).toHaveCount(0);
+    await expect(preview(page)).toContainText("Como receber: Retirada");
+    await expect(preview(page)).not.toContainText("Endereço");
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
+    const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
+    expect(clip).toContain("Como receber: Retirada\n");
+    expect(clip).not.toMatch(/Endereço|CEP/);
+    // Entrega com CEP "123": texto sem letra e com poucos dígitos é recusado com orientação; nada é copiado
+    await page.getByRole("radio", { name: /^Entrega/ }).check();
+    await page.locator("#ob-address").fill("123");
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#err-address")).toHaveText("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    await expect(page.locator("#ob-address")).toHaveAttribute("aria-invalid", "true");
+    // CEP completo passa e vira "CEP 89010-000"
+    await page.locator("#ob-address").fill("89010000");
+    await expect(page.locator("#err-address")).toHaveCount(0);
+    await expect(preview(page)).toContainText("Endereço: CEP 89010-000");
   });
 
   test("home e contato: botão-talão empilhado em 320 px com fonte grande, com altura de toque", async ({ page }) => {

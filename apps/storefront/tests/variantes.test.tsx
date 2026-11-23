@@ -322,8 +322,8 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
   const demo = r.config;
   const NBSP = / /g;
 
-  it("12 sabores reais, preços da cliente, sem vagas pendentes nem 'Consulte'", () => {
-    expect(demo.products).toHaveLength(12);
+  it("15 produtos: 12 com preço da cliente, 3 Doces sem preço; sem vagas pendentes nem 'Consulte'", () => {
+    expect(demo.products).toHaveLength(15);
     const price = (key: string) => demo.products.find((p) => p.key === key)!.variants.map((v) => v.priceCents);
     expect(price("empada-frango-cremoso")).toEqual([500, 230]);
     expect(price("torta-bolada")).toEqual([1000, 350, 11500]);
@@ -332,7 +332,7 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     expect(demo.isDemo && !demo.publishable).toBe(true);
     const html = renderToStaticMarkup(<Storefront config={demo} page="menu" />);
     expect(html).not.toContain("Consulte");
-    expect(html).not.toContain("a confirmar");
+    expect(html.replace(/Preços? a confirmar/g, "")).not.toContain("a confirmar"); // só os Doces dizem "Preço(s) a confirmar"
     expect(html.replace(/ /g, " ")).toContain("R$ 5,00 por unidade");
   });
 

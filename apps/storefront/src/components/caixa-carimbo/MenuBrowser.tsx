@@ -164,7 +164,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
     h?.focus({ preventScroll: true });
     h?.scrollIntoView({ block: "start" });
   }, [missing]);
-  const pricePending = config.isDemo ? "R$ —" : null;
+  const pricePending = config.isDemo ? "Preço a confirmar" : null;
   const resultsId = `${uid}-results`;
   let visibleIndex = 0;
 

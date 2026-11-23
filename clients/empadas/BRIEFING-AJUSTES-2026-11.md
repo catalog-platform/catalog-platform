@@ -13,7 +13,7 @@ Resumo fiel dos pedidos da cliente e dos esclarecimentos do proprietário. São 
 4. Paleta (bege/creme, marrom, verde-oliva) confirmada; era fase própria e foi aplicada na F1-10 (valores aprovados pelo proprietário em 20/11/2026, tabela em `docs/25-contrato-site-config.md`). Fontes, layout e rotas não mudaram.
 
 ## Categorias
-Doces, Tortas doces, Empadas, Quiches. Catálogo integrado numa página só (`/cardapio`) com acesso direto a cada categoria. A categoria geral "Doces" só existirá se houver outros itens: hoje nenhum está confirmado.
+Doces, Tortas doces, Empadas, Quiches. Catálogo integrado numa página só (`/cardapio`) com acesso direto a cada categoria. **Atualização (proprietário, 23/11/2026): a categoria "Doces" existe** e traz as empadas doces de forminha, fechadas: **Morango, Maracujá e Limão**. Ordem no site: Doces, Tortas doces, Empadas, Quiches. **Pendentes da cliente para os Doces:** preço, descrição, peso/medida, variantes (individual/coquetel?), foto e se existem outros doces. Enquanto isso o demo mostra "Preço a confirmar", sem valor inventado; a decisão final de apresentação vai à cliente para aprovação.
 
 ## Quiches
 - Só tamanho grande, cerca de 1,5 kg; 4 sabores (todos pendentes).

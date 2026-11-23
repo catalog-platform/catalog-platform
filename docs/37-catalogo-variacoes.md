@@ -28,10 +28,11 @@ Tudo novo é opcional com default. Produto antigo sem `variants` continua válid
 Helpers puros em `src/site-config/product-variants.ts` (variantes efetivas, linha de preço "R$ 5,00 por unidade", rótulos de venda e mínimo, `quantityIssue` bloqueante, `quantityNotice` não bloqueante, passos do `+`/`−`, `tightUnits`).
 
 ## 4. Dados reais (informados pela cliente, demo `isDemo=true`, `publishable=false`)
-Marca pública: **Lena Empadas**. Categorias, nesta ordem: Empadas, Tortas doces, Quiches. Sem fotos (fallback ilustrado). Todos os preços são `priceCents` reais; formatação pt-BR (R$ 145,00).
+Marca pública: **Lena Empadas**. Categorias, nesta ordem: Doces, Tortas doces, Empadas, Quiches (ordem do briefing da cliente; decisão do proprietário em 23/11/2026). Sem fotos (fallback ilustrado). Todos os preços são `priceCents` reais; formatação pt-BR (R$ 145,00).
 
 | Categoria | Produto (nome no pedido) | Apresentações |
 |---|---|---|
+| Doces | Empada de Morango, Empada de Maracujá, Empada de Limão (empadas doces de forminha, fechadas) | **Preço, descrição, peso, variantes e foto NÃO informados.** Ficam como produto simples (`variants: []`, `priceCents: null`, `description: null`), exibidos com "Preço a confirmar". Nada foi inventado. |
 | Empadas | Frango Cremoso, Presunto com Queijo, Brócolis com Bacon, Linguiça Blumenau ("Empada de ...") | Individual, forminha de 45 ml (capacidade, não peso): R$ 5,00 por unidade. Coquetel: R$ 2,30 por unidade, só em caixa fechada, acima de 50 unidades, tamanho reduzido em relação à individual. |
 | Tortas doces | Torta Bolada, Torta de Morango, Torta de Maracujá, Torta de Limão | Individual ≈ 50 g: R$ 10,00 por unidade. Coquetel: R$ 3,50 por unidade, pedidos acima de 50 unidades, **sem peso**. Grande ≈ 1,5 kg: R$ 115,00, rende ≈ 10 a 12 fatias. |
 | Quiches | Brócolis com Bacon, Lorraine (Alho-poró e Bacon), Caprese ("Quiche ..."), Quatro Queijos | Só Grande ≈ 1,5 kg, variante única, sem seletor: R$ 145,00 (R$ 155,00 a Quatro Queijos). |
@@ -43,6 +44,7 @@ A versão antiga "Mini" virou "Individual". A descrição é do produto e não s
 - Os demais 11 textos foram mantidos exatamente como enviados. Trechos duvidosos para confirmar: "Um recheio leve e sem erro" (Frango Cremoso); "envolvido" no singular concordando com "brócolis" (Quiche Brócolis com Bacon); "O Quatro Queijos" não lista os 4 queijos (a cliente não especificou).
 
 ## 5. Decisões
+- **Doces sem preço (23/11/2026).** Cada sabor é um produto PUBLISHED sem variantes e com `priceCents: null`: aparece no cardápio com "Preço a confirmar" (texto só em demo; em produção o item sem preço continuaria bloqueado pela regra de publicação de preço obrigatório), pode ser pedido, entra na mensagem do WhatsApp **sem valor** (`6 × Empada de Morango`) e faz o total estimado sumir ("consulte pelo WhatsApp"): o site nunca soma parcial como se fosse o total. Não foi usado `pendingFlavor`, porque o sabor é conhecido e só o preço está em aberto. Para preencher quando a cliente informar: no `site-config.example.json`, produtos `empada-doce-*` (`priceCents`, `description`, `variants[]`, `images[]`).
 - **Sem regra por categoria no código.** A validação cobre integridade: chave de variante única, `priceCents` nulo no produto com variantes, mínimo coerente com passo/caixa, `boxOnly` exige `saleMode: box`.
 - **Coquetel "acima de 50".** Modelado como limite exclusivo (`minQuantity: 50`, `minExclusive`) e **aviso não bloqueante** (`minAdvisory`), porque a cliente pode ter querido "a partir de 50". A tela mostra o texto da cliente ("Só em caixa fechada · acima de 50 unidades") e o montador avisa "Coquetel: caixas fechadas acima de 50 unidades; a Lena confirma na conversa." Quantidade da caixa (fixa ou variável) não foi definida: nada é inventado.
 - **Pedido.** Uma linha por (produto, variante). A mensagem leva o tipo e a restrição: `60 × Empada de Frango Cremoso (Coquetel, caixa fechada)`, `2 × Torta de Maracujá (Grande)`, `1 × Quiche Caprese` (apresentação única não repete a variante). Total estimado = preço × quantidade por linha, **sem desconto por quantidade**, rótulo "estimado". Estado na aba em `v:2` (o `v:1` é descartado).
@@ -63,7 +65,7 @@ A versão antiga "Mini" virou "Individual". A descrição é do produto e não s
 4. Composição dos 4 queijos da Quiche Quatro Queijos.
 5. Texto da Linguiça Blumenau (versão corrigida acima) e dos trechos "leve e sem erro" e "envolvido".
 6. Fotos: quais itens têm foto autorizada; a foto da individual pode valer para a grande (avisamos "foto da versão ...")?
-7. Existem outros doces além das tortas para uma categoria "Doces"?
+7. ~~Existem outros doces além das tortas para uma categoria "Doces"?~~ **Respondida (proprietário, 23/11/2026): a categoria Doces existe** e traz as empadas doces de morango, maracujá e limão. **Restam:** preço, descrição, peso/medida, variantes (individual, coquetel?), foto e se há outros doces.
 8. Formato do peso: "≈ 50 g" e "≈ 1,5 kg" (com o "≈") é o desejado?
 9. O atalho de caixa (meia dúzia, dúzia, cento) e a seção de tamanhos continuam como exemplo: validar ou trocar pelas caixas reais.
 10. Horário, entrega, pagamento, SEO e texto aprovado para liberar a produção.
