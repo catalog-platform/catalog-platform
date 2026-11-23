@@ -26,6 +26,7 @@ public static class ErrorCatalog
         New(ErrorCodes.InternalError, "Não foi possível concluir. Tente novamente.", ErrorKind.Unexpected),
         New(ErrorCodes.PayloadTooLarge, "O conteúdo enviado é grande demais.", ErrorKind.PayloadTooLarge),
         New(ErrorCodes.RequestTimeout, "A solicitação demorou demais. Tente novamente.", ErrorKind.Timeout),
+        New(ErrorCodes.ServiceUnavailable, "Serviço temporariamente indisponível. Tente novamente.", ErrorKind.Unavailable),
     }.ToFrozenDictionary(e => e.Code, StringComparer.Ordinal);
 
     public static IReadOnlyCollection<AppError> All => Entries.Values;

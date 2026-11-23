@@ -211,7 +211,7 @@ public sealed class ApiTests : IClassFixture<CatalogApiFactory>
     public async Task Producao_nao_expoe_openapi_nem_endpoints_de_teste()
     {
         using var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseEnvironment("Production"));
+            .WithWebHostBuilder(b => b.UseEnvironment("Production").UseSetting("Network:ClientIpHeader", "Fly-Client-IP")); // N7: obrigatório em produção
         using var client = factory.CreateClient();
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/openapi/v1.json")).StatusCode);

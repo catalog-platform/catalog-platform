@@ -19,8 +19,14 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         return (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
     }
 
+    private static async Task<long> ScalarAsync(NpgsqlDataSource admin, string sql)
+    {
+        await using var command = admin.CreateCommand(sql);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     [Fact]
-    public async Task Script_reverso_remove_tudo_da_0001_e_a_migration_reaplica_limpa()
+    public async Task Scripts_reversos_da_0002_e_da_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
     {
         const string database = "catalog_rollback";
         await db.CreateDatabaseAsync(database);
@@ -28,12 +34,27 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         var migrator = db.ConnectionString("catalog_migrator", Route.Direct, database: database);
         await using var admin = db.AdminSource(database);
 
+        // 0001 sozinha (estado da S1).
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0001Tenancy.Id, CancellationToken.None);
+        var s1 = await CountsAsync(admin);
+        Assert.Equal(15L, s1.Tables);
+        Assert.Equal(7L, s1.Functions); // 4 de contexto + accept_invitation + request_grant + grant_status_guard
+        Assert.Equal(18L, s1.Policies);
+
+        // 0002 (S2): +1 funcao (notify_tenant_changed), sem tabela nem politica nova.
         await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
         var up = await CountsAsync(admin);
-        Assert.Equal(15L, up.Tables);
-        Assert.Equal(7L, up.Functions); // 4 de contexto + accept_invitation + request_grant + grant_status_guard
-        Assert.Equal(18L, up.Policies);
+        Assert.Equal((15L, 8L, 18L), up);
+        Assert.Equal(5L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
+        Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'tenant' AND column_name = 'publication_version'"));
 
+        // Reverso da 0002 isolado: volta exatamente ao estado da S1 (nada da 0001 foi tocado).
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0001Tenancy.Id, CancellationToken.None);
+        Assert.Equal(s1, await CountsAsync(admin));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'tenant' AND column_name = 'publication_version'"));
+
+        // Reverso total e reaplicacao limpa.
         await DatabaseMigrator.MigrateAsync(migrator, "0", CancellationToken.None);
         Assert.Equal((0L, 0L, 0L), await CountsAsync(admin));
 

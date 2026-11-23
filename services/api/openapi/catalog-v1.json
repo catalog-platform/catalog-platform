@@ -47,6 +47,94 @@
           }
         }
       }
+    },
+    "/api/v1/public/site": {
+      "get": {
+        "tags": [
+          "Público"
+        ],
+        "summary": "Resolve o site pelo host verificado.",
+        "description": "Servidor-a-servidor. Autoriza por X-Service-Key; o tenant é o do host verificado em X-Catalog-Host. Host desconhecido, pendente, removido ou de tenant suspenso/em offboarding recebe a MESMA resposta 404 SITE_NOT_FOUND.",
+        "operationId": "GetPublicSite",
+        "parameters": [
+          {
+            "name": "X-Service-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Catalog-Host",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSiteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -110,12 +198,35 @@
             "format": "date-time"
           }
         }
+      },
+      "PublicSiteResponse": {
+        "required": [
+          "tenantSlug",
+          "publicationVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantSlug": {
+            "type": "string"
+          },
+          "publicationVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "Sistema"
+    },
+    {
+      "name": "Público"
     }
   ]
 }
