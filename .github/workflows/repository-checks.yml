@@ -22,9 +22,15 @@ jobs:
       - name: Validate Claude kit structure
         run: python scripts/validate_kit.py
 
-  storefront:
+  # O check obrigatório "storefront" é o agregador no fim deste bloco. O trabalho pesado foi dividido em:
+  #  - storefront-checks: tudo que não é E2E (typecheck, lint, vitest, exportação estática, test:tz, build normal, etc.);
+  #  - storefront-e2e (i/N): o Playwright completo (desktop + mobile, axe) repartido em N shards, cada um num runner próprio
+  #    que builda sozinho as 5 configurações servidas pelo E2E (mesmos comandos e variáveis de antes; sem reaproveitar build
+  #    entre jobs, para não haver contaminação por basePath/export nem dependência de artefato).
+  storefront-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Antes o job inteiro tinha 30 min (E2E ~18 min). Sem o E2E este job leva ~4 min; 15 min dá folga para npm ci lento.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,6 +50,54 @@ jobs:
           CATALOG_ENV: preview
       - name: Exportação estática (preview, GitHub Pages)
         run: npm run build:static
+        env:
+          CATALOG_ENV: preview
+      - name: Conferir exportação estática (arquivos, basePath e navegação sem 404)
+        run: npm run check:static -w apps/storefront
+        env:
+          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
+      - name: Exportação estática da fixture indexável e conferência de robots/sitemap/canonical
+        run: |
+          npm run build:static
+          npm run check:static -w apps/storefront
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: e2e/fixtures/loja-gama.json
+          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
+          EXPECT_INDEXABLE: "1"
+      - name: Unit tests em outros fusos
+        run: npm run test:tz -w apps/storefront
+      - name: Garantir que o build normal não foi contaminado pelo export (basePath)
+        run: npm run check:normal-build -w apps/storefront
+        env:
+          CATALOG_ENV: preview
+      - name: Build de producao deve falhar com dados de demonstracao
+        shell: bash
+        run: |
+          if CATALOG_ENV=production npm run build; then
+            echo 'ERRO: build de producao aceitou configuracao de demonstracao'; exit 1
+          fi
+
+  storefront-e2e:
+    name: storefront-e2e (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    # Cada shard leva ~3 min de setup (npm ci, 5 builds, Chromium) + ~1/N dos ~18 min de testes. 20 min cobre desbalanceamento
+    # entre shards e o retry de 1 vez do CI sem esconder travamentos (antes: 30 min para tudo).
+    timeout-minutes: 20
+    strategy:
+      # Todos os shards terminam mesmo se um falhar: o log mostra todas as falhas de uma vez.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build (preview/demo)
+        run: npm run build
         env:
           CATALOG_ENV: preview
       - name: Build da fixture de E2E (loja com produtos e WhatsApp)
@@ -70,42 +124,44 @@ jobs:
           CATALOG_ENV: preview
           SITE_CONFIG_PATH: e2e/fixtures/loja-cardapio-busca.json
           NEXT_DIST_DIR: .next-busca
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: apps/storefront
-      - name: Conferir exportação estática (arquivos, basePath e navegação sem 404)
-        run: npm run check:static -w apps/storefront
-        env:
-          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
-      - name: Exportação estática da fixture indexável e conferência de robots/sitemap/canonical
-        run: |
-          npm run build:static
-          npm run check:static -w apps/storefront
-        env:
-          CATALOG_ENV: preview
-          SITE_CONFIG_PATH: e2e/fixtures/loja-gama.json
-          NEXT_PUBLIC_BASE_PATH: /empadas-previews/lena
-          EXPECT_INDEXABLE: "1"
-      - name: Unit tests em outros fusos
-        run: npm run test:tz -w apps/storefront
-      - name: Garantir que o build normal não foi contaminado pelo export (basePath)
+      - name: Garantir que o build normal não está contaminado (basePath/export)
         run: npm run check:normal-build -w apps/storefront
         env:
           CATALOG_ENV: preview
-      - name: E2E (mobile e desktop, axe)
-        run: npm run test:e2e
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/storefront
+      - name: E2E (mobile e desktop, axe) - shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        working-directory: apps/storefront
       - name: Upload de evidencias do E2E em falha
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-results
+          name: e2e-results-shard-${{ matrix.shard }}
           path: apps/storefront/e2e/results
           if-no-files-found: ignore
-      - name: Build de producao deve falhar com dados de demonstracao
+
+  # Check agregado obrigatório (nome exato "storefront"; deve ser o exigido na proteção do main).
+  # if: always() faz o job rodar mesmo quando um need falha, é cancelado ou é pulado; sem isso ele seria "skipped", que
+  # o GitHub trata como sucesso para checks obrigatórios. A verificação abaixo exige "success" explícito de CADA need.
+  storefront:
+    needs: [storefront-checks, storefront-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos os jobs do storefront (checks e todos os shards do E2E) devem ter passado
         shell: bash
+        env:
+          RESULT_CHECKS: ${{ needs.storefront-checks.result }}
+          RESULT_E2E: ${{ needs.storefront-e2e.result }}
         run: |
-          if CATALOG_ENV=production npm run build; then
-            echo 'ERRO: build de producao aceitou configuracao de demonstracao'; exit 1
+          echo "storefront-checks: $RESULT_CHECKS"
+          echo "storefront-e2e (todos os shards): $RESULT_E2E"
+          if [ "$RESULT_CHECKS" != "success" ] || [ "$RESULT_E2E" != "success" ]; then
+            echo 'ERRO: storefront-checks e todos os shards de storefront-e2e precisam concluir com success (falha, cancelado ou pulado reprova).'
+            exit 1
           fi
 
   api:
