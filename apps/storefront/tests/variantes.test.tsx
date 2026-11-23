@@ -29,6 +29,7 @@ import {
   buildOrderMessage,
   emptyOrderState,
   orderTotals,
+  unpricedNote,
   parseOrderState,
   serializeOrderState,
   validateOrder,
@@ -334,6 +335,41 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     expect(html).not.toContain("Consulte");
     expect(html.replace(/Preços? a confirmar/g, "")).not.toContain("a confirmar"); // só os Doces dizem "Preço(s) a confirmar"
     expect(html.replace(/ /g, " ")).toContain("R$ 5,00 por unidade");
+  });
+
+  it("Doces: 3 empadas doces sem preço/descrição/variantes inventados, 'Preço a confirmar' recuado (pr pend) e primeira categoria", () => {
+    expect([...demo.categories].sort((a, b) => a.sortOrder - b.sortOrder).map((c) => c.name)).toEqual(["Doces", "Tortas doces", "Empadas", "Quiches"]);
+    const doces = demo.products.filter((p) => p.categoryKeys.includes("doces"));
+    expect(doces.map((p) => p.orderName)).toEqual(["Empada de Morango", "Empada de Maracujá", "Empada de Limão"]);
+    for (const p of doces) {
+      expect(p).toMatchObject({ priceCents: null, description: null, status: "PUBLISHED", pendingFlavor: false });
+      expect(p.variants).toEqual([]);
+      expect(p.images).toEqual([]);
+    }
+    const html = renderToStaticMarkup(<Storefront config={demo} page="menu" />);
+    expect((html.match(/class="pr pend"/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(html).not.toMatch(/class="pr"[^>]*>Preço a confirmar/);
+  });
+
+  it("Doces no pedido: só Doces diz que ainda não têm preço; misto mostra 'Itens com preço' e nunca um total completo", () => {
+    const only = orderTotals(demo, state({ "empada-doce-morango": 6 }));
+    expect(only).toMatchObject({ totalCents: null, partialCents: null, unpricedCount: 1, unpricedCategories: ["Doces"] });
+    expect(unpricedNote(only)).toBe("Os Doces ainda estão sem preço; a Lena informa o valor na conversa.");
+    const mixedState = state({ "empada-doce-limao": 2, "empada-frango-cremoso~individual": 12 });
+    const mixed = orderTotals(demo, mixedState);
+    expect(mixed).toMatchObject({ totalCents: null, partialCents: 6000, unpricedCount: 1 });
+    const note = unpricedNote(mixed)!.replace(NBSP, " ");
+    expect(note).toBe("Itens com preço: R$ 60,00 · Doces: preço a confirmar.");
+    expect(note).not.toMatch(/total/i);
+    expect(unpricedNote(orderTotals(demo, state({ "empada-frango-cremoso~individual": 2 })))).toBeNull();
+  });
+
+  it("Doces na mensagem: linha marcada '(preço a confirmar)', sem total estimado e sem valor inventado para o Doce", () => {
+    const msg = buildOrderMessage(demo, state({ "empada-doce-morango": 6, "empada-frango-cremoso~individual": 2 }));
+    expect(msg).toContain("6 × Empada de Morango (preço a confirmar)");
+    expect(msg).toContain("2 × Empada de Frango Cremoso (Individual)\n");
+    expect(msg).not.toContain("Empada de Frango Cremoso (Individual) (preço a confirmar)");
+    expect(msg).not.toContain("Total estimado");
   });
 
   it("a descrição é do produto e não se repete por variante; peso do coquetel da torta não aparece", () => {

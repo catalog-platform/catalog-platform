@@ -43,6 +43,7 @@ import {
   firstErrorField,
   minOrderDate,
   orderTotals,
+  unpricedNote,
   allOrderLines,
   lineIssue,
   lineNotice,
@@ -231,7 +232,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const summary =
     totals.units === 0
       ? "Escolha os sabores."
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}` : ""}.`;
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}` : ""}.`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
     if (persist) writeStorage(config, state);
@@ -776,7 +777,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                               ))}
                             </>
                           )}
-                          {consult && variantPrice(v, showExample) === null && <small className="ob-consult">{CONSULT_WHATSAPP_TEXT}</small>}
+                          {consult && variantPrice(v, showExample) === null && <small className="ob-consult">Preço a confirmar</small>}
                         </div>
                         <div className="ob-step">
                           <button
@@ -902,11 +903,18 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </span>
             </>
           )}
-          {totals.needsConsult && (
+          {totals.unpricedCount > 0 ? (
             <>
               {" · "}
-              <span>Valor: {CONSULT_WHATSAPP_TEXT}</span>
+              <span data-testid="ob-unpriced">{unpricedNote(totals)}</span>
             </>
+          ) : (
+            totals.needsConsult && (
+              <>
+                {" · "}
+                <span>Valor: {CONSULT_WHATSAPP_TEXT}</span>
+              </>
+            )
           )}
         </p>
         <p className="ob-warn" role={qtyWarnKey !== null ? undefined : "status"}>

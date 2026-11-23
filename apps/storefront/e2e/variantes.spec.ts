@@ -89,8 +89,8 @@ test.describe("fixture com variantes (:3104)", () => {
     // preço pendente: sem total, "consulte pelo WhatsApp"
     await page.getByRole("button", { name: "Aumentar Torta B Teste (Grande)" }).click();
     await expect(preview(page)).not.toContainText("Total estimado");
-    await expect(page.locator(".ob-totals")).toContainText("consulte pelo WhatsApp");
-    await expect(page.locator("#item-torta-b\\~grande")).toContainText("consulte pelo WhatsApp");
+    await expect(page.locator(".ob-totals")).toContainText("preço a confirmar");
+    await expect(page.locator("#item-torta-b\\~grande")).toContainText("Preço a confirmar");
   });
 
   test("caixa fechada: primeiro + vai ao mínimo; abaixo dele a mensagem aparece; sem regra nada é inventado", async ({ page }) => {
@@ -289,6 +289,51 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(await noOverflow(page)).toBe(true);
   });
 
+  test("Doces: 'Preço a confirmar' recua em relação ao nome (menor, mais leve) e mantém contraste >= 4,5:1 em 320 px e fonte 160%", async ({ page }) => {
+    const measure = () =>
+      page.evaluate(() => {
+        const li = document.querySelector("#cat-doces li.product")!;
+        const name = li.querySelector("h3")!;
+        const pr = li.querySelector(".pr.pend")!;
+        const fs = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+        const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
+        const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        // cor do texto composta sobre o papel do talão
+        let bgEl: Element | null = pr;
+        let bg = [255, 255, 255];
+        while (bgEl) {
+          const c = parse(getComputedStyle(bgEl).backgroundColor);
+          if (c.length >= 3 && (c[3] ?? 1) > 0.9) { bg = c; break; }
+          bgEl = bgEl.parentElement;
+        }
+        const fgc = parse(getComputedStyle(pr).color);
+        const a = fgc[3] ?? 1;
+        const fg = [0, 1, 2].map((i) => fgc[i]! * a + bg[i]! * (1 - a));
+        const l1 = lum(fg[0]!, fg[1]!, fg[2]!);
+        const l2 = lum(bg[0]!, bg[1]!, bg[2]!);
+        return {
+          prSize: fs(pr),
+          nameSize: fs(name),
+          prWeight: Number(getComputedStyle(pr).fontWeight),
+          nameWeight: Number(getComputedStyle(name).fontWeight),
+          ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05),
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        };
+      });
+    await page.setViewportSize({ width: 320, height: 740 });
+    for (const pct of [100, 160]) {
+      await page.goto("/cardapio?cat=doces");
+      await page.addStyleTag({ content: `html{font-size:${pct}% !important}` });
+      const m = await measure();
+      expect(m.prSize).toBeLessThanOrEqual(m.nameSize * 0.9);
+      expect(m.prWeight).toBeLessThanOrEqual(500);
+      expect(m.prWeight).toBeLessThan(m.nameWeight);
+      expect(m.ratio).toBeGreaterThanOrEqual(4.5);
+      expect(m.overflow).toBe(false);
+    }
+  });
+
   test("Doces no pedido: mensagem sem valor, sem total estimado, aviso de consulta", async ({ page }) => {
     await page.clock.setFixedTime(NOW);
     await openOrder(page);
@@ -298,7 +343,14 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     const text = norm(await preview(page).textContent());
     expect(text).toContain("2 × Empada de Morango");
     expect(text).not.toContain("Total estimado");
-    await expect(page.locator(".ob-totals")).toContainText("consulte pelo WhatsApp");
+    expect(text).toContain("(preço a confirmar)");
+    await expect(page.locator("#item-empada-doce-morango")).toContainText("Preço a confirmar");
+    await expect(page.locator(".ob-totals")).toContainText("Itens com preço: R$ 5,00 · Doces: preço a confirmar.");
+    await expect(page.locator(".ob-totals")).not.toContainText("Total estimado");
+    await qty(page, "Empada de Frango Cremoso (Individual)").fill("0");
+    await expect(page.locator(".ob-totals")).toContainText("Os Doces ainda estão sem preço; a Lena informa o valor na conversa.");
+    await expect(page.locator(".ob-totals")).not.toContainText("R$");
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(/Os Doces ainda estão sem preço/, { timeout: 4000 });
     expect(await axe(page)).toEqual([]);
   });
 

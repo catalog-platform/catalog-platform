@@ -112,8 +112,8 @@ describe("buildOrderMessage", () => {
   });
   it("totais e plural", () => {
     const c = cfg();
-    expect(orderTotals(c, state({ quantities: { "trad-1": 6, "esp-2": 1 } }))).toEqual({ units: 7, totalCents: 4008, example: false, needsConsult: false });
-    expect(orderTotals(c, state())).toEqual({ units: 0, totalCents: null, example: false, needsConsult: false });
+    expect(orderTotals(c, state({ quantities: { "trad-1": 6, "esp-2": 1 } }))).toMatchObject({ units: 7, totalCents: 4008, example: false, needsConsult: false, partialCents: null, unpricedCount: 0 });
+    expect(orderTotals(c, state())).toMatchObject({ units: 0, totalCents: null, example: false, needsConsult: false });
     expect(pluralUnits(c, 1)).toBe("1 empada");
     expect(pluralUnits(c, 12)).toBe("12 empadas");
     expect(clampQuantity(Number.NaN)).toBe(0);
