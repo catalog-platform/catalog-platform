@@ -39,5 +39,4 @@ GRANT USAGE ON SCHEMA public TO catalog_app, catalog_auth, catalog_definer, cata
 
 CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION catalog_migrator;
 GRANT USAGE ON SCHEMA app TO catalog_app, catalog_auth, catalog_definer, catalog_retention;
--- CREATE e exigido para ALTER FUNCTION ... OWNER TO catalog_definer; o papel e NOLOGIN e so e alcancado via SET ROLE do migrator.
-GRANT CREATE ON SCHEMA app TO catalog_definer;
+-- CREATE para catalog_definer (exigido por ALTER FUNCTION ... OWNER TO) e concedido e revogado DENTRO da migration 0001.

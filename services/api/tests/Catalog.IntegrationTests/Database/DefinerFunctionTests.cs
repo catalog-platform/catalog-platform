@@ -215,7 +215,7 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
             seen++;
             Assert.Equal("catalog_definer", reader2.GetString(1));
             Assert.True(reader2.GetBoolean(2));
-            Assert.Contains("search_path=pg_catalog, public", reader2.GetString(3), StringComparison.Ordinal);
+            Assert.Contains("search_path=pg_catalog, public, pg_temp", reader2.GetString(3), StringComparison.Ordinal);
             Assert.False(reader2.GetBoolean(4));
             Assert.False(reader2.GetBoolean(5));
             Assert.False(reader2.GetBoolean(6));

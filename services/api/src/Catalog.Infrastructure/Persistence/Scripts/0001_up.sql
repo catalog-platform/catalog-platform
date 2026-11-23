@@ -219,7 +219,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON app_user_claim, app_user_login, app_user
 GRANT SELECT, INSERT ON auth_event TO catalog_auth;
 -- catalog_auth nao recebe NENHUM grant em tenant, tenant_domain, tenant_membership, tenant_invitation, platform_*, audit_log, service_client.
 
-REVOKE DELETE ON tenant, tenant_domain FROM catalog_app;
+-- I2: tenant e tenant_domain nao tem RLS; catalog_app so le. Escritas de plataforma entram na S5c (funcao definer/papel proprio).
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON tenant, tenant_domain FROM catalog_app;
 REVOKE ALL ON service_client FROM catalog_app;
 GRANT SELECT ON service_client TO catalog_app;
 
@@ -267,7 +268,28 @@ CREATE POLICY g_operator ON platform_access_grant FOR SELECT TO catalog_app USIN
 CREATE POLICY g_tenant_sel ON platform_access_grant FOR SELECT TO catalog_app USING (tenant_id = (SELECT app.current_tenant_id()));
 CREATE POLICY g_tenant_upd ON platform_access_grant FOR UPDATE TO catalog_app
   USING (tenant_id = (SELECT app.current_tenant_id()))
-  WITH CHECK (tenant_id = (SELECT app.current_tenant_id()) AND (SELECT app.can_write()));
+  WITH CHECK (
+    tenant_id = (SELECT app.current_tenant_id())
+    AND (SELECT app.can_write())
+    -- I3: so um owner ATIVO do tenant atualiza grants, e so pode se registrar como aprovador (nunca outro uuid).
+    AND EXISTS (SELECT 1 FROM tenant_membership m
+                 WHERE m.tenant_id = platform_access_grant.tenant_id AND m.user_id = (SELECT app.current_user_id())
+                   AND m.role = 'owner' AND m.status = 'active')
+    AND (approved_by_owner_id IS NULL OR approved_by_owner_id = (SELECT app.current_user_id())));
+
+-- I3: transicoes de status validas (requested -> approved/revoked/expired; approved -> revoked/expired; estados finais nao mudam).
+CREATE FUNCTION app.grant_status_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
+       (OLD.status = 'requested' AND NEW.status IN ('approved', 'revoked', 'expired'))
+    OR (OLD.status = 'approved' AND NEW.status IN ('revoked', 'expired'))) THEN
+    RAISE EXCEPTION 'GRANT_STATUS_TRANSITION_INVALID' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END
+$$;
+CREATE TRIGGER trg_grant_status_guard BEFORE UPDATE ON platform_access_grant
+  FOR EACH ROW EXECUTE FUNCTION app.grant_status_guard();
 
 -- platform_audit_log: INSERT livre a catalog_app; SELECT so quando o usuario do contexto e operador
 CREATE POLICY p_ins ON platform_audit_log FOR INSERT TO catalog_app WITH CHECK (true);
@@ -295,7 +317,7 @@ CREATE POLICY d_paudit  ON platform_audit_log FOR INSERT TO catalog_definer WITH
 -- ---------------------------------------------------------------- funcoes SECURITY DEFINER (donas: catalog_definer)
 -- Erros: SQLSTATE CT001 = convite invalido; CT002 = acesso negado; CT003 = parametro invalido; CT004 = tenant inexistente.
 CREATE FUNCTION app.accept_invitation(p_token_hash bytea, OUT o_tenant_id uuid, OUT o_role text)
-  RETURNS record LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  RETURNS record LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   v_user uuid := app.current_user_id();
   v_email text;
@@ -328,7 +350,7 @@ END
 $$;
 
 CREATE FUNCTION app.request_grant(p_tenant_id uuid, p_scope text, p_reason text, p_minutes integer, p_emergency boolean)
-  RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
   v_user uuid := app.current_user_id();
   v_role text;
@@ -362,5 +384,7 @@ $$;
 -- GRANT/REVOKE ANTES de trocar o dono: depois, o migrator (sem INHERIT) nao e mais dono e nao consegue conceder.
 REVOKE EXECUTE ON FUNCTION app.accept_invitation(bytea), app.request_grant(uuid, text, text, integer, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.accept_invitation(bytea), app.request_grant(uuid, text, text, integer, boolean) TO catalog_app;
+GRANT CREATE ON SCHEMA app TO catalog_definer; -- exigido por ALTER OWNER; revogado logo abaixo
 ALTER FUNCTION app.accept_invitation(bytea) OWNER TO catalog_definer;
 ALTER FUNCTION app.request_grant(uuid, text, text, integer, boolean) OWNER TO catalog_definer;
+REVOKE CREATE ON SCHEMA app FROM catalog_definer;

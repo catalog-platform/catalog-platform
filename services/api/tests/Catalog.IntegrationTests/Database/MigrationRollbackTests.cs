@@ -31,7 +31,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
         var up = await CountsAsync(admin);
         Assert.Equal(15L, up.Tables);
-        Assert.Equal(6L, up.Functions); // 4 de contexto + accept_invitation + request_grant
+        Assert.Equal(7L, up.Functions); // 4 de contexto + accept_invitation + request_grant + grant_status_guard
         Assert.Equal(18L, up.Policies);
 
         await DatabaseMigrator.MigrateAsync(migrator, "0", CancellationToken.None);

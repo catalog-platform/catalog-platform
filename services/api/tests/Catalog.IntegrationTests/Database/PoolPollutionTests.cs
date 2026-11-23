@@ -41,8 +41,11 @@ public sealed class PoolPollutionTests(DatabaseFixture db, ITestOutputHelper out
             await using var connection = await source.OpenConnectionAsync().ConfigureAwait(false);
 
             // Sonda: uma conexão que acabou de voltar do pool não pode trazer contexto da requisição anterior.
-            var probe = await Db.ScalarAsync<string>(connection, null, "SELECT current_setting('app.tenant_id', true)").ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(probe))
+            // Sonda dos TRES GUCs do contexto (tenant, usuario e modo de acesso).
+            var probe = await Db.ColumnAsync<string>(connection, null,
+                "SELECT unnest(ARRAY[coalesce(current_setting('app.tenant_id', true), ''), coalesce(current_setting('app.user_id', true), ''), coalesce(current_setting('app.access_mode', true), '')])").ConfigureAwait(false);
+            Assert.Equal(3, probe.Count);
+            if (probe.Any(v => !string.IsNullOrEmpty(v)))
             {
                 Interlocked.Increment(ref leakedSettings);
             }

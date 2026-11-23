@@ -11,6 +11,7 @@ DROP FUNCTION IF EXISTS app.accept_invitation(bytea);
 DROP FUNCTION IF EXISTS app.request_grant(uuid, text, text, integer, boolean);
 RESET ROLE;
 
+DROP FUNCTION IF EXISTS app.grant_status_guard();
 DROP FUNCTION IF EXISTS app.pending_token_hash();
 DROP FUNCTION IF EXISTS app.can_write();
 DROP FUNCTION IF EXISTS app.current_user_id();

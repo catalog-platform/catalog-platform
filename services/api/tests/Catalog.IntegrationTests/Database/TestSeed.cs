@@ -64,18 +64,23 @@ public sealed class TestSeed
             }
         }
 
-        await using var app = db.AppSource(Route.Direct);
-        foreach (var (tenant, slug, name, domain) in new[]
+        // I2: catalog_app nao escreve em tenant/tenant_domain; o seed usa o dono (catalog_migrator).
+        await using (var migrator = db.Source("catalog_migrator", Route.Direct))
+        {
+            foreach (var (tenant, slug, name, domain) in new[]
         {
             (seed.TenantA, "loja-a", "Loja Exemplo", "loja-a.example.test"),
             (seed.TenantB, "loja-b", "Loja Exemplo", "loja-b.example.test"),
         })
         {
-            await Exec(app, "INSERT INTO tenant (id, slug, display_name) VALUES (@id, @slug, @name)",
-                ("id", tenant), ("slug", slug), ("name", name)).ConfigureAwait(false);
-            await Exec(app, "INSERT INTO tenant_domain (tenant_id, hostname, status, is_primary, verified_at) VALUES (@id, @host, 'verified', true, now())",
-                ("id", tenant), ("host", domain)).ConfigureAwait(false);
+                await Exec(migrator, "INSERT INTO tenant (id, slug, display_name) VALUES (@id, @slug, @name)",
+                    ("id", tenant), ("slug", slug), ("name", name)).ConfigureAwait(false);
+                await Exec(migrator, "INSERT INTO tenant_domain (tenant_id, hostname, status, is_primary, verified_at) VALUES (@id, @host, 'verified', true, now())",
+                    ("id", tenant), ("host", domain)).ConfigureAwait(false);
+            }
         }
+
+        await using var app = db.AppSource(Route.Direct);
 
         foreach (var (tenant, owner, editor, token) in new[]
         {
