@@ -103,6 +103,55 @@ public sealed class ReviewRoundTests(DatabaseFixture db)
         Assert.Equal(PostgresErrorCodes.CheckViolation, await ApproveAsync(source, asOwner, grant, Seed.OwnerA));
     }
 
+
+    private async Task<Guid> NewOwnerAsync()
+    {
+        var id = Guid.NewGuid();
+        await using (var auth = db.Source("catalog_auth", Route.Direct))
+        {
+            await TestSeed.InsertUserAsync(auth, id, $"owner2-{id:N}@example.test", null, true);
+        }
+
+        await using var admin = db.AdminSource();
+        await using var cmd = admin.CreateCommand("INSERT INTO tenant_membership (tenant_id, user_id, role) VALUES (@t, @u, 'owner')");
+        cmd.Parameters.AddWithValue("t", Seed.TenantA);
+        cmd.Parameters.AddWithValue("u", id);
+        await cmd.ExecuteNonQueryAsync();
+        return id;
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public async Task I3_segundo_owner_revoga_e_expira_grant_aprovado_por_outro_owner(Route route)
+    {
+        await using var source = db.AppSource(route);
+        var owner2 = new TenantContext(Seed.TenantA, await NewOwnerAsync());
+        var asOwner1 = new TenantContext(Seed.TenantA, Seed.OwnerA);
+
+        var toRevoke = await NewRequestedGrantAsync(Seed.TenantA);
+        Assert.Null(await ApproveAsync(source, asOwner1, toRevoke, Seed.OwnerA));
+        Assert.Null(await Db.SqlStateAsync(source, owner2, "UPDATE platform_access_grant SET status = 'revoked', revoked_at = now() WHERE id = @g", ("g", toRevoke)));
+
+        var toExpire = await NewRequestedGrantAsync(Seed.TenantA);
+        Assert.Null(await ApproveAsync(source, asOwner1, toExpire, Seed.OwnerA));
+        Assert.Null(await Db.SqlStateAsync(source, owner2, "UPDATE platform_access_grant SET status = 'expired' WHERE id = @g", ("g", toExpire)));
+
+        // Aprovar em nome de outro owner continua barrado, e o aprovador gravado não pode ser trocado por revogação.
+        var grant = await NewRequestedGrantAsync(Seed.TenantA);
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, await ApproveAsync(source, asOwner1, grant, owner2.UserId!.Value));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, await ApproveAsync(source, owner2, grant, Seed.OwnerA));
+    }
+
+    [Fact]
+    public async Task I3_aprovar_sem_preencher_o_aprovador_falha_no_CHECK()
+    {
+        await using var source = db.AppSource(Route.Direct);
+        var grant = await NewRequestedGrantAsync(Seed.TenantA);
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, await Db.SqlStateAsync(source, new TenantContext(Seed.TenantA, Seed.OwnerA),
+            "UPDATE platform_access_grant SET status = 'approved' WHERE id = @g", ("g", grant)));
+    }
+
     // ---- Sugestão S3
     [Fact]
     public async Task Definer_nao_tem_CREATE_no_schema_app_depois_da_migration()

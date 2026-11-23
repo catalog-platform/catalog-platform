@@ -271,19 +271,24 @@ CREATE POLICY g_tenant_upd ON platform_access_grant FOR UPDATE TO catalog_app
   WITH CHECK (
     tenant_id = (SELECT app.current_tenant_id())
     AND (SELECT app.can_write())
-    -- I3: so um owner ATIVO do tenant atualiza grants, e so pode se registrar como aprovador (nunca outro uuid).
+    -- I3: so um owner ATIVO do tenant atualiza grants. A regra do aprovador fica no gatilho abaixo (na linha NOVA o uuid do
+    -- aprovador original permanece em revogacoes/expiracoes feitas por outro owner).
     AND EXISTS (SELECT 1 FROM tenant_membership m
                  WHERE m.tenant_id = platform_access_grant.tenant_id AND m.user_id = (SELECT app.current_user_id())
-                   AND m.role = 'owner' AND m.status = 'active')
-    AND (approved_by_owner_id IS NULL OR approved_by_owner_id = (SELECT app.current_user_id())));
+                   AND m.role = 'owner' AND m.status = 'active'));
 
--- I3: transicoes de status validas (requested -> approved/revoked/expired; approved -> revoked/expired; estados finais nao mudam).
+-- I3: transicoes de status validas (requested -> approved/revoked/expired; approved -> revoked/expired; estados finais nao mudam)
+-- e aprovador: se approved_by_owner_id muda, o novo valor tem de ser o usuario do contexto (ninguem aprova em nome de outro owner).
 CREATE FUNCTION app.grant_status_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
   IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
        (OLD.status = 'requested' AND NEW.status IN ('approved', 'revoked', 'expired'))
     OR (OLD.status = 'approved' AND NEW.status IN ('revoked', 'expired'))) THEN
     RAISE EXCEPTION 'GRANT_STATUS_TRANSITION_INVALID' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.approved_by_owner_id IS DISTINCT FROM OLD.approved_by_owner_id
+     AND NEW.approved_by_owner_id IS DISTINCT FROM (SELECT app.current_user_id()) THEN
+    RAISE EXCEPTION 'GRANT_APPROVER_MUST_BE_CALLER' USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
 END
