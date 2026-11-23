@@ -1,6 +1,6 @@
 # Catalog API (.NET 10)
 
-API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
+API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. S2: resolução de tenant. S3: sessão, login e proteções. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
 
 Camadas: `Api -> Application -> Domain`; `Infrastructure -> Application/Domain`. Sem MediatR nem repositório genérico.
 
@@ -49,3 +49,21 @@ Commite o arquivo quando a mudança de contrato for intencional.
 - Snapshot em memória por instância (`TenantResolution:RefreshInterval` 5-60 s, padrão 30 s; `MaxStaleness` padrão 120 s) + purga por `LISTEN tenant_changed` em **conexão direta**: configure `ConnectionStrings__CatalogAppDirect` (papel `catalog_app`, sem pooler). Sem ela, só a recarga periódica.
 - Limites (`PublicSite:*`): 10 falhas de chave/min por origem; 600/min por cliente+host (adquirido PRIMEIRO) e 3000/min por cliente (só para quem passou o do host); 600/min para pedidos que não resolvem (inválidos/desconhecidos). O BFF precisa de cache por host e limite por IP (F2-06). Chave fraca: gere sempre com `openssl rand`; o hash é SHA-256 sem sal (brute-force offline de chave curta; procedimento/CLI da S5c). `Network:ClientIpHeader` (ex.: `Fly-Client-IP`) só atrás de proxy confiável e **obrigatório em produção (a partida falha sem ele)**. Também: `TenantResolution:MinReloadInterval` (padrão 250 ms, máx. 500 ms), `LoadTimeout` (padrão 10 s) e teto de 5 min para `MaxStaleness`.
 - Criar um `service_client` (operação de plataforma, como `catalog_migrator`, fora do git): gere uma chave aleatória e grave **só o hash SHA-256**: `KEY="ck_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"`; `printf %s "$KEY" | openssl dgst -sha256 -binary | xxd -p -c 64`; depois `INSERT INTO service_client (name, environment, key_hash_1) VALUES ('storefront', '<ambiente>', decode('<hex>', 'hex'));`. Rotação: grave a nova em `key_hash_2`, troque no storefront e promova. A chave em texto vai só para o secret store do storefront.
+
+## Sessão, login e proteções (S3)
+Contrato em `docs/07` (seção "Contrato de sessão"); decisões e emendas em `docs/35` (emendas S3).
+- **Segredos por ambiente, nunca no git** (a API **não sobe** com banco configurado sem eles):
+  - `Auth__IdentifierHmacKey`: base64, >= 32 bytes (`openssl rand -base64 32`). Chave do HMAC de `auth_lockout.identifier_hash`; trocar a chave zera, na prática, as contagens.
+  - `DataProtection__Ring`: nome do ambiente (`production`, `staging`, `preview-123`; a-z, 0-9, `-`). `DataProtection__MasterKey`: base64, >= 32 bytes, **uma por ambiente** (previews nunca recebem a de produção). Cifra as chaves do Data Protection guardadas em `data_protection_key`; ticket de um ambiente não vale em outro.
+  - `Cors__AllowedOrigins__0`, `__1`...: origens exatas do admin (`https://admin.<domínio>`); sem `*`, sem barra final, https em produção. Vazia = nenhuma origem cruzada.
+  - `Network__AssumeHttps=true` **no Fly** (o TLS termina no proxy; o antiforgery com cookie `Secure` exige https) e `Network__ClientIpHeader=Fly-Client-IP`.
+- **ICU obrigatório:** a política de senha usa NFKC e `InvariantGlobalization` está **desligado**; a imagem de execução precisa de ICU (a API recusa subir se o NFKC não funcionar).
+- Ajustes (padrões do ADR): `Auth:PasswordIterations` (220000), `Auth:Lockout:{MaxFailures,Window,Duration}` (5, 15 min, 15 min), `Auth:Login:PerOriginPerMinute` (10), `Auth:Session:{UserIdle,UserAbsolute,OperatorIdle,OperatorAbsolute,ValidationInterval}` (2 h, 12 h, 15 min, 4 h, 1 min).
+- **Primeiro usuário (CLI, fora da API):** a senha vem por stdin ou prompt sem eco, **nunca por argumento**.
+  ```bash
+  export ConnectionStrings__CatalogAuth='<catalog_auth, conexão do secret store>' Auth__IdentifierHmacKey='<o mesmo da API>'
+  printf '%s\n' "$SENHA" | dotnet run --project src/Catalog.Cli -- create-user --email pessoa@exemplo.com            # usuário de tenant
+  dotnet run --project src/Catalog.Cli -- create-user --email operador@exemplo.com --operator                       # operador (prompt)
+  ```
+  A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). O MFA obrigatório do operador entra com a S5a: até lá não use a conta de operador.
+- Migration 0003 (`auth_lockout.window_started_at` e CHECKs de `identifier_hash`): aditiva, reverso testado em `0003_down.sql`.
