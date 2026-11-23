@@ -43,6 +43,7 @@ builder.Services.Configure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptio
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCatalogPersistence();
 builder.Services.AddTenantResolution();
+builder.Services.AddCatalogAuthHttp(builder.Environment);
 // A geração do OpenAPI no build sobe o app (ambiente padrão = Production) sem configuração de rede: não é uma partida real.
 var isOpenApiBuildTool = string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "GetDocument.Insider", StringComparison.Ordinal);
 builder.Services.AddOptions<ClientOriginOptions>()
@@ -90,6 +91,17 @@ builder.Services.AddOpenApi("v1", options =>
 
 var app = builder.Build();
 
+// TLS termina no proxy: sem isto o antiforgery (cookie Secure) recusa a requisição http recebida da borda.
+app.Use((context, next) =>
+{
+    if (context.RequestServices.GetRequiredService<IOptions<ClientOriginOptions>>().Value.AssumeHttps)
+    {
+        context.Request.Scheme = Uri.UriSchemeHttps;
+    }
+
+    return next(context);
+});
+
 // Ordem: log (vê o status final) -> handler global -> host -> limites -> timeout -> endpoints.
 app.UseMiddleware<PublicNoStoreMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
@@ -97,6 +109,13 @@ app.UseExceptionHandler();
 app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseMiddleware<RequestLimitsMiddleware>();
 app.UseRequestTimeouts();
+
+// Sessão: CORS (allowlist) -> cache privado -> autenticação -> CSRF (Origin + token) -> autorização.
+app.UseCors(AuthHttpSetup.CorsPolicy);
+app.UseMiddleware<AuthNoStoreMiddleware>();
+app.UseAuthentication();
+app.UseMiddleware<CsrfMiddleware>();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
@@ -106,6 +125,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 app.MapHealthEndpoints();
 app.MapV1Endpoints();
 app.MapPublicSiteEndpoints();
+app.MapSessionEndpoints();
 
 foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
 {

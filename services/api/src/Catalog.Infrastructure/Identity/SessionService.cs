@@ -1,0 +1,111 @@
+using System.Security.Claims;
+using Catalog.Application.Auth;
+using Catalog.Application.Errors;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+
+namespace Catalog.Infrastructure.Identity;
+
+/// <summary>Casos de uso de sessão: login, logout e "sair de todos". Só este tipo toca no cookie de sessão.</summary>
+public sealed class SessionService(
+    LoginService login,
+    UserManager<AppUser> users,
+    SignInManager<AppUser> signIn,
+    IAuthEventWriter events,
+    TimeProvider time,
+    IOptions<AuthOptions> options)
+{
+    public const string SessionCookieName = "__Host-cat.sid";
+    public const string TwoFactorCookieName = "__Host-cat.2fa";
+
+    /// <summary>
+    /// Autentica e emite o ticket. Erro <c>AUTH_INVALID_CREDENTIALS</c> é idêntico para toda causa de recusa. Com 2º fator ativo
+    /// grava só o cookie intermediário <c>__Host-cat.2fa</c> (5 min) e devolve <c>AUTH_MFA_REQUIRED</c>; a verificação do código é da S5a.
+    /// </summary>
+    public async Task<Result<Guid>> LoginAsync(HttpContext http, string? email, string? password, string? ip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var verified = await login.VerifyAsync(email, password, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        if (!verified.IsSuccess)
+        {
+            return Result<Guid>.Fail(verified.Error!);
+        }
+
+        var user = verified.Value.User;
+        var now = time.GetUtcNow();
+        var session = options.Value.Session;
+
+        if (user.TwoFactorEnabled)
+        {
+            var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
+            identity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString()));
+            await http.SignInAsync(
+                IdentityConstants.TwoFactorUserIdScheme,
+                new ClaimsPrincipal(identity),
+                new AuthenticationProperties { IsPersistent = false, IssuedUtc = now, ExpiresUtc = now + session.TwoFactorCookie }).ConfigureAwait(false);
+            await events.WriteAsync(AuthEventKinds.TwoFactorRequired, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+            return Result<Guid>.Fail(ErrorCatalog.Get(ErrorCodes.AuthMfaRequired));
+        }
+
+        var principal = await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false);
+        ((ClaimsIdentity)principal.Identity!).AddClaim(SessionClaims.Timestamp(SessionClaims.AuthStartUtc, now));
+        var idle = user.IsOperator ? session.OperatorIdle : session.UserIdle;
+        await http.SignInAsync(
+            IdentityConstants.ApplicationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = false, AllowRefresh = true, IssuedUtc = now, ExpiresUtc = now + idle }).ConfigureAwait(false);
+        http.User = principal; // o token antiforgery regenerado a seguir precisa nascer já atrelado à nova identidade
+
+        await events.WriteAsync(AuthEventKinds.LoginSucceeded, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        return Result<Guid>.Ok(user.Id);
+    }
+
+    /// <summary>
+    /// Apaga o cookie. NÃO invalida um ticket já copiado: o stamp é por usuário (ADR B3 [A]); só "sair de todos", troca de senha
+    /// ou desativação o rotacionam.
+    /// </summary>
+    public async Task LogoutAsync(HttpContext http, string? ip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var userId = ReadUserId(http.User);
+        await ClearCookiesAsync(http).ConfigureAwait(false);
+        http.User = new ClaimsPrincipal(new ClaimsIdentity());
+        await events.WriteAsync(AuthEventKinds.Logout, userId, null, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Rotaciona o SecurityStamp do usuário: todo ticket emitido antes é recusado em até <c>ValidationInterval</c> (1 min).</summary>
+    public async Task<Result> LogoutAllAsync(HttpContext http, string? ip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var user = await users.GetUserAsync(http.User).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var update = await users.UpdateSecurityStampAsync(user).ConfigureAwait(false);
+        if (!update.Succeeded)
+        {
+            throw new InvalidOperationException("Falha ao rotacionar o SecurityStamp.");
+        }
+
+        await ClearCookiesAsync(http).ConfigureAwait(false);
+        http.User = new ClaimsPrincipal(new ClaimsIdentity());
+        await events.WriteAsync(AuthEventKinds.LogoutAll, user.Id, null, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        return Result.Ok();
+    }
+
+    private static async Task ClearCookiesAsync(HttpContext http)
+    {
+        await http.SignOutAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
+        if (http.Request.Cookies.ContainsKey(TwoFactorCookieName))
+        {
+            await http.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme).ConfigureAwait(false);
+        }
+    }
+
+    private static Guid? ReadUserId(ClaimsPrincipal? principal) =>
+        Guid.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+}

@@ -135,6 +135,209 @@
           }
         }
       }
+    },
+    "/api/v1/session/csrf": {
+      "get": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Emite o token antiforgery (cookie __Host-cat.csrf + valor para X-XSRF-TOKEN).",
+        "description": "Anônimo. Chame antes do login e depois de qualquer login ou logout (o token é atrelado à identidade).",
+        "operationId": "GetCsrfToken",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/login": {
+      "post": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Autentica com e-mail e senha e abre a sessão (cookie __Host-cat.sid).",
+        "description": "Recusa de credencial, conta inexistente, bloqueada ou e-mail não confirmado devolvem a MESMA resposta 401 AUTH_INVALID_CREDENTIALS. Com 2º fator ativo devolve 401 AUTH_MFA_REQUIRED e o cookie __Host-cat.2fa (5 min).",
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LoginRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/logout": {
+      "post": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Apaga o cookie de sessão. Não invalida um ticket já copiado (ADR B3 [A]).",
+        "operationId": "Logout",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session/logout-all": {
+      "post": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Sair de todos os dispositivos: rotaciona o SecurityStamp (tickets antigos caem em até 2 min).",
+        "operationId": "LogoutAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/session": {
+      "get": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Dados mínimos da sessão atual.",
+        "operationId": "GetSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -183,6 +386,54 @@
           }
         }
       },
+      "CsrfResponse": {
+        "required": [
+          "requestToken"
+        ],
+        "type": "object",
+        "properties": {
+          "requestToken": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LoginResponse": {
+        "required": [
+          "userId",
+          "requestToken"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestToken": {
+            "type": "string"
+          }
+        }
+      },
       "PingResponse": {
         "required": [
           "version",
@@ -218,6 +469,27 @@
             "format": "int64"
           }
         }
+      },
+      "SessionResponse": {
+        "required": [
+          "userId",
+          "authStartUtc",
+          "isOperator"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authStartUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isOperator": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
@@ -227,6 +499,9 @@
     },
     {
       "name": "Público"
+    },
+    {
+      "name": "Sessão"
     }
   ]
 }
