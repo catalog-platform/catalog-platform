@@ -27,6 +27,12 @@ internal sealed class TestEndpoints : IEndpointContributor
             return Results.Ok();
         }).ExcludeFromDescription();
 
+        // Rota de TENANT de teste (as reais chegam na S4): exige sessão. A chave de serviço NÃO pode autorizá-la.
+        endpoints.MapGet("/api/v1/tenant/__probe", (HttpContext context) =>
+            context.Request.Headers["X-Test-Session"] == "valid"
+                ? Results.Ok()
+                : new ProblemResult(Catalog.Application.Errors.ErrorCatalog.Get(Catalog.Application.Errors.ErrorCodes.AuthSessionExpired))).ExcludeFromDescription();
+
         endpoints.MapGet("/__test/items/{id}", (string id) => Results.Ok(id)).ExcludeFromDescription();
 
         endpoints.MapPost("/__test/echo", (HttpContext context, ILogger<TestEndpoints> logger) =>

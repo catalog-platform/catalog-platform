@@ -24,4 +24,7 @@ public static class ErrorCodes
     // Extras à tabela do ADR (limites da API, seção I11): ver PR da S0.
     public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
     public const string RequestTimeout = "REQUEST_TIMEOUT";
+
+    // Extra da S2: snapshot de resolucao de tenant ainda nao carregado ou vencido (falha fechada, 503).
+    public const string ServiceUnavailable = "SERVICE_UNAVAILABLE";
 }

@@ -56,6 +56,23 @@ public async Task<Result<ProductDto>> RenameProduct(
 | DOMAIN_NOT_VERIFIED | 409 | Confirme a propriedade do domínio antes de ativá-lo. |
 | PAYLOAD_TOO_LARGE | 413 | O conteúdo enviado é grande demais. (limite de corpo da API, ADR-0003 f) |
 | REQUEST_TIMEOUT | 408 | A solicitação demorou demais. Tente novamente. (limite de tempo da API, ADR-0003 f) |
+| SERVICE_KEY_INVALID | 401 | Credencial de serviço inválida. (`X-Service-Key` ausente, errada ou de cliente desativado; ADR-0003 c, S2) |
+| SITE_NOT_FOUND | 404 | Site não encontrado. (host desconhecido, pendente, removido, tenant suspenso ou em offboarding: sempre a mesma resposta; S2) |
+| HOST_INVALID | 400 | Endereço do site inválido. (`X-Catalog-Host` com lista, `@`, `#`, `/`, `\`, controle, vazio ou > 253 caracteres; S2) |
+| RATE_LIMITED | 429 | Muitas solicitações. Tente novamente em instantes. (com `Retry-After`; por service_client, por service_client + host e por origem de falhas de chave; S2) |
+| SERVICE_UNAVAILABLE | 503 | Serviço temporariamente indisponível. Tente novamente. (extra da S2: snapshot de resolução de tenant ainda não carregado, limpo na reconexão do listener ou vencido; falha fechada) |
+
+## Contrato público de resolução (F2-01 S2)
+```
+GET /api/v1/public/site
+  X-Service-Key: <chave do service_client>      # única credencial aceita; cookie/sessão/Authorization são ignorados
+  X-Catalog-Host: <host verificado pela hospedagem>
+200 {"tenantSlug":"loja-a","publicationVersion":1}
+```
+- Servidor-a-servidor (BFF do storefront). O tenant vem **só** de `X-Catalog-Host`; `Host`, `X-Forwarded-Host`, `Forwarded` e qualquer `tenantId` (query, corpo, cabeçalho) são ignorados.
+- `tenantSlug` é o identificador público (único, já usado nas rotas públicas); o id interno do tenant nunca sai. `publicationVersion` começa em 1 e muda a cada publicação.
+- Respostas com `Cache-Control: no-store`. Desconhecido/pendente/removido/suspenso/offboarding: `404 SITE_NOT_FOUND` idêntico (exceto `traceId`).
+- A chave de serviço **não** autoriza `/api/v1/tenant/*` (nem nenhuma rota fora de `/api/v1/public/*`).
 
 ## Contrato inicial (F2)
 ```

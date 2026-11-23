@@ -5,6 +5,7 @@ using Catalog.Api.Http;
 using Catalog.Api.Observability;
 using Catalog.Application.Errors;
 using Catalog.Infrastructure.Persistence;
+using Catalog.Infrastructure.PublicSite;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Options;
@@ -41,6 +42,9 @@ builder.Services.Configure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptio
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCatalogPersistence();
+builder.Services.AddTenantResolution();
+builder.Services.AddOptions<ClientOriginOptions>().BindConfiguration(ClientOriginOptions.SectionName);
+builder.Services.AddSingleton<ClientOrigin>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -91,6 +95,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 
 app.MapHealthEndpoints();
 app.MapV1Endpoints();
+app.MapPublicSiteEndpoints();
 
 foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
 {

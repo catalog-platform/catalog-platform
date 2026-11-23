@@ -30,6 +30,9 @@ public class ErrorCatalogTests
         // Extras da S0 (limites da API), fora da tabela do ADR.
         { "PAYLOAD_TOO_LARGE", 413, "O conteúdo enviado é grande demais." },
         { "REQUEST_TIMEOUT", 408, "A solicitação demorou demais. Tente novamente." },
+
+        // Extra da S2 (snapshot de resolução indisponível).
+        { "SERVICE_UNAVAILABLE", 503, "Serviço temporariamente indisponível. Tente novamente." },
     };
 
     private static string[] ConstantCodes() =>

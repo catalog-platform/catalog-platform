@@ -69,11 +69,18 @@ public sealed class DatabaseFixture : IAsyncLifetime
             .WithDatabase(DatabaseName)
             .WithUsername(AdminRole)
             .WithPassword(_passwords[AdminRole])
+            // S2: contagem de consultas medida NO SERVIDOR (pg_stat_statements), independente do código da aplicação.
+            .WithCommand("-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all")
             .Build();
         await _postgres.StartAsync().ConfigureAwait(false);
 
         await BootstrapDatabaseAsync(DatabaseName).ConfigureAwait(false);
         await DatabaseMigrator.MigrateAsync(ConnectionString("catalog_migrator", Route.Direct), null, CancellationToken.None).ConfigureAwait(false);
+        await using (var admin = AdminSource())
+        await using (var extension = admin.CreateCommand("CREATE EXTENSION IF NOT EXISTS pg_stat_statements"))
+        {
+            await extension.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
 
         await StartPgBouncerAsync().ConfigureAwait(false);
 
@@ -114,7 +121,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             "max_prepared_statements = 100",
             "ignore_startup_parameters = extra_float_digits",
             string.Empty);
-        var users = string.Join('\n', new[] { "catalog_app", "catalog_auth" }.Select(r => $"\"{r}\" \"{_passwords[r]}\"")) + "\n";
+        var users = string.Join('\n', new[] { "catalog_app", "catalog_auth", "catalog_migrator" }.Select(r => $"\"{r}\" \"{_passwords[r]}\"")) + "\n";
 
         // Os arquivos (senhas efêmeras) são copiados para dentro do contêiner (sem bind mount: o uid do contêiner
         // não lê pastas temporárias do runner Linux). O overload não obsoleto exige tipos internos do Testcontainers.
@@ -182,6 +189,15 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public NpgsqlDataSource AdminSource(string? database = null) =>
         NpgsqlDataSource.Create(ConnectionString(AdminRole, Route.Direct, database: database));
+
+    /// <summary>Total de execuções de comandos do papel catalog_app vistas pelo SERVIDOR (pg_stat_statements).</summary>
+    public async Task<long> AppStatementCountAsync()
+    {
+        await using var admin = AdminSource();
+        await using var command = admin.CreateCommand(
+            "SELECT COALESCE(SUM(calls), 0)::bigint FROM pg_stat_statements WHERE userid = (SELECT oid FROM pg_roles WHERE rolname = 'catalog_app')");
+        return (long)(await command.ExecuteScalarAsync().ConfigureAwait(false))!;
+    }
 
     public async Task CreateDatabaseAsync(string name)
     {
