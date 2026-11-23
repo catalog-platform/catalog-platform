@@ -53,6 +53,18 @@ test.describe("demo das empadas: bloqueado para buscadores", () => {
     });
   }
 
+  test("nenhum placeholder [...] vaza nos metadados nem no corpo, e a descrição diz que é demonstração", async ({ page }) => {
+    for (const route of ROUTES) {
+      await page.goto(route);
+      const h = await head(page);
+      const meta = [h.description, h.ogDescription, h.ogTitle, h.twTitle].join(" | ");
+      expect(meta, route).not.toMatch(/\[(?!Demonstração\])[^\]]+\]/);
+      expect(meta, route).not.toMatch(/APROVAD/i);
+    }
+    await page.goto("/");
+    expect((await head(page)).description).toMatch(/Demonstração/);
+  });
+
   test("títulos únicos entre as páginas", async ({ page }) => {
     const titles: string[] = [];
     for (const route of ROUTES) {

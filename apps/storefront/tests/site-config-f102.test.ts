@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { publishErrors, validateSiteConfig } from "@/site-config/validate";
 import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import { PAGE_KEYS, pageMetadata, seoIssues } from "@/site-config/seo";
 import { caixaInput, legacyTenantA, tenantA, tenantC } from "./fixtures";
 
 const example = () =>
@@ -164,12 +165,45 @@ describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
     const names = r.config.products.map((p) => p.name);
     expect(names).toEqual(expect.arrayContaining(["Frango Cremoso", "Presunto com Queijo", "Linguiça Blumenau", "Torta Bolada", "Caprese", "Quatro Queijos"]));
     expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.categories.map((c) => c.name)).toEqual(["Empadas", "Tortas doces", "Quiches"]);
+    expect(r.config.categories.map((c) => c.name)).toEqual(["Doces", "Tortas doces", "Empadas", "Quiches"]);
     expect(r.config.products.some((p) => p.pendingFlavor || /confirmar/i.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.products).toHaveLength(12);
+    expect(r.config.products).toHaveLength(15);
     expect(r.config.contact.whatsappE164).toMatch(/^55\d{10,11}$/); // número do demo, lido do config (sem literal no teste)
     expect(formatPhone(r.config.contact.whatsappE164!)).toMatch(/^\(\d{2}\) \d{4,5}-\d{4}$/);
     expect(r.config.isDemo && !r.config.publishable).toBe(true);
     expect(publishErrors(r.config).length).toBeGreaterThan(0); // produção continua bloqueada
+  });
+});
+
+describe("demo da Lena: metadados sem placeholder vazando", () => {
+  it("título, descrição e textos de SEO do demo não têm [...] e dizem que é demonstração", () => {
+    const r = validateSiteConfig(example());
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    expect(r.config.seo.description).not.toMatch(/\[[^\]]+\]/);
+    expect(r.config.seo.description).toMatch(/Demonstração/);
+    expect(seoIssues(r.config)).toEqual([]);
+    for (const page of PAGE_KEYS) {
+      const meta = pageMetadata(r.config, page);
+      expect(String(meta.title)).toMatch(/^\[Demonstração\] /); // o colchete do prefixo é intencional e só existe em demo
+      expect(String(meta.description)).not.toMatch(/\[[^\]]+\]/);
+    }
+  });
+
+  it("produção continua falhando: demo, não publicável, tagline placeholder e canonicalUrl ausente (fail-closed)", () => {
+    const r = validateSiteConfig(example());
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    const errors = publishErrors(r.config).join(" ");
+    expect(errors).toContain("isDemo=true");
+    expect(errors).toContain("publishable=false");
+    expect(errors).toContain("placeholders");
+    expect(errors).toContain("seo.canonicalUrl");
+    expect(errors).toContain("products.empada-doce-morango: priceCents obrigatório"); // Doces sem preço seguem bloqueando produção
+  });
+
+  it("um placeholder voltando à descrição é pego pela validação de SEO e pela publicação", () => {
+    const r = validateSiteConfig({ ...example(), seo: { ...example().seo, description: "[DESCRIÇÃO APROVADA]" } });
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    expect(seoIssues(r.config).join(" ")).toContain("placeholder");
+    expect(publishErrors(r.config).join(" ")).toContain("placeholder");
   });
 });
