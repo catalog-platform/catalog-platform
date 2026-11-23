@@ -123,7 +123,7 @@ jobs:
         run: dotnet restore Catalog.sln
       - name: Build (warnings como erro; regenera openapi/catalog-v1.json)
         run: dotnet build Catalog.sln --configuration Release --no-restore -warnaserror
-      - name: Docker disponivel (Testcontainers: PostgreSQL + PgBouncer)
+      - name: Docker disponivel (Testcontainers com PostgreSQL e PgBouncer)
         working-directory: .
         run: |
           docker version
