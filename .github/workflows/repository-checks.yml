@@ -131,6 +131,9 @@ jobs:
         run: npm run check:normal-build -w apps/storefront
         env:
           CATALOG_ENV: preview
+      - name: TESTE DESCARTAVEL - forca falha do shard 2
+        if: matrix.shard == 2
+        run: exit 1
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/storefront
