@@ -83,6 +83,7 @@ public sealed class PublicApiFactory(DatabaseFixture db, PublicApiOptions? optio
         builder.UseSetting("ConnectionStrings:CatalogApp", db.AppConnectionString(Route.PgBouncer));
         builder.UseSetting("ConnectionStrings:CatalogAuth", db.ConnectionString("catalog_auth", Route.PgBouncer));
         builder.UseSetting("ConnectionStrings:CatalogAppDirect", db.AppConnectionString(Route.Direct));
+        Catalog.IntegrationTests.Auth.AuthHarness.ApplyRequiredSecrets(builder);
         builder.UseSetting("TenantResolution:ListenerEnabled", _options.ListenerEnabled ? "true" : "false");
         builder.UseSetting("TenantResolution:RefreshInterval", TimeSpan.FromSeconds(_options.RefreshSeconds).ToString());
         builder.UseSetting("TenantResolution:MaxStaleness", TimeSpan.FromSeconds(_options.MaxStalenessSeconds).ToString());

@@ -1,4 +1,5 @@
 using Catalog.Api.Http;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -32,6 +33,13 @@ internal sealed class TestEndpoints : IEndpointContributor
             context.Request.Headers["X-Test-Session"] == "valid"
                 ? Results.Ok()
                 : new ProblemResult(Catalog.Application.Errors.ErrorCatalog.Get(Catalog.Application.Errors.ErrorCodes.AuthSessionExpired))).ExcludeFromDescription();
+
+        // Lê o cookie do 2º fator (S3): prova a validade de 5 min sem depender do fluxo de verificação (S5a).
+        endpoints.MapGet("/__test/2fa", async (HttpContext context) =>
+        {
+            var result = await context.AuthenticateAsync(Microsoft.AspNetCore.Identity.IdentityConstants.TwoFactorUserIdScheme);
+            return Results.Ok(new { succeeded = result.Succeeded });
+        }).ExcludeFromDescription();
 
         endpoints.MapGet("/__test/items/{id}", (string id) => Results.Ok(id)).ExcludeFromDescription();
 

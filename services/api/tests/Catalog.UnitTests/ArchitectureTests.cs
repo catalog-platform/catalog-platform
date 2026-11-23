@@ -36,6 +36,8 @@ public partial class ArchitectureTests
         // Api é a raiz de composição: referencia Application e Infrastructure (DI), nunca Domain direto.
         Assert.Equal(["Catalog.Application", "Catalog.Infrastructure"], References("src/Catalog.Api"));
         Assert.Equal(["Catalog.Application", "Catalog.Domain"], References("src/Catalog.Infrastructure"));
+        // S3: a CLI do bootstrap e raiz de composicao propria, fora da API (sem referencia a Api nem ao Domain).
+        Assert.Equal(["Catalog.Application", "Catalog.Infrastructure"], References("src/Catalog.Cli"));
     }
 
     [GeneratedRegex(@"\b(DateTime|DateTimeOffset)\s*\.\s*(UtcNow|Now|Today)\b", RegexOptions.CultureInvariant, 1000)]
