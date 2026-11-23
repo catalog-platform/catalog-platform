@@ -54,6 +54,8 @@ public async Task<Result<ProductDto>> RenameProduct(
 | STOCK_INSUFFICIENT | 409 | Estoque insuficiente para esta alteração. |
 | STOCK_VERSION_CONFLICT | 409 | O estoque foi alterado por outra pessoa. Atualize e tente novamente. |
 | DOMAIN_NOT_VERIFIED | 409 | Confirme a propriedade do domínio antes de ativá-lo. |
+| PAYLOAD_TOO_LARGE | 413 | O conteúdo enviado é grande demais. (limite de corpo da API, ADR-0003 f) |
+| REQUEST_TIMEOUT | 408 | A solicitação demorou demais. Tente novamente. (limite de tempo da API, ADR-0003 f) |
 
 ## Contrato inicial (F2)
 ```
