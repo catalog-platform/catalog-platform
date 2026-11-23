@@ -125,7 +125,10 @@ jobs:
         run: dotnet build Catalog.sln --configuration Release --no-restore -warnaserror
       - name: Docker disponivel (Testcontainers: PostgreSQL + PgBouncer)
         working-directory: .
-        run: docker version --format '{{.Server.Version}}' && docker pull postgres:17.6-alpine && docker pull edoburu/pgbouncer:v1.24.1-p1
+        run: |
+          docker version
+          docker pull postgres:17.6-alpine
+          docker pull edoburu/pgbouncer:v1.24.1-p1
       - name: Testes (unitarios e integracao)
         run: dotnet test Catalog.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx"
       - name: OpenAPI gerado deve ser igual ao commitado
