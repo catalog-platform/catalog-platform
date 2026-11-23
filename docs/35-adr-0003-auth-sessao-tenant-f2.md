@@ -290,6 +290,8 @@ Códigos estáveis novos (somados a `docs/07`):
 | VALIDATION_FAILED | 400 | Confira os campos informados. |
 | SERVICE_KEY_INVALID | 401 | Credencial de serviço inválida. |
 | INTERNAL_ERROR | 500 | Não foi possível concluir. Tente novamente. |
+| PAYLOAD_TOO_LARGE | 413 | O conteúdo enviado é grande demais. (emenda S0: limite de corpo, seção I11) |
+| REQUEST_TIMEOUT | 408 | A solicitação demorou demais. Tente novamente. (emenda S0: `RequestTimeout`, seção I11) |
 
 ```json
 {
@@ -367,6 +369,15 @@ Prefixo `/api/v1/` (Asp.Versioning); OpenAPI nativo do .NET 10 exportado para `o
 | Q8 | Lojas terão subdomínio da plataforma ou **só domínio próprio**? | Só domínio próprio no início | Cookies, PSL, TLS |
 | Q9 | Aceita o **auto-grant de emergência** (leitura, ≤ 1 h, com notificação ao owner e alerta)? | Aceitar; `write` nunca é automático | Produção (suporte) |
 | Q10 | Plano e custo do Neon e do Fly (PITR, compute sem suspender, número de máquinas) | Decidir antes do staging; custos não estimados aqui | Staging |
+
+## Emendas da implementação S1 (2026-11-23)
+Ajustes de detalhe, sem mudar a decisão de RLS; o revisor deve confirmar:
+1. **FK de aprovador (N6a):** o Postgres não aceita índice único *parcial* como alvo de FK. Implementado como `unique (tenant_id, user_id, role)` total em `tenant_membership` e, em `platform_access_grant`, coluna gerada `approver_role` (`'owner'` quando `approved_by_owner_id` não é nulo) com FK composta `(tenant_id, approved_by_owner_id, approver_role)`. Efeito idêntico: só um `owner` do tenant aprova.
+2. **CHECK de write:** `scope='read' OR approved_by_owner_id IS NOT NULL` impediria até o *pedido* `write` (status `requested`). Implementado como `scope='read' OR approved_by_owner_id IS NOT NULL OR status IN ('requested','revoked','expired')`: `write` aprovado sem owner continua impossível.
+3. **`catalog_definer`:** o `SELECT` em `app_user` inclui também `platform_role` (`request_grant` confere o papel de operador).
+4. **MFA recente em `app.request_grant`:** o contexto do banco só carrega 3 `set_config`; a recência de MFA é verificada pela aplicação (claim `mfa_at_utc`, S5b). A função confere `platform_role='operator'`. Lacuna registrada para a S5b.
+5. `platform_audit_log` tem RLS (política própria do ADR) e permanece na allowlist, pois não tem coluna `tenant_id`.
+6. `ITenantUnitOfWork` expõe `ExecuteAsync(contexto, trabalho)` (e não `BeginAsync`), porque a transação precisa viver dentro de `strategy.ExecuteAsync` (I9).
 
 ## Evidências
 Documentação apenas. Ambiente: SDK .NET 10.0.400, Docker 20.10.22 com daemon respondendo, sem `psql` local. Fontes externas na tabela do início. **Ainda "verificar":** se `pg_notify` emitido por conexão pooled do Neon é entregue (S1/S2); qual cabeçalho da Vercel/Next entrega o host confiável (S2); valor padrão exato de `ValidationInterval` no ASP.NET Core 10; se o Neon aceita criar papel `BYPASSRLS` e se `LISTEN` permanente impede suspensão do compute; opções de Npgsql com PgBouncer; garantia de uso único do token de reset por stamp; aplicação do art. 15 do Marco Civil; maturidade de passkeys no Identity do .NET 10.

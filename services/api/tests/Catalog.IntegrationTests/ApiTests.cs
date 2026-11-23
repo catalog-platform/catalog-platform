@@ -19,14 +19,22 @@ public sealed class ApiTests : IClassFixture<CatalogApiFactory>
         _client = factory.CreateClient();
     }
 
-    [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
-    public async Task Health_responde_200_sem_dependencias(string path)
+    [Fact]
+    public async Task Health_live_responde_200_sem_dependencias()
     {
-        var response = await _client.GetAsync(path);
+        var response = await _client.GetAsync("/health/live");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Health_ready_nunca_fica_verde_sem_banco_configurado()
+    {
+        // S1: ready checa banco, migrations e papel. Este host (S0) não tem connection string: 503, sem corpo detalhado.
+        var response = await _client.GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("{\"status\":\"not_ready\"}", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]

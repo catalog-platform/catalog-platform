@@ -33,7 +33,8 @@ public partial class ArchitectureTests
     {
         Assert.Empty(References("src/Catalog.Domain"));
         Assert.Equal(["Catalog.Domain"], References("src/Catalog.Application"));
-        Assert.Equal(["Catalog.Application"], References("src/Catalog.Api"));
+        // Api é a raiz de composição: referencia Application e Infrastructure (DI), nunca Domain direto.
+        Assert.Equal(["Catalog.Application", "Catalog.Infrastructure"], References("src/Catalog.Api"));
         Assert.Equal(["Catalog.Application", "Catalog.Domain"], References("src/Catalog.Infrastructure"));
     }
 

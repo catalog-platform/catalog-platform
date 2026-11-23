@@ -4,6 +4,7 @@ using Catalog.Api.Endpoints;
 using Catalog.Api.Http;
 using Catalog.Api.Observability;
 using Catalog.Application.Errors;
+using Catalog.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Options;
@@ -39,6 +40,7 @@ builder.Services.AddOptions<AllowedHostsOptions>()
 builder.Services.Configure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptions>(o => o.AllowedHosts = ["*"]);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddCatalogPersistence();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
