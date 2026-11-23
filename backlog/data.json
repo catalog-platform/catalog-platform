@@ -465,15 +465,16 @@
       "acceptance": [
         "casos cross-tenant"
       ],
-      "branch": "feat/f2-01-s1-banco-rls",
-      "commit": "b35f1cd",
-      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/33",
+      "branch": "feat/f2-01-s2-resolucao-tenant",
+      "commit": "538d6c0",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/35",
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
         "ADR-0003 e plano F2-01 mergeados como PROPOSTA (PR 24, 5aaad6f); ameacas T1-T3,T5,T11,T13,T15,T17,T18,T21,T22 planejadas em F2-01 (docs/34)",
         "S0 (esqueleto da API .NET 10, Result/ProblemDetails, redacao de logs T13, OpenAPI diffado, job api) mesclada: PR 31, fbb8759; 91 testes verdes; revisao independente APPROVE em 2 rodadas. Card NAO esta done",
-        "S1 (banco, papeis, migration 0001, RLS, funcoes definer, UoW fail-closed) mesclada: PR 33, b35f1cd; 67 unit + 95 integracao verdes (Docker, direto e PgBouncer); revisao de seguranca independente APPROVE em 3 rodadas (3 correcoes de seguranca). Lacuna: item 12 (smoke Neon pooled) NAO executado, sem staging. Restam S2-S8"
+        "S1 (banco, papeis, migration 0001, RLS, funcoes definer, UoW fail-closed) mesclada: PR 33, b35f1cd; 67 unit + 95 integracao verdes (Docker, direto e PgBouncer); revisao de seguranca independente APPROVE em 3 rodadas (3 correcoes de seguranca). Lacuna: item 12 (smoke Neon pooled) NAO executado, sem staging. Restam S3-S8",
+        "S2 (HostNormalizer, resolucao publica de tenant por host + service key, snapshot em memoria com LISTEN/NOTIFY, rate limits, no-store) mesclada: PR 35, 538d6c0; 160 unit + 136 integracao verdes; spike R15: pg_notify via PgBouncer entregue a listener direto; revisao de seguranca independente APPROVE em 4 rodadas (I1-I3 e R1 corrigidos). Riscos aceitos ate F2-06: BFF precisa cache por host e limite por IP; header de host confiavel da Vercel NAO verificado. Pendencias: S5c bloquear single-label/localhost/hex-IP e duplicata unicode x punycode; S4 repetir prova chave nao autoriza /api/v1/tenant/*; N4 chave fraca (S5c)"
       ],
       "blockedReason": null
     },
