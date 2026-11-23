@@ -246,6 +246,38 @@ export interface OrderTotals {
   example: boolean;
   /** Há item escolhido que precisa de consulta pelo WhatsApp (preço pendente ou regra de caixa em aberto). */
   needsConsult: boolean;
+  /** Soma só dos itens COM preço, quando há também item sem preço (pedido misto); nunca é um total completo. */
+  partialCents: number | null;
+  /** Quantas linhas escolhidas não têm preço (ex.: Doces a confirmar). */
+  unpricedCount: number;
+  /** Nomes das categorias dos itens sem preço, sem repetição. */
+  unpricedCategories: string[];
+}
+
+function unpricedInfo(config: SiteConfig, unpriced: OrderLine[]): string[] {
+  const names: string[] = [];
+  for (const l of unpriced) {
+    const cat = config.categories.find((c) => l.product.categoryKeys.includes(c.key));
+    const name = cat?.name ?? l.product.name;
+    if (!names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+/** "Os Doces" / "As Tortas doces": artigo pela terminação da primeira palavra (empadas, tortas -> "As"). */
+function withArticle(name: string): string {
+  return `${/as$/i.test(name.split(/\s+/)[0] ?? "") ? "As" : "Os"} ${name}`;
+}
+
+/**
+ * Frase do resumo quando há item sem preço: pedido só com itens sem preço, ou misto ("Itens com preço: R$ 60,00 · Doces:
+ * preço a confirmar"). Nunca parece um total completo. Nulo quando todos os itens têm preço (ou o pedido é vazio).
+ */
+export function unpricedNote(t: Pick<OrderTotals, "partialCents" | "unpricedCount" | "unpricedCategories">): string | null {
+  if (t.unpricedCount === 0) return null;
+  const cats = t.unpricedCategories.join(" e ");
+  if (t.partialCents === null) return `${withArticle(cats)} ainda estão sem preço; a Lena informa o valor na conversa.`;
+  return `Itens com preço: ${formatPrice(t.partialCents).replace(/ /g, " ")} · ${cats}: preço a confirmar.`;
 }
 
 export function orderTotals(config: SiteConfig, state: OrderState): OrderTotals {
@@ -253,13 +285,23 @@ export function orderTotals(config: SiteConfig, state: OrderState): OrderTotals 
   const lines = orderLines(config, state);
   const units = lines.reduce((n, l) => n + l.quantity, 0);
   const consult = lines.some((l) => needsConsult(l.variant, showExample));
-  if (lines.length === 0 || consult) return { units, totalCents: null, example: false, needsConsult: consult };
+  const unpriced = lines.filter((l) => variantPrice(l.variant, showExample) === null);
+  const unpricedCategories = unpricedInfo(config, unpriced);
+  if (lines.length === 0 || consult) {
+    const priced = lines.filter((l) => variantPrice(l.variant, showExample) !== null);
+    const partialCents =
+      unpriced.length > 0 && priced.length > 0 ? priced.reduce((n, l) => n + l.quantity * variantPrice(l.variant, showExample)!.cents, 0) : null;
+    return { units, totalCents: null, example: false, needsConsult: consult, partialCents, unpricedCount: unpriced.length, unpricedCategories };
+  }
   const prices = lines.map((l) => variantPrice(l.variant, showExample)!);
   return {
     units,
     totalCents: lines.reduce((n, l, i) => n + l.quantity * prices[i]!.cents, 0),
     example: prices.some((p) => p.example),
     needsConsult: false,
+    partialCents: null,
+    unpricedCount: 0,
+    unpricedCategories: [],
   };
 }
 
@@ -322,7 +364,8 @@ export function buildOrderMessage(config: SiteConfig, rawState: OrderState, now?
   const quando = date && time ? `Para o dia ${date} às ${time}` : date ? `Para o dia ${date}` : time ? `Para as ${time}` : "";
   const values: Record<string, string> = {
     marca: config.identity.displayName,
-    itens: lines.map((l) => `${l.quantity} × ${lineName(l)}`).join("\n"),
+    // Item sem preço vai marcado: a cliente vê que o valor ainda será informado (decisão provisória, a confirmar com a Lena).
+    itens: lines.map((l) => `${l.quantity} × ${lineName(l)}${variantPrice(l.variant, config.sections.menu.showExamplePrices) === null ? " (preço a confirmar)" : ""}`).join("\n"),
     quando,
     data: date,
     hora: time,

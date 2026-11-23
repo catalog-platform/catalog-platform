@@ -66,6 +66,7 @@ export function ProductCardCaixa({
   const explicit = hasExplicitVariants(product);
   // Com variantes o preço mora em cada versão; sem elas, o preço único de sempre.
   const price = explicit ? null : priceText(product, pricePending);
+  const prCls = product.priceCents === null ? "pr pend" : "pr";
   const vars = <VariantList product={product} showExample={showExample} className={variant === "bandeja" ? "compact" : undefined} />;
   const media = <ProductMedia product={product} art={art} color={fill} quiet={variant === "bandeja"} />;
   const pend = product.pendingFlavor;
@@ -83,7 +84,7 @@ export function ProductCardCaixa({
           </h3>
           <span className="lead" aria-hidden="true" />
         </div>
-        {price && <span className="pr">{price}</span>}
+        {price && <span className={prCls}>{price}</span>}
         {product.description && <span className="d">
             <Highlight text={product.description} terms={terms} />
           </span>}
@@ -108,7 +109,7 @@ export function ProductCardCaixa({
           </p>}
         {media}
         {vars}
-        {price && <span className="pr">{price}</span>}
+        {price && <span className={prCls}>{price}</span>}
         {link && <span className="act">{link}</span>}
       </li>
     );
@@ -130,7 +131,7 @@ export function ProductCardCaixa({
             <small>/ {product.unitLabel}</small>
           </span>
         ) : (
-          price && <span className="pr">{price}</span>
+          price && <span className={prCls}>{price}</span>
         ))}
       {link && <span className="act">{link}</span>}
     </li>

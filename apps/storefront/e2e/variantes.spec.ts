@@ -89,8 +89,8 @@ test.describe("fixture com variantes (:3104)", () => {
     // preço pendente: sem total, "consulte pelo WhatsApp"
     await page.getByRole("button", { name: "Aumentar Torta B Teste (Grande)" }).click();
     await expect(preview(page)).not.toContainText("Total estimado");
-    await expect(page.locator(".ob-totals")).toContainText("consulte pelo WhatsApp");
-    await expect(page.locator("#item-torta-b\\~grande")).toContainText("consulte pelo WhatsApp");
+    await expect(page.locator(".ob-totals")).toContainText("preço a confirmar");
+    await expect(page.locator("#item-torta-b\\~grande")).toContainText("Preço a confirmar");
   });
 
   test("caixa fechada: primeiro + vai ao mínimo; abaixo dele a mensagem aparece; sem regra nada é inventado", async ({ page }) => {
@@ -136,11 +136,11 @@ test.describe("demo da Lena (:3101): dados reais", () => {
   test.use({ baseURL: "http://localhost:3101" });
   const norm = (t: string | null) => (t ?? "").replace(/ /g, " ");
 
-  test("categorias, 12 sabores, preços da cliente, sem pendências nem foto", async ({ page }) => {
+  test("categorias, 15 produtos (12 com preço da cliente + 3 Doces a confirmar), sem foto", async ({ page }) => {
     await page.goto("/cardapio");
-    for (const name of ["Empadas", "Tortas doces", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
-    await expect(page.locator("#cardapio li.product")).toHaveCount(12);
-    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Empadinhas", "a confirmar", "Consulte", "Sabores em breve", "valor de exemplo"]) {
+    for (const name of ["Doces", "Tortas doces", "Empadas", "Quiches"]) await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+    await expect(page.locator("#cardapio li.product")).toHaveCount(15);
+    for (const old of ["Palmito", "Carne seca", "Bacalhau", "Empadinhas", "Consulte", "Sabores em breve", "valor de exemplo"]) {
       await expect(page.locator("main")).not.toContainText(old);
     }
     const frango = page.locator("li.product", { hasText: "Frango Cremoso" });
@@ -268,6 +268,126 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     expect(text).toContain("60 × Empada de Presunto com Queijo (Coquetel, caixa fechada, acima de 50 unidades)");
     expect(text).toContain("55 × Torta de Limão (Coquetel, acima de 50 unidades)");
     expect(text).not.toContain("Torta de Limão (Coquetel, caixa fechada");
+  });
+
+  test("Doces: primeira categoria, 3 sabores sem preço inventado, ficha ?cat=doces e chips com contagem", async ({ page }) => {
+    await page.goto("/cardapio");
+    await expect(page.locator("#cardapio h2")).toHaveText(["Doces", "Tortas doces", "Empadas", "Quiches"]);
+    const doces = page.locator("#cat-doces li.product");
+    await expect(doces).toHaveCount(3);
+    await expect(doces.locator("h3")).toHaveText(["Morango", "Maracujá", "Limão"]);
+    for (const li of await doces.all()) {
+      await expect(li).toContainText("Preço a confirmar");
+      expect(norm(await li.textContent())).not.toMatch(/R\$\s?\d/);
+    }
+    await expect(page.getByRole("button", { name: /^Todos \(15\)$/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Doces \(3\)$/ })).toBeVisible();
+    await page.goto("/cardapio?cat=doces");
+    await expect(page.locator("#cat-doces")).toBeVisible();
+    await expect(page.locator("#cat-empadas")).toBeHidden();
+    expect(await axe(page)).toEqual([]);
+    expect(await noOverflow(page)).toBe(true);
+  });
+
+  test("Doces: 'Preço a confirmar' recua em relação ao nome (menor, mais leve) e mantém contraste >= 4,5:1 em 320 px e fonte 160%", async ({ page }) => {
+    const measure = () =>
+      page.evaluate(() => {
+        const li = document.querySelector("#cat-doces li.product")!;
+        const name = li.querySelector("h3")!;
+        const pr = li.querySelector(".pr.pend")!;
+        const fs = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+        const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
+        const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        // cor do texto composta sobre o papel do talão
+        let bgEl: Element | null = pr;
+        let bg = [255, 255, 255];
+        while (bgEl) {
+          const c = parse(getComputedStyle(bgEl).backgroundColor);
+          if (c.length >= 3 && (c[3] ?? 1) > 0.9) { bg = c; break; }
+          bgEl = bgEl.parentElement;
+        }
+        const fgc = parse(getComputedStyle(pr).color);
+        const a = fgc[3] ?? 1;
+        const fg = [0, 1, 2].map((i) => fgc[i]! * a + bg[i]! * (1 - a));
+        const l1 = lum(fg[0]!, fg[1]!, fg[2]!);
+        const l2 = lum(bg[0]!, bg[1]!, bg[2]!);
+        return {
+          prSize: fs(pr),
+          nameSize: fs(name),
+          prWeight: Number(getComputedStyle(pr).fontWeight),
+          nameWeight: Number(getComputedStyle(name).fontWeight),
+          ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05),
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        };
+      });
+    await page.setViewportSize({ width: 320, height: 740 });
+    for (const pct of [100, 160]) {
+      await page.goto("/cardapio?cat=doces");
+      await page.addStyleTag({ content: `html{font-size:${pct}% !important}` });
+      const m = await measure();
+      expect(m.prSize).toBeLessThanOrEqual(m.nameSize * 0.9);
+      expect(m.prWeight).toBeLessThanOrEqual(500);
+      expect(m.prWeight).toBeLessThan(m.nameWeight);
+      expect(m.ratio).toBeGreaterThanOrEqual(4.5);
+      expect(m.overflow).toBe(false);
+    }
+  });
+
+  test("Doces no pedido: mensagem sem valor, sem total estimado, aviso de consulta", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await openOrder(page);
+    await page.getByRole("button", { name: "Aumentar Empada de Morango" }).click();
+    await page.getByRole("button", { name: "Aumentar Empada de Morango" }).click();
+    await page.getByRole("button", { name: "Aumentar Empada de Frango Cremoso (Individual)" }).click();
+    const text = norm(await preview(page).textContent());
+    expect(text).toContain("2 × Empada de Morango");
+    expect(text).not.toContain("Total estimado");
+    expect(text).toContain("(preço a confirmar)");
+    await expect(page.locator("#item-empada-doce-morango")).toContainText("Preço a confirmar");
+    await expect(page.locator(".ob-totals")).toContainText("Itens com preço: R$ 5,00 · Doces: preço a confirmar.");
+    await expect(page.locator(".ob-totals")).not.toContainText("Total estimado");
+    await qty(page, "Empada de Frango Cremoso (Individual)").fill("0");
+    await expect(page.locator(".ob-totals")).toContainText("Os Doces ainda estão sem preço; a Lena informa o valor na conversa.");
+    await expect(page.locator(".ob-totals")).not.toContainText("R$");
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(/Os Doces ainda estão sem preço/, { timeout: 4000 });
+    expect(await page.getByTestId("ob-summary-status").textContent()).not.toContain("..");
+    expect(await page.locator(".ob-totals").textContent()).not.toContain("..");
+    await qty(page, "Empada de Frango Cremoso (Individual)").fill("12");
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(/Itens com preço: R\$\s60,00 · Doces: preço a confirmar\.$/, { timeout: 4000 });
+    expect(await page.getByTestId("ob-summary-status").textContent()).not.toContain("..");
+    expect(await page.locator(".ob-totals").textContent()).not.toContain("..");
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test("retirada (sem endereço) gera a mensagem correta e CEP incompleto ('123') é orientado, não aceito", async ({ page, context }) => {
+    await page.clock.setFixedTime(NOW);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
+    await openOrder(page);
+    await page.locator("#ob-date").fill("2026-11-20");
+    await page.locator("#ob-time").selectOption("15:30");
+    await page.getByRole("button", { name: "Aumentar Quiche Caprese" }).click();
+    // Retirada: não pede endereço e a mensagem não tem a linha "Endereço"
+    await page.getByRole("radio", { name: /^Retirada/ }).check();
+    await expect(page.locator("#ob-address")).toHaveCount(0);
+    await expect(preview(page)).toContainText("Como receber: Retirada");
+    await expect(preview(page)).not.toContainText("Endereço");
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator(".ob-status")).toHaveText("Mensagem copiada. Cole no WhatsApp.");
+    const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
+    expect(clip).toContain("Como receber: Retirada\n");
+    expect(clip).not.toMatch(/Endereço|CEP/);
+    // Entrega com CEP "123": texto sem letra e com poucos dígitos é recusado com orientação; nada é copiado
+    await page.getByRole("radio", { name: /^Entrega/ }).check();
+    await page.locator("#ob-address").fill("123");
+    await page.getByRole("button", { name: "Copiar mensagem" }).click();
+    await expect(page.locator("#err-address")).toHaveText("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    await expect(page.locator("#ob-address")).toHaveAttribute("aria-invalid", "true");
+    // CEP completo passa e vira "CEP 89010-000"
+    await page.locator("#ob-address").fill("89010000");
+    await expect(page.locator("#err-address")).toHaveCount(0);
+    await expect(preview(page)).toContainText("Endereço: CEP 89010-000");
   });
 
   test("home e contato: botão-talão empilhado em 320 px com fonte grande, com altura de toque", async ({ page }) => {

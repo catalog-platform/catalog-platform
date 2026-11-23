@@ -112,8 +112,8 @@ describe("buildOrderMessage", () => {
   });
   it("totais e plural", () => {
     const c = cfg();
-    expect(orderTotals(c, state({ quantities: { "trad-1": 6, "esp-2": 1 } }))).toEqual({ units: 7, totalCents: 4008, example: false, needsConsult: false });
-    expect(orderTotals(c, state())).toEqual({ units: 0, totalCents: null, example: false, needsConsult: false });
+    expect(orderTotals(c, state({ quantities: { "trad-1": 6, "esp-2": 1 } }))).toMatchObject({ units: 7, totalCents: 4008, example: false, needsConsult: false, partialCents: null, unpricedCount: 0 });
+    expect(orderTotals(c, state())).toMatchObject({ units: 0, totalCents: null, example: false, needsConsult: false });
     expect(pluralUnits(c, 1)).toBe("1 empada");
     expect(pluralUnits(c, 12)).toBe("12 empadas");
     expect(clampQuantity(Number.NaN)).toBe(0);
@@ -428,6 +428,10 @@ describe("endereço de entrega (texto ou CEP)", () => {
     expect(validateOrder(c, base({ address: "x".repeat(201) }), now).address).toMatch(/200/);
     expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(121) }), now).addressNote).toMatch(/120/);
     expect(validateOrder(c, base({ address: "89010-000", addressNote: "y".repeat(120) }), now).addressNote).toBeUndefined();
+    // CEP incompleto ("123", 7 dígitos) não é CEP e, sem letra/tamanho de endereço, é orientado em vez de aceito
+    expect(parseCep("123")).toBeNull();
+    expect(validateOrder(c, base({ address: "123" }), now).address).toBe("Esse endereço está muito curto: informe rua e número ou o CEP.");
+    expect(validateOrder(c, base({ address: "8901000" }), now).address).toMatch(/muito curto/);
     // retirada não exige
     expect(validateOrder(c, base({ fulfillment: "retirada" }), now).address).toBeUndefined();
   });

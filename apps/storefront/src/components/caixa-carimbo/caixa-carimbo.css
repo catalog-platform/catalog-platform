@@ -519,6 +519,12 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* "Preço a confirmar": recua em relação ao nome do sabor (menor, mais leve, tom suave; contraste mantido >= 4,5:1). */
+.cc .talao .pr.pend {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 82%, var(--papel));
+}
 .cc .talao .d {
   grid-column: 2 / 4;
   font-size: 1rem;
@@ -1203,6 +1209,10 @@
   flex: none;
   margin-left: auto;
   white-space: nowrap;
+}
+.cc .talao .pr.pend {
+  white-space: normal;
+  text-align: right;
 }
 .cc .talao .d,
 .cc .talao .act {

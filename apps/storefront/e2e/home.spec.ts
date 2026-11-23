@@ -75,11 +75,11 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await expect(page.locator("main > section")).toHaveCount(1);
 });
 
-test("cardápio demo: empadas, tortas doces e quiches com os dados da cliente e sem nota de exemplo", async ({ page }) => {
+test("cardápio demo: doces, tortas doces, empadas e quiches com os dados da cliente e sem nota de exemplo", async ({ page }) => {
   await page.goto("/cardapio");
   await expect(page.locator("#cardapio .cat-talao").first().locator(".talao")).toBeVisible();
   await expect(page.locator("#cardapio .cat-etiquetas .tags")).toBeVisible();
-  await expect(page.locator("#cardapio .cat-talao")).toHaveCount(2); // empadas e quiches
+  await expect(page.locator("#cardapio .cat-talao")).toHaveCount(3); // doces, empadas e quiches
   for (const nome of ["Torta Bolada", "Torta de Morango", "Torta de Maracujá", "Torta de Limão"]) {
     await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
   }
@@ -101,7 +101,7 @@ test("marca Lena Empadas e catálogo real no demo", async ({ page }) => {
   await page.goto("/contato");
   await expect(page.locator("#contato")).toContainText("Lena");
   await page.goto("/cardapio");
-  await expect(page.locator("#cardapio li.product")).toHaveCount(12);
+  await expect(page.locator("#cardapio li.product")).toHaveCount(15); // 12 com preço + 3 Doces a confirmar
 });
 
 test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {

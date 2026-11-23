@@ -60,11 +60,11 @@
   },
   "categories": [
     {
-      "key": "empadas",
-      "name": "Empadas",
+      "key": "doces",
+      "name": "Doces",
       "sortOrder": 10,
       "active": true,
-      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
+      "description": "Empadas doces de forminha. Preços a confirmar.",
       "layout": "talao",
       "illustration": "empada"
     },
@@ -78,9 +78,18 @@
       "illustration": "torta"
     },
     {
+      "key": "empadas",
+      "name": "Empadas",
+      "sortOrder": 30,
+      "active": true,
+      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
+      "layout": "talao",
+      "illustration": "empada"
+    },
+    {
       "key": "quiches",
       "name": "Quiches",
-      "sortOrder": 30,
+      "sortOrder": 40,
       "active": true,
       "description": "Só no tamanho grande, cerca de 1,5 kg.",
       "layout": "talao",
@@ -88,6 +97,60 @@
     }
   ],
   "products": [
+    {
+      "key": "empada-doce-morango",
+      "name": "Morango",
+      "slug": "empada-doce-morango",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Empada de Morango",
+      "variants": []
+    },
+    {
+      "key": "empada-doce-maracuja",
+      "name": "Maracujá",
+      "slug": "empada-doce-maracuja",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Empada de Maracujá",
+      "variants": []
+    },
+    {
+      "key": "empada-doce-limao",
+      "name": "Limão",
+      "slug": "empada-doce-limao",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Empada de Limão",
+      "variants": []
+    },
     {
       "key": "empada-frango-cremoso",
       "name": "Frango Cremoso",
@@ -575,7 +638,7 @@
   ],
   "seo": {
     "title": "Lena Empadas",
-    "description": "[DESCRIÇÃO APROVADA]",
+    "description": "Demonstração do site da Lena Empadas. Conteúdo em validação.",
     "canonicalUrl": null
   },
   "hero": {
