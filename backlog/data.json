@@ -292,7 +292,11 @@
       "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/14",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": ["Entregue: pagina /contato (remetente, WhatsApp real, comanda, como encomendar) nos PRs 14, 16 e 22; mobile-qa, a11y-qa e journey-qa aprovaram","Pendente: Sobre e FAQ (sem conteudo real, nada inventado), horario de atendimento e area de entrega verificados com o casal"],
+      "evidence": [
+        "Entregue: pagina /contato (remetente, WhatsApp real, comanda, como encomendar) nos PRs 14, 16 e 22; mobile-qa, a11y-qa e journey-qa aprovaram",
+        "Pendente: Sobre e FAQ (sem conteudo real, nada inventado), horario de atendimento e area de entrega verificados com o casal",
+        "23/11/2026 (branch feat/lena-qa-final-demo): /contato verificado no E2E (axe, sem overflow) e a retirada sem endereco gera a mensagem correta; Sobre, FAQ, horario e area de entrega seguem pendentes (sem conteudo real, nada inventado). Continua in_progress."
+      ],
       "blockedReason": null
     },
     {
@@ -322,19 +326,27 @@
       "phase": "F1",
       "title": "Teste completo, preview de aprovação e go-live",
       "description": "",
-      "status": "todo",
+      "status": "in_progress",
       "priority": "high",
       "owner": "QA",
       "dependsOn": [],
       "acceptance": [
         "checklist de F1 assinado"
       ],
-      "branch": null,
+      "branch": "feat/lena-qa-final-demo",
       "commit": null,
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": [
+        "23/11/2026, executado de verdade na branch feat/lena-qa-final-demo: typecheck, lint e vitest (223 testes) passam; build preview, export estatico (check:static, basePath /empadas-previews/lena), fixture indexavel, test:tz e check:normal-build passam; CATALOG_ENV=production npm run build FALHA como esperado (isDemo, publishable=false, placeholders [...], priceCents dos Doces).",
+        "E2E Playwright (npm run test:e2e, CI=1 como no job storefront, desktop 1440 + mobile 390, axe WCAG 2.2 AA incluso): 759 passed, 1 skipped (teste so de toque, pulado no projeto desktop por design), 0 falhas, 7,6 min, apos rebuild das 5 fixtures.",
+        "node scripts/mobile-audit.mjs: larguras 320, 360 e 390 px (fonte 100% e 160%) e desktop 1280 px (fonte 100%), rotas /, /cardapio, /cardapio?cat=doces, /encomendar e /contato: 0 achados bloqueantes/altos nas 241 capturas mobile; desktop: 3 achados 'media' (cabecalhos de categoria e resumo do pedido sao sticky por projeto, ate 46% do viewport de 1024 px; revisar na F1-07). Fonte 130% e 412/768 px: nao executado nesta rodada.",
+        "Imagens LIDAS (24, em lotes de no maximo 4): Doces (?cat=doces) 320 f100 x3, 320 f160 x4, 360 f100 x2, 360 f160 x3, 390 f100 x2, 390 f160 x2; /cardapio 390 f100 tela 0; /encomendar 390 f100 telas 1-3 e 320 f100 telas 2-3; desktop 1280 /cardapio e /cardapio?cat=doces tela 0. Sem overflow, texto cortado ou alvo pequeno nas imagens lidas. Observacao visual: 'Preco a confirmar' tem o mesmo peso do nome do sabor. As demais ~240 capturas foram geradas e passaram nas metricas, mas NAO foram lidas (para elas o veredito humano e 'Nao executado').",
+        "Fallback de foto: E2E variantes.spec (fixture loja-variantes: foto valida de teste com aviso 'Foto da versao mini' e foto quebrada que vira a ilustracao, sem imagem quebrada); a fixture nunca e publicada como foto de produto.",
+        "Fluxo ponta a ponta no demo da Lena: retirada (sem endereco) gera 'Como receber: Retirada' sem linha de endereco; entrega com CEP '123' e recusada com 'Esse endereco esta muito curto: informe rua e numero ou o CEP' (comportamento de order.ts, agora coberto por teste unitario e E2E); 89010000 vira 'CEP 89010-000'.",
+        "Nao executado: leitor de tela real, Safari/Firefox, aparelho fisico, teste com a cliente. Checklist de F1 assinado depende do aceite do casal; por isso F1-06 NAO esta done."
+      ],
       "blockedReason": null
     },
     {
@@ -342,7 +354,7 @@
       "phase": "F1",
       "title": "QA visual anti-template genérico e revisão de conteúdo real",
       "description": "",
-      "status": "todo",
+      "status": "in_progress",
       "priority": "high",
       "owner": "Visual Critic",
       "dependsOn": [
@@ -353,12 +365,14 @@
       "acceptance": [
         "Rubrica >=13/16, sem zeros, prints mobile/desktop e aceite do cliente"
       ],
-      "branch": null,
+      "branch": "feat/lena-qa-final-demo",
       "commit": null,
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": [
+        "23/11/2026: gate de interface mobile/desktop executado para as telas afetadas pelos Doces (ver evidencias da F1-06: 24 imagens lidas, metricas sem bloqueantes). Rubrica visual >=13/16 com visual-critic independente: NAO executada nesta rodada; aceite do cliente: nao existe. Continua in_progress, nao done."
+      ],
       "blockedReason": null
     },
     {
@@ -424,14 +438,19 @@
       "priority": "high",
       "owner": "Proprietario",
       "dependsOn": [],
-      "acceptance": ["pendencias respondidas e refletidas no config", "aceite comercial do casal"],
+      "acceptance": [
+        "pendencias respondidas e refletidas no config",
+        "aceite comercial do casal"
+      ],
       "branch": null,
       "commit": null,
       "prUrl": null,
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
-      "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas."
+      "evidence": [
+        "23/11/2026: categoria Doces (3 produtos, preco null) criada no demo por decisao do proprietario; docs/37 e BRIEFING-AJUSTES atualizados; producao segue bloqueada (priceCents obrigatorio, isDemo, publishable=false)."
+      ],
+      "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas. | Atualizacao 23/11: o item (7) foi respondido pelo proprietario: a categoria Doces existe (empadas doces de forminha, fechadas: Morango, Maracuja e Limao). Seguem pendentes para os Doces: (11) preco, (12) descricao, (13) peso/medida e variantes (individual/coquetel?), (14) foto, (15) se ha outros doces. O demo mostra 'Preco a confirmar' sem valor inventado e o pedido segue sem total estimado; a decisao final de apresentacao vai a cliente para aprovacao."
     },    {
       "id": "F2-01",
       "phase": "F2",
