@@ -61,6 +61,28 @@ public class PublicSiteReviewTests
         Assert.True(service.Resolve("k", "a.example.test", "1.1.1.1").Result.IsSuccess);
     }
 
+    // ---- R1
+    [Fact]
+    public void R1_martelar_um_unico_host_valido_alem_do_limite_do_host_nao_derruba_outro_tenant()
+    {
+        var options = new PublicSiteOptions { PerClientHostPerMinute = 5, PerClientPerMinute = 20 };
+        var service = Build(
+            options,
+            new TenantDomainRow("a.example.test", TenantA, "a", 1),
+            new TenantDomainRow("b.example.test", Guid.Parse("bbbbbbbb-0000-0000-0000-00000000000b"), "b", 1));
+
+        var statuses = Enumerable.Range(0, 60).Select(_ => service.Resolve("k", "a.example.test", "9.9.9.9").Result.IsSuccess).ToList();
+
+        Assert.Equal(5, statuses.Count(ok => ok)); // 5 OK + 55 recusados pelo balde do próprio host
+        // o global gastou no máximo 5 (não 60): outro tenant segue servido até o seu próprio limite
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.True(service.Resolve("k", "b.example.test", "1.1.1.1").Result.IsSuccess, $"b pedido {i}");
+        }
+
+        Assert.Equal(ErrorCodes.RateLimited, service.Resolve("k", "b.example.test", "1.1.1.1").Result.Error!.Code); // limite do host b, não do global
+    }
+
     // ---- I3
     [Fact]
     public void I3_limitador_cheio_varre_no_maximo_uma_vez_por_janela_mesmo_com_50_mil_chaves()

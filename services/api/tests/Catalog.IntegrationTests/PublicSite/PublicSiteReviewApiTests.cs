@@ -51,6 +51,33 @@ public sealed class PublicSiteReviewApiTests(DatabaseFixture db)
         Assert.Equal((HttpStatusCode)429, await Http.StatusAsync(client, key, tenant.Host)); // o limite do cliente continua valendo para hosts reais
     }
 
+    // ---- R1
+    [Fact]
+    public async Task R1_terceiro_martelando_um_host_valido_nao_derruba_a_resolucao_de_outro_tenant()
+    {
+        var key = await PublicDb.CreateServiceClientAsync(db);
+        var a = await PublicDb.CreateTenantAsync(db);
+        var b = await PublicDb.CreateTenantAsync(db);
+        await using var factory = new PublicApiFactory(db, new PublicApiOptions
+        {
+            Extra = { ["PublicSite:PerClientHostPerMinute"] = "5", ["PublicSite:PerClientPerMinute"] = "20" },
+        });
+        using var client = factory.CreateClient();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 60; i++)
+        {
+            statuses.Add(await Http.StatusAsync(client, key, a.Host));
+        }
+
+        Assert.Equal(5, statuses.Count(s => s == HttpStatusCode.OK));
+        Assert.Equal(55, statuses.Count(s => s == (HttpStatusCode)429));
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await Http.StatusAsync(client, key, b.Host));
+        }
+    }
+
     // ---- I2
     [Fact]
     public async Task I2_no_store_em_todos_os_status_do_prefixo_publico_inclusive_405_e_rota_inexistente()

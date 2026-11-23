@@ -68,15 +68,17 @@ public sealed class PublicSiteService(
             return (Result<PublicSite>.Fail(ErrorCatalog.Get(normalized.IsValid ? ErrorCodes.SiteNotFound : ErrorCodes.HostInvalid)), null);
         }
 
-        // Só hosts que existem no snapshot contam no balde global do cliente e no balde do próprio host.
-        if (!requestLimiter.TryAcquire("c:" + client.Id.ToString("N"), options.PerClientPerMinute, Minute, out var clientWait))
-        {
-            return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), clientWait);
-        }
-
+        // Só hosts que existem no snapshot contam. ORDEM IMPORTA (R1): primeiro o balde do próprio host e só se ele passar o
+        // global do cliente. Assim quem martela UM host público gasta no máximo PerClientHostPerMinute do global e nunca
+        // consegue esgotar a resolução dos outros tenants do mesmo cliente de serviço.
         if (!requestLimiter.TryAcquire($"h:{client.Id:N}:{normalized.Host}", options.PerClientHostPerMinute, Minute, out var hostWait))
         {
             return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), hostWait);
+        }
+
+        if (!requestLimiter.TryAcquire("c:" + client.Id.ToString("N"), options.PerClientPerMinute, Minute, out var clientWait))
+        {
+            return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), clientWait);
         }
 
         return (Result<PublicSite>.Ok(new PublicSite(entry.TenantSlug, entry.PublicationVersion)), null);
