@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Catalog.Application\Catalog.Application.csproj" />
     <ProjectReference Include="..\Catalog.Domain\Catalog.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Scripts SQL versionados: bootstrap de papéis (rodado por admin) e migration 0001 (rodada pelo catalog_migrator). -->
+    <EmbeddedResource Include="Persistence\Scripts\*.sql" />
   </ItemGroup>
 </Project>
