@@ -167,17 +167,19 @@ public class PublicSiteTests
     }
 
     [Fact]
-    public void Limite_por_service_client_vale_para_qualquer_host()
+    public void Limite_por_service_client_vale_para_qualquer_host_conhecido()
     {
         var options = new PublicSiteOptions { PerClientPerMinute = 4 };
-        var (_, service) = Build(Data("k", new TenantDomainRow("a.example.test", TenantA, "a", 1)), options);
+        var (_, service) = Build(Data("k", new TenantDomainRow("a.example.test", TenantA, "a", 1), new TenantDomainRow("b.example.test", TenantB, "b", 1)), options);
 
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 2; i++)
         {
-            service.Resolve("k", $"h{i}.example.test", "1.1.1.1");
+            Assert.True(service.Resolve("k", "a.example.test", "1.1.1.1").Result.IsSuccess);
+            Assert.True(service.Resolve("k", "b.example.test", "1.1.1.1").Result.IsSuccess);
         }
 
         Assert.Equal(ErrorCodes.RateLimited, service.Resolve("k", "a.example.test", "1.1.1.1").Result.Error!.Code);
+        Assert.Equal(ErrorCodes.RateLimited, service.Resolve("k", "b.example.test", "1.1.1.1").Result.Error!.Code);
     }
 
     [Fact]

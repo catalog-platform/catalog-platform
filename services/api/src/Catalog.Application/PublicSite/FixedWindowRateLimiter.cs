@@ -16,6 +16,11 @@ public sealed class FixedWindowRateLimiter(TimeProvider time, int maxKeys = 100_
     }
 
     private readonly ConcurrentDictionary<string, Counter> _counters = new(StringComparer.Ordinal);
+    private long _lastSweepWindow = -1;
+    private int _sweeps;
+
+    /// <summary>Varreduras completas já feitas (diagnóstico e teste: no máximo uma por janela).</summary>
+    public int SweepCount => Volatile.Read(ref _sweeps);
 
     public int KeyCount => _counters.Count;
 
@@ -31,7 +36,7 @@ public sealed class FixedWindowRateLimiter(TimeProvider time, int maxKeys = 100_
         {
             if (_counters.Count >= maxKeys)
             {
-                Sweep(windowId, window);
+                Sweep(windowId);
                 if (_counters.Count >= maxKeys)
                 {
                     return false;
@@ -59,9 +64,15 @@ public sealed class FixedWindowRateLimiter(TimeProvider time, int maxKeys = 100_
         }
     }
 
-    private void Sweep(long windowId, TimeSpan window)
+    /// <summary>Varre chaves vencidas NO MÁXIMO uma vez por janela: com o limitador cheio, origens novas custam O(1), não O(n).</summary>
+    private void Sweep(long windowId)
     {
-        _ = window;
+        if (Interlocked.Exchange(ref _lastSweepWindow, windowId) == windowId)
+        {
+            return;
+        }
+
+        Interlocked.Increment(ref _sweeps);
         foreach (var (key, counter) in _counters)
         {
             if (counter.WindowId < windowId)

@@ -62,6 +62,8 @@ public class HostNormalizerTests
         { "a%2e.com" },
         { "xn--" },
         { "xn--ab--" },
+        { "xn----eha.example" },
+        { "xn----dha.example" },
         { "xn--a.com" },
         { "bücher.example" }, // acento decomposto: só pré-composto passa (uma grafia por host)
         { "a.com​" },

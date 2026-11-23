@@ -43,7 +43,16 @@ builder.Services.Configure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptio
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCatalogPersistence();
 builder.Services.AddTenantResolution();
-builder.Services.AddOptions<ClientOriginOptions>().BindConfiguration(ClientOriginOptions.SectionName);
+// A geração do OpenAPI no build sobe o app (ambiente padrão = Production) sem configuração de rede: não é uma partida real.
+var isOpenApiBuildTool = string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "GetDocument.Insider", StringComparison.Ordinal);
+builder.Services.AddOptions<ClientOriginOptions>()
+    .BindConfiguration(ClientOriginOptions.SectionName)
+    // Em produção o IP vem do proxy confiável (Fly-Client-IP); sem isso todo cliente vira o IP do proxy e o limite de falhas
+    // por origem passa a bloquear todo mundo. Decisão: FALHAR a partida (fail-closed) em vez de aviso.
+    .Validate(
+        o => !builder.Environment.IsProduction() || isOpenApiBuildTool || !string.IsNullOrWhiteSpace(o.ClientIpHeader),
+        "Network:ClientIpHeader é obrigatório em produção (ex.: Fly-Client-IP).")
+    .ValidateOnStart();
 builder.Services.AddSingleton<ClientOrigin>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();
@@ -82,6 +91,7 @@ builder.Services.AddOpenApi("v1", options =>
 var app = builder.Build();
 
 // Ordem: log (vê o status final) -> handler global -> host -> limites -> timeout -> endpoints.
+app.UseMiddleware<PublicNoStoreMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseMiddleware<AllowedHostsMiddleware>();

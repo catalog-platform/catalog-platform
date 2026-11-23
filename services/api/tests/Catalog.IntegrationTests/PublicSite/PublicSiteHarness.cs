@@ -15,8 +15,10 @@ using Serilog.Core;
 namespace Catalog.IntegrationTests.PublicSite;
 
 /// <summary>Fonte do snapshot com falha injetável e contador de cargas (decora a fonte real do banco).</summary>
-public sealed class SwitchableSource(ITenantDirectorySource inner) : ITenantDirectorySource
+public sealed class SwitchableSource(ITenantDirectorySource inner, bool hang = false) : ITenantDirectorySource
 {
+    private volatile bool _hang = hang;
+
     private int _loads;
     private volatile bool _fail;
 
@@ -28,10 +30,22 @@ public sealed class SwitchableSource(ITenantDirectorySource inner) : ITenantDire
 
     public int Loads => Volatile.Read(ref _loads);
 
-    public Task<DirectoryData> LoadAsync(CancellationToken cancellationToken)
+    /// <summary>Carga que "pendura" (banco sem responder) até o teste soltar ou o timeout da carga cancelar.</summary>
+    public bool Hang
+    {
+        get => _hang;
+        set => _hang = value;
+    }
+
+    public async Task<DirectoryData> LoadAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _loads);
-        return Fail ? throw new InvalidOperationException("falha injetada pelo teste") : inner.LoadAsync(cancellationToken);
+        while (_hang)
+        {
+            await Task.Delay(20, cancellationToken);
+        }
+
+        return Fail ? throw new InvalidOperationException("falha injetada pelo teste") : await inner.LoadAsync(cancellationToken);
     }
 }
 
@@ -42,6 +56,8 @@ public sealed record PublicApiOptions
     public int RefreshSeconds { get; init; } = 30;
 
     public int MaxStalenessSeconds { get; init; } = 120;
+
+    public bool HangInitialLoad { get; init; }
 
     public Dictionary<string, string> Extra { get; init; } = [];
 }
@@ -72,6 +88,8 @@ public sealed class PublicApiFactory(DatabaseFixture db, PublicApiOptions? optio
         builder.UseSetting("TenantResolution:MaxStaleness", TimeSpan.FromSeconds(_options.MaxStalenessSeconds).ToString());
         builder.UseSetting("TenantResolution:ReconnectInitialDelay", "00:00:00.100");
         builder.UseSetting("TenantResolution:ReloadRetryDelay", "00:00:00.100");
+        // Relógio falso nunca avança sozinho: o debounce de recargas fica desligado por padrão (o teste de N5 liga).
+        builder.UseSetting("TenantResolution:MinReloadInterval", "00:00:00");
         foreach (var (key, value) in _options.Extra)
         {
             builder.UseSetting(key, value);
@@ -88,7 +106,7 @@ public sealed class PublicApiFactory(DatabaseFixture db, PublicApiOptions? optio
             services.Remove(original);
             services.AddSingleton<ITenantDirectorySource>(sp =>
             {
-                Source = new SwitchableSource((ITenantDirectorySource)original.ImplementationFactory!(sp));
+                Source = new SwitchableSource((ITenantDirectorySource)original.ImplementationFactory!(sp), _options.HangInitialLoad);
                 return Source;
             });
         });

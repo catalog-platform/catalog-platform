@@ -32,8 +32,20 @@ public sealed class TenantResolutionOptions
     /// <summary>Espera real entre tentativas de recarga que falharam (I/O, não relógio de negócio).</summary>
     public TimeSpan ReloadRetryDelay { get; set; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Intervalo mínimo entre recargas disparadas por NOTIFY (debounce final): uma rajada de mudanças vira uma recarga
+    /// extra, não N. A primeira recarga após um período quieto é imediata, então o aceite de purge segue em ≤ 1 s.
+    /// </summary>
+    public TimeSpan MinReloadInterval { get; set; } = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>Teto de cada carga (inicial e recargas): banco pendurado não trava a partida nem o laço de recarga.</summary>
+    public TimeSpan LoadTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
     public static bool IsValid(TenantResolutionOptions o) =>
-        o.RefreshInterval >= TimeSpan.FromSeconds(5) && o.RefreshInterval <= TimeSpan.FromSeconds(60) && o.MaxStaleness >= o.RefreshInterval;
+        o.RefreshInterval >= TimeSpan.FromSeconds(5) && o.RefreshInterval <= TimeSpan.FromSeconds(60)
+        && o.MaxStaleness >= o.RefreshInterval && o.MaxStaleness <= TimeSpan.FromMinutes(5)
+        && o.MinReloadInterval >= TimeSpan.Zero && o.MinReloadInterval <= TimeSpan.FromMilliseconds(500)
+        && o.LoadTimeout >= TimeSpan.FromMilliseconds(100) && o.LoadTimeout <= TimeSpan.FromSeconds(60);
 }
 
 /// <summary>
@@ -67,7 +79,7 @@ public sealed class TenantSnapshotService(
         {
             await ReloadAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Falha na carga inicial do snapshot de resolução de tenant; tentará de novo.");
             Request();
@@ -101,14 +113,21 @@ public sealed class TenantSnapshotService(
     /// <summary>Agenda uma recarga (coalescida: várias chamadas = uma recarga).</summary>
     public void Request() => _wake.Writer.TryWrite(true);
 
+    private long _lastReloadStamp;
+    private volatile bool _hasReloaded;
+
     private async Task ReloadAsync(CancellationToken cancellationToken)
     {
+        Volatile.Write(ref _lastReloadStamp, time.GetTimestamp());
+        _hasReloaded = true;
         // Se chegou NOTIFY durante a leitura, o dado lido pode ser anterior à mudança: repete.
         long generation;
         do
         {
             generation = store.Generation;
-            var data = await source.LoadAsync(cancellationToken).ConfigureAwait(false);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(options.Value.LoadTimeout);
+            var data = await source.LoadAsync(timeout.Token).ConfigureAwait(false);
             var skipped = store.Replace(data);
             if (skipped > 0)
             {
@@ -140,11 +159,19 @@ public sealed class TenantSnapshotService(
         {
             await foreach (var _ in _wake.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
             {
+                // Debounce final: no mínimo MinReloadInterval entre o início de duas recargas. Pedidos que chegam
+                // durante a espera já estão coalescidos no canal (capacidade 1) e valem uma só recarga.
+                var wait = _hasReloaded ? options.Value.MinReloadInterval - time.GetElapsedTime(Volatile.Read(ref _lastReloadStamp)) : TimeSpan.Zero;
+                if (wait > TimeSpan.Zero)
+                {
+                    await Task.Delay(wait, time, cancellationToken).ConfigureAwait(false);
+                }
+
                 try
                 {
                     await ReloadAsync(cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
                     logger.LogError(ex, "Falha ao recarregar o snapshot; o dado atual vale até MaxStaleness.");
                     await Task.Delay(options.Value.ReloadRetryDelay, TimeProvider.System, cancellationToken).ConfigureAwait(false);

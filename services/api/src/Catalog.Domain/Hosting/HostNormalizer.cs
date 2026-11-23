@@ -16,7 +16,10 @@ public readonly record struct HostNormalization(bool IsValid, string Host, strin
 /// Aceita só: minúsculas, porta, ponto final e IDN para punycode (implementado aqui, RFC 3492, sem depender de ICU:
 /// o projeto roda com InvariantGlobalization). Rejeita lista, vírgula, espaço, '@', '#', '/', '\', controle, vazio,
 /// IP, rótulo inválido e mais de 253 caracteres. Entrada com acentos decompostos (combinação) é rejeitada: só letras
-/// e dígitos Unicode pré-compostos passam, então não há duas grafias para o mesmo host.
+/// e dígitos Unicode pré-compostos passam. ATENÇÃO: sem NFC/UTS #46 isto NÃO garante uma única grafia por host (formas
+/// de compatibilidade como largura total, ou o mesmo nome em Unicode e em punycode, seguem sendo entradas distintas
+/// ou convergem só por coincidência). O CADASTRO de domínio (S5c) deve normalizar/rejeitar duplicatas Unicode x punycode,
+/// single-label, localhost e IP em hexadecimal; este tipo apenas canonicaliza o que aceita.
 /// </summary>
 public static class HostNormalizer
 {
@@ -144,7 +147,7 @@ public static class HostNormalizer
                 var body = label[AcePrefix.Length..];
                 var decoded = Punycode.Decode(body);
                 if (decoded is null || decoded.Length == 0 || decoded.All(char.IsAscii)
-                    || !decoded.All(c => char.IsLetterOrDigit(c) || c == '-') || !decoded.All(c => c == char.ToLowerInvariant(c))
+                    || !decoded.All(c => char.IsLetterOrDigit(c) || c == '-') || decoded[0] == '-' || decoded[^1] == '-' || !decoded.All(c => c == char.ToLowerInvariant(c))
                     || Punycode.Encode(decoded) != body)
                 {
                     return null;

@@ -10,14 +10,14 @@ public sealed class PublicSiteOptions
     /// <summary>Falhas de chave por origem (IP) por minuto; a partir da seguinte, 429 (ADR c: 10/min).</summary>
     public int InvalidKeyPerOriginPerMinute { get; set; } = 10;
 
-    /// <summary>Requisições por service_client por minuto.</summary>
+    /// <summary>Requisições por service_client por minuto que RESOLVEM um host do snapshot (400/404 não contam aqui).</summary>
     public int PerClientPerMinute { get; set; } = 3000;
 
     /// <summary>Requisições por (service_client + host conhecido) por minuto.</summary>
     public int PerClientHostPerMinute { get; set; } = 600;
 
     /// <summary>
-    /// Requisições por service_client para hosts FORA do snapshot (um balde só, memória limitada). Protege a CPU;
+    /// Requisições por service_client que NÃO resolvem (host inválido ou fora do snapshot; um balde só, memória limitada). Protege a CPU;
     /// não há consulta ao banco por host.
     /// </summary>
     public int UnknownHostPerClientPerMinute { get; set; } = 600;
@@ -54,28 +54,31 @@ public sealed class PublicSiteService(
                 : (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), wait);
         }
 
+        // Pedido que NÃO resolve (host inválido, desconhecido, pendente, removido, suspenso, offboarding) só consome o balde
+        // dos desconhecidos: uma rajada de hosts aleatórios nunca esgota o limite do cliente nem o balde de um host legítimo.
+        var normalized = HostNormalizer.Normalize(hostHeader);
+        var entry = normalized.IsValid ? snapshot.Find(normalized.Host) : null;
+        if (entry is null)
+        {
+            if (!requestLimiter.TryAcquire($"u:{client.Id:N}", options.UnknownHostPerClientPerMinute, Minute, out var unknownWait))
+            {
+                return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), unknownWait);
+            }
+
+            return (Result<PublicSite>.Fail(ErrorCatalog.Get(normalized.IsValid ? ErrorCodes.SiteNotFound : ErrorCodes.HostInvalid)), null);
+        }
+
+        // Só hosts que existem no snapshot contam no balde global do cliente e no balde do próprio host.
         if (!requestLimiter.TryAcquire("c:" + client.Id.ToString("N"), options.PerClientPerMinute, Minute, out var clientWait))
         {
             return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), clientWait);
         }
 
-        var normalized = HostNormalizer.Normalize(hostHeader);
-        if (!normalized.IsValid)
-        {
-            return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.HostInvalid)), null);
-        }
-
-        var entry = snapshot.Find(normalized.Host);
-        var allowed = entry is not null
-            ? requestLimiter.TryAcquire($"h:{client.Id:N}:{normalized.Host}", options.PerClientHostPerMinute, Minute, out var hostWait)
-            : requestLimiter.TryAcquire($"u:{client.Id:N}", options.UnknownHostPerClientPerMinute, Minute, out hostWait);
-        if (!allowed)
+        if (!requestLimiter.TryAcquire($"h:{client.Id:N}:{normalized.Host}", options.PerClientHostPerMinute, Minute, out var hostWait))
         {
             return (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.RateLimited)), hostWait);
         }
 
-        return entry is null
-            ? (Result<PublicSite>.Fail(ErrorCatalog.Get(ErrorCodes.SiteNotFound)), null)
-            : (Result<PublicSite>.Ok(new PublicSite(entry.TenantSlug, entry.PublicationVersion)), null);
+        return (Result<PublicSite>.Ok(new PublicSite(entry.TenantSlug, entry.PublicationVersion)), null);
     }
 }

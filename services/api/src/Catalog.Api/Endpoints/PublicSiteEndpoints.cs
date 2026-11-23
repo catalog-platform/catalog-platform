@@ -25,12 +25,7 @@ public static class PublicSiteEndpoints
             .MapGroup(PublicPrefix)
             .HasApiVersion(new ApiVersion(1, 0));
 
-        // Respostas variam por X-Catalog-Host/X-Service-Key: nenhuma cache intermediária pode guardá-las.
-        group.AddEndpointFilter(async (context, next) =>
-        {
-            context.HttpContext.Response.Headers.CacheControl = "no-store";
-            return await next(context).ConfigureAwait(false);
-        });
+        // Cache-Control: no-store vem de PublicNoStoreMiddleware (cobre também 404/405/erros fora do handler).
 
         group.MapGet("/site", Site)
             .WithName("GetPublicSite")

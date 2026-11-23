@@ -26,9 +26,29 @@ public sealed class ClientOrigin(IOptions<ClientOriginOptions> options)
             && values.Count == 1
             && IPAddress.TryParse(values[0], out var forwarded))
         {
-            return forwarded.ToString();
+            return Canonical(forwarded);
         }
 
-        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return context.Connection.RemoteIpAddress is { } remote ? Canonical(remote) : "unknown";
+    }
+
+    /// <summary>IPv4 como está; IPv6 agrupado no /64 (um cliente controla um /64 inteiro: sem isso cada endereço seria uma "origem nova").</summary>
+    public static string Canonical(IPAddress address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        Span<byte> bytes = stackalloc byte[16];
+        address.TryWriteBytes(bytes, out _);
+        bytes[8..].Clear();
+        return new IPAddress(bytes).ToString() + "/64";
     }
 }
