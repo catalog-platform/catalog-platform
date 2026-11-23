@@ -104,11 +104,33 @@ public sealed class TenantSnapshotService(
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        await _stop.CancelAsync().ConfigureAwait(false);
-        await Task.WhenAny(Task.WhenAll(_tasks), Task.Delay(Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
+        // O host pode parar um serviço já descartado pelo contêiner de DI (ordem de descarte não garantida): idempotente.
+        try
+        {
+            await _stop.CancelAsync().ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
+        var all = Task.WhenAll(_tasks.ToArray());
+        await Task.WhenAny(all, Task.Delay(Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
     }
 
-    public void Dispose() => _stop.Dispose();
+    public void Dispose()
+    {
+        try
+        {
+            _stop.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // já descartado
+        }
+
+        _stop.Dispose();
+    }
 
     /// <summary>Agenda uma recarga (coalescida: várias chamadas = uma recarga).</summary>
     public void Request() => _wake.Writer.TryWrite(true);
