@@ -49,7 +49,6 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private INetwork? _network;
     private PostgreSqlContainer? _postgres;
     private IContainer? _bouncer;
-    private DirectoryInfo? _configDirectory;
 
     public TestSeed Seed { get; private set; } = null!;
 
@@ -117,23 +116,20 @@ public sealed class DatabaseFixture : IAsyncLifetime
             string.Empty);
         var users = string.Join('\n', new[] { "catalog_app", "catalog_auth" }.Select(r => $"\"{r}\" \"{_passwords[r]}\"")) + "\n";
 
-        // Os arquivos (com senhas efêmeras) vivem numa pasta temporária apagada ao fim da execução.
-        var configDirectory = Directory.CreateTempSubdirectory("pgbouncer-");
-        _configDirectory = configDirectory;
-        {
-            await File.WriteAllTextAsync(Path.Combine(configDirectory.FullName, "pgbouncer.ini"), ini).ConfigureAwait(false);
-            await File.WriteAllTextAsync(Path.Combine(configDirectory.FullName, "userlist.txt"), users).ConfigureAwait(false);
-
-            _bouncer = new ContainerBuilder(PgBouncerImage)
-                .WithNetwork(_network!)
-                .WithEntrypoint("pgbouncer")
-                .WithCommand("/etc/pgbouncer/pgbouncer.ini")
-                .WithBindMount(configDirectory.FullName, "/etc/pgbouncer")
-                .WithPortBinding(5432, true)
-                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("process up"))
-                .Build();
-            await _bouncer.StartAsync().ConfigureAwait(false);
-        }
+        // Os arquivos (senhas efêmeras) são copiados para dentro do contêiner (sem bind mount: o uid do contêiner
+        // não lê pastas temporárias do runner Linux). O overload não obsoleto exige tipos internos do Testcontainers.
+#pragma warning disable CS0618
+        _bouncer = new ContainerBuilder(PgBouncerImage)
+            .WithNetwork(_network!)
+            .WithEntrypoint("pgbouncer")
+            .WithCommand("/etc/pgbouncer/pgbouncer.ini")
+            .WithResourceMapping(Encoding.UTF8.GetBytes(ini), "/etc/pgbouncer/pgbouncer.ini")
+            .WithResourceMapping(Encoding.UTF8.GetBytes(users), "/etc/pgbouncer/userlist.txt")
+            .WithPortBinding(5432, true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("process up"))
+            .Build();
+#pragma warning restore CS0618
+        await _bouncer.StartAsync().ConfigureAwait(false);
     }
 
     private async Task StopAsync()
@@ -151,11 +147,6 @@ public sealed class DatabaseFixture : IAsyncLifetime
         if (_network is not null)
         {
             await _network.DisposeAsync().ConfigureAwait(false);
-        }
-
-        if (_configDirectory?.Exists == true)
-        {
-            _configDirectory.Delete(recursive: true);
         }
     }
 
