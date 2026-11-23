@@ -351,6 +351,12 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await expect(page.locator(".ob-totals")).toContainText("Os Doces ainda estão sem preço; a Lena informa o valor na conversa.");
     await expect(page.locator(".ob-totals")).not.toContainText("R$");
     await expect(page.getByTestId("ob-summary-status")).toHaveText(/Os Doces ainda estão sem preço/, { timeout: 4000 });
+    expect(await page.getByTestId("ob-summary-status").textContent()).not.toContain("..");
+    expect(await page.locator(".ob-totals").textContent()).not.toContain("..");
+    await qty(page, "Empada de Frango Cremoso (Individual)").fill("12");
+    await expect(page.getByTestId("ob-summary-status")).toHaveText(/Itens com preço: R\$\s60,00 · Doces: preço a confirmar\.$/, { timeout: 4000 });
+    expect(await page.getByTestId("ob-summary-status").textContent()).not.toContain("..");
+    expect(await page.locator(".ob-totals").textContent()).not.toContain("..");
     expect(await axe(page)).toEqual([]);
   });
 

@@ -232,7 +232,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const summary =
     totals.units === 0
       ? "Escolha os sabores."
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}` : ""}.`;
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
     if (persist) writeStorage(config, state);
