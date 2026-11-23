@@ -52,6 +52,9 @@ jobs:
         run: npm run build:static
         env:
           CATALOG_ENV: preview
+      - name: Install Playwright Chromium (o check:static navega no export)
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/storefront
       - name: Conferir exportação estática (arquivos, basePath e navegação sem 404)
         run: npm run check:static -w apps/storefront
         env:
