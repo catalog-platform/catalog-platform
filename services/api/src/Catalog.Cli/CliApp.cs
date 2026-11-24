@@ -137,7 +137,7 @@ public static class CliApp
         var services = new ServiceCollection();
         services.AddSingleton(configuration);
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
-        services.AddSingleton<IEmailEnqueuer, DiscardingEmailEnqueuer>(); // a CLI não envia e-mail (sem provedor, Q5)
+        services.AddSingleton<IEmailEnqueuer>(sp => new DirectEmailEnqueuer(sp));
         services.AddCatalogIdentityCore();
         services.AddCatalogDataProtection();
         await using var provider = services.BuildServiceProvider(validateScopes: true);
@@ -160,35 +160,25 @@ public static class CliApp
                 return 1;
             }
 
-            if (user.TwoFactorEnabled)
-            {
-                await mfa.ResetAsync(user, "cli", cancellationToken).ConfigureAwait(false);
-            }
-
-            var started = await mfa.BeginEnrollmentAsync(user, "cli", null, cancellationToken).ConfigureAwait(false);
-            if (!started.IsSuccess)
-            {
-                await error.WriteLineAsync("Não foi possível iniciar o cadastro: " + started.Error!.Message).ConfigureAwait(false);
-                return 1;
-            }
-
+            // Troca atômica: o segredo novo fica só em memória até o código bater; erro de digitação não apaga o 2º fator antigo
+            // nem conta no lockout do titular.
+            var started = mfa.NewSecretForCli(user, out var secret);
             await output.WriteLineAsync("Cadastre no aplicativo autenticador (mostrado UMA vez; não é guardado em texto em lugar nenhum):").ConfigureAwait(false);
-            await output.WriteLineAsync("  segredo (base32): " + started.Value.Secret).ConfigureAwait(false);
-            await output.WriteLineAsync("  URI otpauth:      " + started.Value.OtpAuthUri).ConfigureAwait(false);
+            await output.WriteLineAsync("  segredo (base32): " + started.Secret).ConfigureAwait(false);
+            await output.WriteLineAsync("  URI otpauth:      " + started.OtpAuthUri).ConfigureAwait(false);
             await output.WriteAsync("Digite o código de 6 dígitos que o aplicativo mostra: ").ConfigureAwait(false);
             var code = await input.ReadLineAsync(cancellationToken).ConfigureAwait(false);
 
-            var confirmed = await mfa.ConfirmEnrollmentAsync(user, code, "cli", null, cancellationToken).ConfigureAwait(false);
-            if (!confirmed.IsSuccess)
+            var recoveryCodes = await mfa.ActivateFromCliAsync(user, secret, code, "cli", cancellationToken).ConfigureAwait(false);
+            if (recoveryCodes is null)
             {
-                await mfa.ResetAsync(user, "cli", cancellationToken).ConfigureAwait(false); // não deixa segredo pendente órfão
-                await error.WriteLineAsync("Código inválido. Nada foi ativado; rode o comando de novo.").ConfigureAwait(false);
+                await error.WriteLineAsync("Código inválido. Nada foi alterado (o 2º fator anterior, se havia, segue valendo); rode o comando de novo.").ConfigureAwait(false);
                 return 1;
             }
 
             await output.WriteLineAsync().ConfigureAwait(false);
             await output.WriteLineAsync("2º fator ativo. Códigos de recuperação (mostrados UMA vez; cada um vale uma única vez):").ConfigureAwait(false);
-            foreach (var recovery in confirmed.Value)
+            foreach (var recovery in recoveryCodes)
             {
                 await output.WriteLineAsync("  " + recovery).ConfigureAwait(false);
             }
@@ -204,9 +194,15 @@ public static class CliApp
         }
     }
 
-    private sealed class DiscardingEmailEnqueuer : IEmailEnqueuer
+    /// <summary>A CLI não tem despachante em segundo plano: envia direto pela porta <see cref="IEmailSender"/> (hoje a falsa; o aviso ao titular já usa o provedor quando houver).</summary>
+    private sealed class DirectEmailEnqueuer(IServiceProvider services) : IEmailEnqueuer
     {
-        public bool TryEnqueue(EmailMessage message) => false;
+        public bool TryEnqueue(EmailMessage message)
+        {
+            using var scope = services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<IEmailSender>().SendAsync(message, CancellationToken.None).GetAwaiter().GetResult();
+            return true;
+        }
     }
 
     private static async Task<string?> ReadPasswordAsync(TextReader input, TextWriter output, bool inputRedirected)

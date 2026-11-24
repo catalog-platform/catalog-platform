@@ -20,6 +20,9 @@ public interface IMfaStore
     /// <summary>Confirma o cadastro: grava o passo aceito e substitui os códigos de recuperação, numa transação.</summary>
     Task EnableAsync(Guid userId, long timeStep, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken);
 
+    /// <summary>Troca ATÔMICA (CLI): grava a chave protegida, o passo aceito e o conjunto novo de códigos numa transação, sem estado pendente.</summary>
+    Task ActivateAsync(Guid userId, string protectedKey, long timeStep, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken);
+
     Task ReplaceRecoveryCodesAsync(Guid userId, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken);
 
     /// <summary>Marca o código como usado (uma só vez). <c>false</c> se não existe ou já foi usado.</summary>

@@ -238,7 +238,10 @@ public sealed class LockoutBackoffTests(DatabaseFixture db)
             Assert.Equal(HttpStatusCode.ServiceUnavailable, (await reset.SendAsync(HttpMethod.Post, "/api/v1/password/reset/confirm", new ResetConfirmBody(id, token, "Brand-New-Horse-Staple-77"))).StatusCode);
         }
 
-        // A recusa por falta de vaga NÃO contou falha de senha (um flood de logins não bloqueia a conta de ninguém).
+        // A recusa por falta de vaga NÃO contou falha de senha (um flood de logins não bloqueia a conta de ninguém): nenhuma linha nova em
+        // auth_lockout, nem para a conta nem para o par (o login anterior com sucesso as apagou), e nenhum failed_count.
+        Assert.Equal(0L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_lockout WHERE identifier_hash = ANY(@h)", ("h", new[] { Hasher(factory).Hash(email), Hasher(factory).HashPair(email, ip) })));
+        Assert.Equal(0L, await AuthHarness.ScalarAsync<long>(db, "SELECT COALESCE(sum(failed_count), 0) FROM auth_lockout WHERE identifier_hash = ANY(@h)", ("h", new[] { Hasher(factory).Hash(email), Hasher(factory).HashPair(email, ip) })));
         Assert.Null(await LockedUntilAsync(Hasher(factory).HashPair(email, ip)));
         Assert.Equal(0L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_event WHERE kind IN ('login_failed','login_blocked') AND identifier_hash = @h", ("h", Hasher(factory).Hash(email))));
         Assert.Equal(HttpStatusCode.OK, (await LoginAsync(factory, email, ip, AuthHarness.Senha)).StatusCode); // liberada a vaga, volta ao normal

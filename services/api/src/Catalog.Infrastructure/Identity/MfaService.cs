@@ -155,6 +155,42 @@ public sealed class MfaService(
         return Result<IReadOnlyList<string>>.Ok(codes);
     }
 
+    /// <summary>Segredo novo em memória (CLI): nada é gravado até <see cref="ActivateFromCliAsync"/> confirmar o primeiro código.</summary>
+    public EnrollmentStart NewSecretForCli(AppUser user, out byte[] secret)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        secret = Totp.NewSecret();
+        return new EnrollmentStart(Base32.Encode(secret), Totp.ProvisioningUri(options.Value.TwoFactor.Issuer, user.Email ?? user.Id.ToString("N"), secret));
+    }
+
+    /// <summary>
+    /// Cadastro/troca pela CLI de plataforma: o código é conferido EM MEMÓRIA contra o segredo novo; só se bater, grava numa única transação
+    /// (chave protegida, passo, códigos novos) e rotaciona o stamp. Com 2º fator já ativo, um código errado NÃO apaga o antigo (troca atômica)
+    /// e erro de digitação NÃO conta no lockout do titular (a CLI exige acesso à infraestrutura). Devolve os códigos de recuperação, ou nulo.
+    /// </summary>
+    public async Task<IReadOnlyList<string>?> ActivateFromCliAsync(AppUser user, byte[] secret, string? code, string? origin, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(secret);
+        if (Totp.Verify(secret, code, time.GetUtcNow(), null, options.Value.TwoFactor.Tolerance) is not { } step)
+        {
+            return null;
+        }
+
+        var wasEnabled = user.TwoFactorEnabled;
+        var codes = RecoveryCodes.Generate();
+        await store.ActivateAsync(user.Id, Base64Url.EncodeToString(ProtectorFor(user.Id).Protect(secret)), step, [.. codes.Select(c => HashCode(user.Id, c))], cancellationToken).ConfigureAwait(false);
+        var stamp = wasEnabled ? await users.UpdateSecurityStampAsync(user).ConfigureAwait(false) : await users.SetTwoFactorEnabledAsync(user, true).ConfigureAwait(false);
+        if (!stamp.Succeeded)
+        {
+            throw new InvalidOperationException("Falha ao ativar o 2º fator.");
+        }
+
+        await events.WriteAsync(AuthEventKinds.MfaEnabled, user.Id, null, origin, null, cancellationToken).ConfigureAwait(false);
+        notifier.Notice(wasEnabled ? EmailKind.RecoveryCodesRegenerated : EmailKind.MfaEnabled, user.Email); // avisa o titular (porta de e-mail; hoje falsa)
+        return codes;
+    }
+
     /// <summary>
     /// Desativa/limpa o 2º fator SEM senha nem código: só para a CLI de plataforma (<c>enroll-mfa --replace</c>), que exige acesso à
     /// infraestrutura (credenciais do banco). Nenhuma rota HTTP chama isto. Rotaciona o stamp (derruba as sessões).
@@ -208,8 +244,10 @@ public sealed class MfaService(
         var rule = LockoutRule.ForTwoFactor(options.Value.TwoFactor);
         var now = time.GetUtcNow();
 
-        var states = await lockouts.GetAsync([key], cancellationToken).ConfigureAwait(false);
-        if (LockoutPolicy.IsLocked(states[0], now))
+        // RESERVA ATÔMICA (revisão S5a): a tentativa é contada ANTES de avaliar o código; o mesmo UPDATE diz se já estava bloqueado.
+        // Rajada paralela de códigos errados não passa do limite; acerto desfaz a reserva (Clear).
+        var reservation = await lockouts.RegisterFailureAsync([(key, rule)], cancellationToken).ConfigureAwait(false);
+        if (LockoutPolicy.IsLocked(reservation[0].Before, now))
         {
             // Bloqueado: nem o código certo vale, e a tentativa não consome passo nem estende o bloqueio.
             await events.WriteAsync(AuthEventKinds.TwoFactorBlocked, user.Id, null, origin, traceId, cancellationToken).ConfigureAwait(false);
@@ -219,9 +257,8 @@ public sealed class MfaService(
         var accepted = await TryAcceptAsync(user, code, enrolling, cancellationToken).ConfigureAwait(false);
         if (accepted is null)
         {
-            var results = await lockouts.RegisterFailureAsync([(key, rule)], cancellationToken).ConfigureAwait(false);
             await events.WriteAsync(AuthEventKinds.TwoFactorFailed, user.Id, null, origin, traceId, cancellationToken).ConfigureAwait(false);
-            if (results[0].JustLocked(now))
+            if (reservation[0].JustLocked(now))
             {
                 await events.WriteAsync(AuthEventKinds.TwoFactorBlocked, user.Id, null, origin, traceId, cancellationToken).ConfigureAwait(false);
                 notifier.LockNotice(EmailKind.SecondFactorLocked, user.Email, key);

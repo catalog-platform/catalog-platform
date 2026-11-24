@@ -66,6 +66,26 @@ public sealed class NpgsqlMfaStore([FromKeyedServices(Persistence.DatabaseConnec
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task ActivateAsync(Guid userId, string protectedKey, long timeStep, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(protectedKey);
+        await using var connection = await authSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (var update = new NpgsqlCommand("UPDATE app_user SET totp_key_protected = @k, totp_last_step = @s WHERE id = @id", connection, transaction))
+        {
+            update.Parameters.AddWithValue("k", protectedKey);
+            update.Parameters.AddWithValue("s", timeStep);
+            update.Parameters.AddWithValue("id", userId);
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+            {
+                throw new InvalidOperationException("Usuário inexistente.");
+            }
+        }
+
+        await WriteCodesAsync(connection, transaction, userId, recoveryHashes, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task ReplaceRecoveryCodesAsync(Guid userId, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken)
     {
         await using var connection = await authSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);

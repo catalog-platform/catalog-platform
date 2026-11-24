@@ -31,8 +31,10 @@ public sealed class PasswordResetService(
         var user = await users.FindByEmailAsync(normalized).ConfigureAwait(false);
         var eligible = user is { EmailConfirmed: true, IsActive: true };
 
-        // Sempre consome o limite por identificador e sempre gera um token (de mentira para quem não existe): mesmo trabalho.
-        var allowed = limiter.TryAcquireResetIdentifier(Convert.ToHexString(identifier));
+        // Sempre gera um token (de mentira para quem não existe): mesmo trabalho. O limite por identificador só é consumido por pedidos que
+        // GERARIAM envio (conta real, confirmada e ativa): pedidos para e-mails inexistentes não gastam a cota de ninguém. A resposta HTTP
+        // não depende disso (o limitador é em memória, sem consulta), então não há oráculo.
+        var allowed = !eligible || limiter.TryAcquireResetIdentifier(Convert.ToHexString(identifier));
         var token = await users.GeneratePasswordResetTokenAsync(eligible ? user! : dummy.User).ConfigureAwait(false);
 
         if (eligible && allowed)

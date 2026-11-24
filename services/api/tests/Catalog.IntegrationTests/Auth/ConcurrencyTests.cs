@@ -1,0 +1,185 @@
+using System.Net;
+using Catalog.Application.Auth;
+using Catalog.Application.Email;
+using Catalog.Infrastructure.Identity;
+using Catalog.IntegrationTests.Database;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using static Catalog.IntegrationTests.Auth.IdentityHarness;
+
+namespace Catalog.IntegrationTests.Auth;
+
+/// <summary>
+/// Revisão da S5a: rajadas PARALELAS não passam dos limites. A tentativa é reservada (contada) no banco ANTES de ser avaliada, então o número
+/// de avaliações que chegam a ser feitas é exatamente o limite, e o resto é recusado como bloqueado. Também: um código TOTP, um código de
+/// recuperação e um token de reset valem uma única vez mesmo com pedidos simultâneos.
+/// </summary>
+[Collection(DatabaseCollection.Name)]
+public sealed class ConcurrencyTests(DatabaseFixture db)
+{
+    private const int Burst = 60;
+
+    private static AuthApiFactory Wide(DatabaseFixture db, int twoFactorMaxFailures = 5) => new(db, options: new AuthApiOptions
+    {
+        // O limite por IP é outro controle (testado à parte): aqui é afastado para a rajada medir só o lockout.
+        Extra = new Dictionary<string, string>
+        {
+            ["Auth:Login:PerOriginPerMinute"] = "10000",
+            ["Auth:TwoFactor:PerOriginPerMinute"] = "10000",
+            ["Auth:Hashing:QueueTimeout"] = "00:02:00", // a rajada mede o lockout, não o semáforo (testado à parte)
+            ["Auth:TwoFactor:MaxFailures"] = twoFactorMaxFailures.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        },
+    });
+
+    private async Task<long> EventsAsync(string kind, byte[]? identifier = null, Guid? user = null) =>
+        await AuthHarness.ScalarAsync<long>(
+            db,
+            "SELECT count(*) FROM auth_event WHERE kind = @k AND (@h::bytea IS NULL OR identifier_hash = @h::bytea) AND (@u::uuid IS NULL OR user_id = @u::uuid)",
+            ("k", kind), ("h", identifier), ("u", user));
+
+    private static async Task<HttpStatusCode[]> BurstAsync(IEnumerable<Func<Task<HttpResponseMessage>>> calls) =>
+        [.. (await Task.WhenAll(calls.Select(c => Task.Run(async () => (await c()).StatusCode)))).ToArray()];
+
+    [Fact]
+    public async Task Rajada_de_60_senhas_erradas_do_mesmo_IP_avalia_exatamente_5_e_o_resto_e_bloqueio()
+    {
+        await using var factory = Wide(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var ip = AuthHarness.NewIp();
+        var identifier = IdentifierHasher.FromBase64(factory.Options.HmacKey).Hash(email);
+
+        var statuses = await BurstAsync(Enumerable.Range(0, Burst).Select<int, Func<Task<HttpResponseMessage>>>(_ => () => NewBrowser(factory, ip).LoginAsync(email, "Wrong-Password-123")));
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.Unauthorized, s));
+        Assert.Equal(5, await EventsAsync("login_failed", identifier));         // só 5 tentativas foram AVALIADAS (limite do par)...
+        Assert.Equal(Burst - 5, await EventsAsync("login_blocked", identifier)); // ...as outras 55 já encontraram o par bloqueado
+        Assert.Equal(HttpStatusCode.Unauthorized, (await NewBrowser(factory, ip).LoginAsync(email, AuthHarness.Senha)).StatusCode); // e o par segue bloqueado
+    }
+
+    [Fact]
+    public async Task Rajada_de_60_senhas_erradas_de_IPs_distintos_avalia_exatamente_20_o_teto_da_conta()
+    {
+        await using var factory = Wide(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var identifier = IdentifierHasher.FromBase64(factory.Options.HmacKey).Hash(email);
+
+        var statuses = await BurstAsync(Enumerable.Range(0, Burst).Select<int, Func<Task<HttpResponseMessage>>>(_ => () => NewBrowser(factory).LoginAsync(email, "Wrong-Password-123")));
+
+        Assert.True(statuses.All(s => s == HttpStatusCode.Unauthorized), string.Join(",", statuses.Distinct()) + factory.Logs.Output[Math.Max(0, factory.Logs.Output.IndexOf("exceptionType", StringComparison.Ordinal))..][..300]);
+        Assert.Equal(20, await EventsAsync("login_failed", identifier));
+        Assert.Equal(Burst - 20, await EventsAsync("login_blocked", identifier));
+    }
+
+    private static async Task<List<Browser>> TwoFactorClonesAsync(AuthApiFactory factory, string email, int count)
+    {
+        var first = NewBrowser(factory);
+        Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(await first.LoginAsync(email)));
+        return [.. Enumerable.Range(0, count).Select(_ => first.CloneWithCookies(factory.CreateClient(NoCookies)))];
+    }
+
+    private static Task<HttpResponseMessage> TwoFactorAsync(Browser browser, string code) =>
+        browser.SendAsync(HttpMethod.Post, "/api/v1/session/two-factor", new CodeBody(code));
+
+    [Fact]
+    public async Task Rajada_de_60_codigos_TOTP_errados_avalia_exatamente_5_e_o_codigo_certo_depois_tambem_e_recusado()
+    {
+        await using var factory = Wide(db);
+        var enrolled = await EnrollAsync(factory);
+        NextStep(factory);
+        var clones = await TwoFactorClonesAsync(factory, enrolled.Email, Burst);
+        var wrong = Enumerable.Range(-1, 3).Select(o => CodeNow(factory, enrolled.Secret, o)).Contains("000000") ? "000001" : "000000";
+
+        var statuses = await BurstAsync(clones.Select<Browser, Func<Task<HttpResponseMessage>>>(b => () => TwoFactorAsync(b, wrong)));
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.Unauthorized, s));
+        Assert.Equal(5, await EventsAsync("two_factor_failed", user: enrolled.UserId));
+        var right = await TwoFactorAsync(clones[0], CodeNow(factory, enrolled.Secret));
+        Assert.Equal("MFA_CODE_INVALID", await Browser.ErrorCodeAsync(right)); // bloqueado de verdade
+    }
+
+    [Fact]
+    public async Task Rajada_de_60_recovery_codes_errados_avalia_exatamente_5()
+    {
+        await using var factory = Wide(db);
+        var enrolled = await EnrollAsync(factory);
+        var clones = await TwoFactorClonesAsync(factory, enrolled.Email, Burst);
+
+        var statuses = await BurstAsync(clones.Select<Browser, Func<Task<HttpResponseMessage>>>((b, i) => () => TwoFactorAsync(b, "AAAAA-AAAA" + "BCDEFGHJKLMNPQRSTUVWXYZ234567"[i % 29])));
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.Unauthorized, s));
+        Assert.Equal(5, await EventsAsync("two_factor_failed", user: enrolled.UserId));
+        Assert.Equal("MFA_CODE_INVALID", await Browser.ErrorCodeAsync(await TwoFactorAsync(clones[0], enrolled.RecoveryCodes[0]))); // código certo, já bloqueado
+    }
+
+    [Fact]
+    public async Task Oito_pedidos_simultaneos_com_o_mesmo_TOTP_dao_exatamente_um_sucesso()
+    {
+        await using var factory = Wide(db, twoFactorMaxFailures: 100);
+        var enrolled = await EnrollAsync(factory);
+        NextStep(factory);
+        var clones = await TwoFactorClonesAsync(factory, enrolled.Email, 8);
+        var code = CodeNow(factory, enrolled.Secret);
+
+        var statuses = await BurstAsync(clones.Select<Browser, Func<Task<HttpResponseMessage>>>(b => () => TwoFactorAsync(b, code)));
+
+        Assert.Equal(1, statuses.Count(s => s == HttpStatusCode.OK));
+        Assert.Equal(7, statuses.Count(s => s == HttpStatusCode.Unauthorized));
+    }
+
+    [Fact]
+    public async Task Oito_pedidos_simultaneos_com_o_mesmo_recovery_code_dao_exatamente_um_sucesso()
+    {
+        await using var factory = Wide(db, twoFactorMaxFailures: 100);
+        var enrolled = await EnrollAsync(factory);
+        var clones = await TwoFactorClonesAsync(factory, enrolled.Email, 8);
+
+        var statuses = await BurstAsync(clones.Select<Browser, Func<Task<HttpResponseMessage>>>(b => () => TwoFactorAsync(b, enrolled.RecoveryCodes[0])));
+
+        Assert.True(statuses.Count(s => s == HttpStatusCode.OK) == 1 && statuses.Count(s => s == HttpStatusCode.Unauthorized) == 7, string.Join(",", statuses) + factory.Logs.Output[Math.Max(0, factory.Logs.Output.IndexOf("exceptionType", StringComparison.Ordinal))..][..400]);
+        Assert.Equal(1L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM mfa_recovery_code WHERE user_id = @u AND used_at IS NOT NULL", ("u", enrolled.UserId)));
+    }
+
+    [Fact]
+    public async Task Seis_confirmacoes_simultaneas_do_mesmo_token_de_reset_dao_um_204_e_o_resto_422()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var request = NewBrowser(factory);
+        await request.FetchCsrfAsync();
+        Assert.Equal(HttpStatusCode.Accepted, (await request.SendAsync(HttpMethod.Post, "/api/v1/password/reset", new { email })).StatusCode);
+        var (id, token, _) = ParseResetLink((await MailAsync(factory, EmailKind.PasswordResetLink, email))[^1].Data["link"]);
+
+        var statuses = await BurstAsync(Enumerable.Range(0, 6).Select<int, Func<Task<HttpResponseMessage>>>(_ => async () =>
+        {
+            var browser = NewBrowser(factory);
+            await browser.FetchCsrfAsync();
+            return await browser.SendAsync(HttpMethod.Post, "/api/v1/password/reset/confirm", new ResetConfirmBody(id, token, "Brand-New-Horse-Staple-77"));
+        }));
+
+        Assert.Equal(1, statuses.Count(s => s == HttpStatusCode.NoContent));
+        Assert.Equal(5, statuses.Count(s => s == (HttpStatusCode)422));
+    }
+
+    [Fact]
+    public async Task Cookie_intermediario_do_2o_fator_nao_sobrevive_a_troca_de_senha_entre_o_login_e_o_codigo()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var enrolled = await EnrollAsync(factory);
+        NextStep(factory);
+        var browser = NewBrowser(factory);
+        Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(await browser.LoginAsync(enrolled.Email)));
+
+        await using (var scope = factory.Services.CreateAsyncScope()) // a senha é redefinida (stamp rotaciona) enquanto o cookie intermediário está no navegador
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            Assert.True((await users.UpdateSecurityStampAsync((await users.FindByIdAsync(enrolled.UserId.ToString()))!)).Succeeded);
+        }
+
+        var response = await TwoFactorAsync(browser, CodeNow(factory, enrolled.Secret));
+        Assert.Equal("AUTH_SESSION_EXPIRED", await Browser.ErrorCodeAsync(response));
+        Assert.DoesNotContain(browser.Cookies.Keys, k => k == "__Host-cat.sid");
+    }
+}

@@ -35,33 +35,39 @@ public sealed class LoginService(
     {
         var normalized = EmailNormalizer.Normalize(email);
         var user = normalized.Length == 0 ? null : await users.FindByEmailAsync(normalized).ConfigureAwait(false);
-        return await CheckAsync(user, normalized, password, ip, traceId, clearOnSuccess: true, cancellationToken).ConfigureAwait(false);
+        return await CheckAsync(user, normalized, password, ip, traceId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Reautenticação (sessão já aberta): mesma verificação, contagem e semáforo do login.</summary>
     public async Task<Result> ReauthenticateAsync(AppUser user, string? password, string? ip, string? traceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        var result = await CheckAsync(user, user.NormalizedEmail ?? EmailNormalizer.Normalize(user.Email), password, ip, traceId, clearOnSuccess: false, cancellationToken).ConfigureAwait(false);
+        var result = await CheckAsync(user, user.NormalizedEmail ?? EmailNormalizer.Normalize(user.Email), password, ip, traceId, cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? Result.Ok() : Result.Fail(result.Error!);
     }
 
     private async Task<Result<Verified>> CheckAsync(
-        AppUser? user, string normalized, string? password, string? ip, string? traceId, bool clearOnSuccess, CancellationToken cancellationToken)
+        AppUser? user, string normalized, string? password, string? ip, string? traceId, CancellationToken cancellationToken)
     {
         var origin = string.IsNullOrEmpty(ip) ? "unknown" : ip;
         var identifier = identifiers.Hash(normalized);
         var pair = identifiers.HashPair(normalized, origin);
         var now = time.GetUtcNow();
-        var states = await lockouts.GetAsync([identifier, pair], cancellationToken).ConfigureAwait(false);
-        var locked = LockoutPolicy.IsLocked(states[0], now) || LockoutPolicy.IsLocked(states[1], now);
 
-        // Sem vaga no semáforo do PBKDF2: recusa (503) SEM contar falha. Vale para toda causa, então não há oráculo.
+        // Sem vaga no semáforo do PBKDF2: recusa (503) ANTES de reservar a tentativa, então não conta falha. Vale para toda causa (sem oráculo).
         using var lease = await gate.TryEnterAsync(cancellationToken).ConfigureAwait(false);
         if (lease is null)
         {
             return Result<Verified>.Fail(ErrorCatalog.Get(ErrorCodes.ServiceUnavailable));
         }
+
+        // RESERVA ATÔMICA (revisão S5a): a tentativa é contada como falha NO BANCO (linhas travadas, em ordem fixa) ANTES de a senha ser
+        // avaliada, e a mesma operação diz se já estava bloqueado. Ler o bloqueio e só depois gravar a falha deixava uma rajada paralela
+        // passar pelo limite (TOCTOU). Sucesso desfaz a reserva (Clear). Mesmas consultas em todo caminho (T11).
+        var lockout = options.Value.Lockout;
+        var reservation = await lockouts.RegisterFailureAsync(
+            [(identifier, LockoutRule.ForIdentifier(lockout)), (pair, LockoutRule.ForPair(lockout))], cancellationToken).ConfigureAwait(false);
+        var locked = reservation.Any(r => LockoutPolicy.IsLocked(r.Before, now));
 
         // O MESMO caminho para existente e inexistente: sempre exatamente uma verificação, contra o hash real ou o fictício.
         var verification = hasher.VerifyHashedPassword(
@@ -75,16 +81,11 @@ public sealed class LoginService(
 
         if (!accepted || user is null)
         {
-            // Sempre a mesma escrita (T11: mesmo número de consultas). Com bloqueio ativo a política devolve o estado inalterado:
-            // a tentativa durante o bloqueio não soma nem estende.
-            var lockout = options.Value.Lockout;
-            var results = await lockouts.RegisterFailureAsync(
-                [(identifier, LockoutRule.ForIdentifier(lockout)), (pair, LockoutRule.ForPair(lockout))], cancellationToken).ConfigureAwait(false);
-
+            // A falha já foi contada na reserva (com bloqueio ativo a política devolveu o estado inalterado: não soma nem estende).
             await events.WriteAsync(locked ? AuthEventKinds.LoginBlocked : AuthEventKinds.LoginFailed, user?.Id, identifier, origin, traceId, cancellationToken).ConfigureAwait(false);
 
             // Aviso ao TITULAR quando esta falha produziu um bloqueio (só conta real, confirmada e ativa; em memória, sem consulta).
-            if (user is { EmailConfirmed: true, IsActive: true } && results.Any(r => r.JustLocked(now)))
+            if (user is { EmailConfirmed: true, IsActive: true } && reservation.Any(r => r.JustLocked(now)))
             {
                 notifier.LockNotice(EmailKind.AccountLocked, user.Email, identifier);
             }
@@ -102,10 +103,8 @@ public sealed class LoginService(
             }
         }
 
-        if (clearOnSuccess)
-        {
-            await lockouts.ClearAsync([identifier, pair], cancellationToken).ConfigureAwait(false);
-        }
+        // Sucesso desfaz a reserva (e zera o degrau do backoff).
+        await lockouts.ClearAsync([identifier, pair], cancellationToken).ConfigureAwait(false);
 
         return Result<Verified>.Ok(new Verified(user, identifier));
     }

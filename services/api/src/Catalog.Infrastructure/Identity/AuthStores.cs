@@ -41,21 +41,18 @@ public sealed class NpgsqlLockoutStore([FromKeyedServices(Persistence.DatabaseCo
         foreach (var index in Enumerable.Range(0, entries.Count).OrderBy(i => Convert.ToHexString(entries[i].Key), StringComparer.Ordinal))
         {
             var (key, rule) = entries[index];
-            await using (var insert = new NpgsqlCommand(
-                "INSERT INTO auth_lockout (identifier_hash, failed_count, locked_until, window_started_at, lock_level) VALUES (@h, 0, NULL, @now, 0) ON CONFLICT (identifier_hash) DO NOTHING",
+            // UMA instrução: insere a linha se não existe OU trava a existente (DO UPDATE toma o lock de linha) e devolve o estado. Insert + select
+            // separados perdiam a corrida com o DELETE do login válido (linha apagada entre os dois) e davam 500 sob rajada.
+            LockoutState current;
+            await using (var upsert = new NpgsqlCommand(
+                "INSERT INTO auth_lockout (identifier_hash, failed_count, locked_until, window_started_at, lock_level) VALUES (@h, 0, NULL, @now, 0) "
+                + "ON CONFLICT (identifier_hash) DO UPDATE SET identifier_hash = auth_lockout.identifier_hash "
+                + "RETURNING failed_count, locked_until, window_started_at, lock_level",
                 connection, transaction))
             {
-                insert.Parameters.AddWithValue("h", key);
-                insert.Parameters.AddWithValue("now", now);
-                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            LockoutState current;
-            await using (var select = new NpgsqlCommand(
-                "SELECT failed_count, locked_until, window_started_at, lock_level FROM auth_lockout WHERE identifier_hash = @h FOR UPDATE", connection, transaction))
-            {
-                select.Parameters.AddWithValue("h", key);
-                await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                upsert.Parameters.AddWithValue("h", key);
+                upsert.Parameters.AddWithValue("now", now);
+                await using var reader = await upsert.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                 current = Read(reader, 0);
             }

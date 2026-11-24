@@ -172,6 +172,18 @@ public sealed class OperatorMfaTests(DatabaseFixture db)
         Assert.Contains("--replace", againErr.ToString(), StringComparison.Ordinal);
         Assert.Equal(firstKey, await AuthHarness.ScalarAsync<string>(db, "SELECT totp_key_protected FROM app_user WHERE id = @i", ("i", id)));
 
+        // Troca atômica: --replace com código ERRADO não apaga o 2º fator antigo, não rotaciona o stamp e não conta no lockout do titular.
+        var stampBeforeBad = await SecurityStampAsync(db, id);
+        using var badOut = new StringWriter();
+        using var badErr = new StringWriter();
+        Assert.Equal(1, await CliApp.RunAsync(["enroll-mfa", "--email", email, "--replace"], new StringReader("000000"), badOut, badErr, CliConfig(), true, CancellationToken.None));
+        Assert.True(await AuthHarness.ScalarAsync<bool>(db, "SELECT two_factor_enabled FROM app_user WHERE id = @i", ("i", id)));
+        Assert.Equal(firstKey, await AuthHarness.ScalarAsync<string>(db, "SELECT totp_key_protected FROM app_user WHERE id = @i", ("i", id)));
+        Assert.Equal(10L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM mfa_recovery_code WHERE user_id = @i AND used_at IS NULL", ("i", id)));
+        Assert.Equal(stampBeforeBad, await SecurityStampAsync(db, id));
+        Assert.Equal(0L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_event WHERE user_id = @i AND kind IN ('two_factor_failed','two_factor_blocked')", ("i", id)));
+        Assert.Equal(0L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_lockout WHERE identifier_hash = @h", ("h", Catalog.Application.Auth.IdentifierHasher.FromBase64(AuthKeys.Shared.Hmac).HashTwoFactor(id))));
+
         var stamp = await SecurityStampAsync(db, id);
         using var replaceOut = new StringWriter();
         var replaceReader = new TotpFromOutputReader(replaceOut, secret => CodeAt(secret, TimeProvider.System.GetUtcNow().AddSeconds(30)));

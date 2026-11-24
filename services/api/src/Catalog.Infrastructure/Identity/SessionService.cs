@@ -23,6 +23,8 @@ public sealed class SessionService(
     public const string SessionCookieName = "__Host-cat.sid";
     public const string TwoFactorCookieName = "__Host-cat.2fa";
 
+    private const string StampClaim = "catalog_stamp";
+
     /// <summary>
     /// Autentica e emite o ticket. Erro <c>AUTH_INVALID_CREDENTIALS</c> é idêntico para toda causa de recusa. Com 2º fator ativo
     /// grava só o cookie intermediário <c>__Host-cat.2fa</c> (5 min) e devolve <c>AUTH_MFA_REQUIRED</c>; o código é verificado em <see cref="CompleteTwoFactorAsync"/>.
@@ -48,6 +50,7 @@ public sealed class SessionService(
             {
                 var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
                 identity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString()));
+                identity.AddClaim(new Claim(StampClaim, user.SecurityStamp ?? string.Empty)); // reset de senha entre o login e o código invalida o cookie
                 await http.SignInAsync(
                     IdentityConstants.TwoFactorUserIdScheme,
                     new ClaimsPrincipal(identity),
@@ -112,7 +115,11 @@ public sealed class SessionService(
         var user = pending.Succeeded && Guid.TryParse(pending.Principal?.FindFirstValue(ClaimTypes.Name), out var id)
             ? await users.FindByIdAsync(id.ToString()).ConfigureAwait(false)
             : null;
-        if (user is not { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true })
+        var stampAtLogin = pending.Principal?.FindFirstValue(StampClaim);
+        if (user is not { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true }
+            || stampAtLogin is null
+            || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.UTF8.GetBytes(stampAtLogin), System.Text.Encoding.UTF8.GetBytes(user.SecurityStamp ?? string.Empty)))
         {
             return Result<Guid>.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
         }
