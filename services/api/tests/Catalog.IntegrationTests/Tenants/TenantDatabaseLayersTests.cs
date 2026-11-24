@@ -40,12 +40,12 @@ public sealed class TenantDatabaseLayersTests(DatabaseFixture db)
         return l;
     }
 
-    private static NpgsqlParameter[] ListParameters(Guid tenant) =>
+    private static NpgsqlParameter[] ListParameters(Guid tenant, Guid? after = null) =>
     [
         new("tenant_id", NpgsqlDbType.Uuid) { Value = tenant },
         new("role", NpgsqlDbType.Text) { Value = DBNull.Value },
         new("status", NpgsqlDbType.Text) { Value = DBNull.Value },
-        new("after", NpgsqlDbType.Uuid) { Value = DBNull.Value },
+        new("after", NpgsqlDbType.Uuid) { Value = (object?)after ?? DBNull.Value },
         new("take", NpgsqlDbType.Integer) { Value = 100 },
     ];
 
@@ -82,6 +82,16 @@ public sealed class TenantDatabaseLayersTests(DatabaseFixture db)
         Assert.Equal(new[] { l.OnlyP1, l.OnlyP2, l.Shared }.Order(), onlyP.Order());
         Assert.DoesNotContain(l.OnlyQ1, onlyP);
         Assert.DoesNotContain(l.OnlyQ2, onlyP);
+
+        // cursor `after` (a paginação): nem com cursor apontando para um usuário de Q nem com o menor cursor possível sai algo de Q
+        foreach (var cursor in new[] { l.OnlyQ1, l.OnlyQ2, l.Shared, Guid.Empty })
+        {
+            var page = await UserIdsAsync(connection, null, MemberStore.ListSql, ListParameters(l.P, cursor));
+            Assert.All(page, id => Assert.Contains(id, new[] { l.OnlyP1, l.OnlyP2, l.Shared }));
+            Assert.All(page, id => Assert.True(id.CompareTo(cursor) > 0));
+        }
+
+        Assert.Equal(3, (await UserIdsAsync(connection, null, MemberStore.ListSql, ListParameters(l.P, Guid.Empty))).Count);
 
         // por id: usuário de Q com o tenant P = nada
         Assert.Empty(await UserIdsAsync(connection, null, MemberStore.GetSql, new NpgsqlParameter("tenant_id", NpgsqlDbType.Uuid) { Value = l.P }, new NpgsqlParameter("user_id", NpgsqlDbType.Uuid) { Value = l.OnlyQ1 }));

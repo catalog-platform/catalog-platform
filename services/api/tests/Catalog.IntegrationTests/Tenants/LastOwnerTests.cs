@@ -129,4 +129,90 @@ public sealed class LastOwnerTests(DatabaseFixture db)
             Assert.True(await ActiveOwnersAsync(db, tenant) >= 1, $"rodada {round}: zero owners ({string.Join(",", results.Select(r => (int)r.StatusCode))})");
         }
     }
+
+    private static readonly HashSet<HttpStatusCode> Expected = [HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity];
+
+    [Fact]
+    public async Task Stress_de_gestao_de_membros_20_rodadas_x_8_owners_x_20_operacoes_nao_gera_deadlock_e_mantem_ao_menos_um_owner()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var tenant = await CreateTenantAsync(db);
+        var owners = new List<Person>();
+        var browsers = new List<Browser>();
+        for (var i = 0; i < 8; i++)
+        {
+            var person = await CreateMemberAsync(factory, db, tenant, "owner");
+            owners.Add(person);
+            browsers.Add(await LoginAsync(factory, person));
+        }
+
+        var editors = new List<Person>();
+        for (var i = 0; i < 4; i++)
+        {
+            editors.Add(await CreateMemberAsync(factory, db, tenant, "editor"));
+        }
+
+        var everyone = owners.Concat(editors).Select(p => p.Id).ToArray();
+        var before = await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()");
+        var random = new Random(20261124);
+        var statuses = new List<HttpStatusCode>();
+        for (var round = 0; round < 20; round++)
+        {
+            await AuthHarness.ExecAsync(db, "UPDATE tenant_membership SET role = 'owner', status = 'active' WHERE tenant_id = @t", ("t", tenant));
+            foreach (var editor in editors)
+            {
+                await AuthHarness.ExecAsync(db, "UPDATE tenant_membership SET role = 'editor' WHERE tenant_id = @t AND user_id = @u", ("t", tenant), ("u", editor.Id));
+            }
+
+            factory.Time.Advance(TimeSpan.FromSeconds(61)); // expira o cache de membership (sem listener) depois do reset direto no banco
+            var operations = Enumerable.Range(0, 20).Select(i =>
+            {
+                var actor = browsers[random.Next(browsers.Count)];
+                var target = everyone[random.Next(everyone.Length)];
+                return Task.Run(() => (i % 3) switch
+                {
+                    0 => actor.SendAsync(HttpMethod.Delete, Delete(target)),
+                    1 => actor.SendAsync(HttpMethod.Put, Role(target), new { role = "editor" }),
+                    _ => actor.SendAsync(HttpMethod.Put, Role(target), new { role = "owner" }),
+                });
+            }).ToArray();
+            statuses.AddRange((await Task.WhenAll(operations)).Select(r => r.StatusCode));
+            Assert.True(await ActiveOwnersAsync(db, tenant) >= 1, $"rodada {round}: zero owners");
+        }
+
+        Assert.All(statuses, s => Assert.Contains(s, Expected)); // nenhum 500 (deadlock mascarado pelo retry pode virar 500)
+        Assert.Contains(HttpStatusCode.NoContent, statuses); // as operacoes foram exercitadas de fato
+        Assert.Contains(HttpStatusCode.OK, statuses);
+        await Task.Delay(2500); // as estatisticas do servidor sao publicadas com atraso
+        var after = await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()");
+        Assert.Equal(0L, after - before);
+    }
+
+    // I2: a decisao do middleware pode ter ate 60 s; DENTRO da transacao o ator precisa continuar owner ativo.
+    [Theory]
+    [InlineData("UPDATE tenant_membership SET role = 'editor' WHERE tenant_id = @t AND user_id = @u")]
+    [InlineData("UPDATE tenant_membership SET status = 'disabled' WHERE tenant_id = @t AND user_id = @u")]
+    public async Task Ator_rebaixado_ou_desativado_direto_no_banco_com_cache_quente_nao_gerencia_mais_nada(string change)
+    {
+        await using var factory = new AuthApiFactory(db); // sem listener: o cache segue "owner"
+        var tenant = await CreateTenantAsync(db);
+        var actor = await CreateMemberAsync(factory, db, tenant, "owner");
+        var other = await CreateMemberAsync(factory, db, tenant, "owner");
+        await CreateMemberAsync(factory, db, tenant, "owner"); // terceiro owner: rebaixar "other" nao e "o ultimo", so a checagem do ator o barra
+        var editor = await CreateMemberAsync(factory, db, tenant, "editor");
+        var browser = await LoginAsync(factory, actor);
+        Assert.Equal(HttpStatusCode.OK, (await browser.MembersAsync()).StatusCode); // cache quente
+        await AuthHarness.ExecAsync(db, change, ("t", tenant), ("u", actor.Id));
+
+        var remove = await browser.SendAsync(HttpMethod.Delete, Delete(editor.Id));
+        var promote = await browser.SendAsync(HttpMethod.Put, Role(editor.Id), new { role = "owner" });
+        var demoteOther = await browser.SendAsync(HttpMethod.Put, Role(other.Id), new { role = "editor" });
+
+        Assert.Equal(HttpStatusCode.NotFound, remove.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, promote.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, demoteOther.StatusCode);
+        Assert.Equal("active", await StatusInDbAsync(db, tenant, editor.Id));
+        Assert.Equal("editor", await RoleInDbAsync(db, tenant, editor.Id));
+        Assert.Equal("owner", await RoleInDbAsync(db, tenant, other.Id));
+    }
 }

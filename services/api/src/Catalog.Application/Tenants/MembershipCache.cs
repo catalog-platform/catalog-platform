@@ -27,6 +27,7 @@ public sealed class MembershipCache : IDisposable
     private readonly TimeSpan _ttl;
     private readonly TenantChangeBroadcaster _broadcaster;
     private readonly ConcurrentDictionary<(Guid Tenant, Guid User), Entry> _entries = new();
+    private readonly Lock _gate = new();
     private long _generation;
 
     public MembershipCache(IMembershipSource source, TimeProvider time, MembershipCacheOptions options, TenantChangeBroadcaster broadcaster)
@@ -50,16 +51,24 @@ public sealed class MembershipCache : IDisposable
             return entry.Decision;
         }
 
-        var generation = Interlocked.Read(ref _generation);
-        var decision = await _source.LoadAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
-        if (generation == Interlocked.Read(ref _generation))
+        long generation;
+        lock (_gate)
         {
-            if (_entries.Count >= MaxEntries)
-            {
-                _entries.Clear();
-            }
+            generation = _generation;
+        }
 
-            _entries[key] = new Entry(decision, _time.GetUtcNow());
+        var decision = await _source.LoadAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+        lock (_gate) // checagem de geracao + escrita atomicas em relacao a PurgeAll: nenhuma entrada velha sobrevive a uma purga
+        {
+            if (generation == _generation)
+            {
+                if (_entries.Count >= MaxEntries)
+                {
+                    _entries.Clear();
+                }
+
+                _entries[key] = new Entry(decision, _time.GetUtcNow());
+            }
         }
 
         return decision;
@@ -67,8 +76,11 @@ public sealed class MembershipCache : IDisposable
 
     public void PurgeAll()
     {
-        Interlocked.Increment(ref _generation);
-        _entries.Clear();
+        lock (_gate)
+        {
+            _generation++;
+            _entries.Clear();
+        }
     }
 
     public void Dispose() => _broadcaster.Changed -= PurgeAll;

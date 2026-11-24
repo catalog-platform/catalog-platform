@@ -451,4 +451,40 @@ public sealed class TenantContextApiTests(DatabaseFixture db)
             Assert.Equal([$"{w.TenantA}|{w.OwnerA.Id}|read|on"], seen);
         }
     }
+
+    // ---- I3: o papel NUNCA vem do claim
+    [Fact]
+    public async Task Ticket_com_claims_de_papel_forjados_nao_da_permissao_o_papel_vem_da_membership()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var w = await CreateWorldAsync(factory, db);
+        var browser = NewBrowser(factory);
+        Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(HttpMethod.Get, $"/__test/forged-session/{w.EditorA.Id}/{w.TenantA}", withCsrf: false)).StatusCode);
+        await browser.FetchCsrfAsync();
+
+        Assert.Equal(HttpStatusCode.OK, (await browser.MembersAsync()).StatusCode); // o ticket forjado vale como sessao do editor (read)
+        var remove = await browser.SendAsync(HttpMethod.Delete, $"/api/v1/tenant/members/{w.OwnerA.Id}");
+        var promote = await browser.SendAsync(HttpMethod.Put, $"/api/v1/tenant/members/{w.EditorA.Id}/role", new { role = "owner" });
+        Assert.Equal(HttpStatusCode.Forbidden, remove.StatusCode);
+        Assert.Equal("TENANT_ACCESS_DENIED", await Browser.ErrorCodeAsync(remove));
+        Assert.Equal(HttpStatusCode.Forbidden, promote.StatusCode);
+        Assert.Equal("editor", await RoleInDbAsync(db, w.TenantA, w.EditorA.Id));
+        Assert.Equal("active", await StatusInDbAsync(db, w.TenantA, w.OwnerA.Id));
+    }
+
+    // ---- S4: tenantId/userId nos logs (ids opacos), sem e-mail
+    [Fact]
+    public async Task Logs_da_requisicao_de_tenant_trazem_tenantId_e_userId_e_nunca_o_email()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var w = await CreateWorldAsync(factory, db);
+        var ownerA = await LoginAsync(factory, w.OwnerA);
+
+        Assert.Equal(HttpStatusCode.OK, (await ownerA.MembersAsync()).StatusCode);
+
+        var lines = factory.Logs.Output.Split(Environment.NewLine).Where(l => l.Contains("/api/v1/tenant/members", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(lines);
+        Assert.Contains(lines, l => l.Contains(w.TenantA.ToString(), StringComparison.OrdinalIgnoreCase) && l.Contains(w.OwnerA.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(w.OwnerA.Email, factory.Logs.Output, StringComparison.OrdinalIgnoreCase);
+    }
 }

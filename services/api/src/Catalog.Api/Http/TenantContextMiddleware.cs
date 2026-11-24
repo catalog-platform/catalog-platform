@@ -58,6 +58,9 @@ public sealed class TenantContextMiddleware(RequestDelegate next)
         }
 
         accessor.Assign(new AuthenticatedTenant(tenantId.Value, userId, decision.Role!));
+        // ids opacos (não pessoais) para os logs: lidos pelo RequestContextEnricher
+        context.Items[Catalog.Api.Observability.RequestContextEnricher.TenantIdItem] = tenantId.Value;
+        context.Items[Catalog.Api.Observability.RequestContextEnricher.UserIdItem] = userId;
         await next(context).ConfigureAwait(false);
     }
 }

@@ -124,12 +124,13 @@ public sealed class MemberStore(ITenantUnitOfWork uow, TenantDbContext db, ITena
 
     public const string GetSql = "SELECT " + Columns + " FROM tenant_membership m WHERE " + AppFilter + " AND m.user_id = @user_id";
 
-    private const string LockOwnersSql =
-        "SELECT m.user_id AS \"Value\" FROM tenant_membership m WHERE " + AppFilter +
-        " AND m.role = 'owner' AND m.status = 'active' ORDER BY m.user_id FOR UPDATE";
-
-    private const string LockTargetSql =
-        "SELECT " + Columns + " FROM tenant_membership m WHERE " + AppFilter + " AND m.user_id = @user_id FOR UPDATE";
+    /// <summary>
+    /// Trava os owners ativos E o alvo numa UNICA instrução, em ordem global de user_id. Duas instruções (owners, depois alvo) davam
+    /// deadlock real: a ordem de aquisição deixava de ser global quando o alvo era um não-owner ou mudava de papel no meio.
+    /// </summary>
+    private const string LockSql =
+        "SELECT " + Columns + " FROM tenant_membership m WHERE " + AppFilter +
+        " AND ((m.role = 'owner' AND m.status = 'active') OR m.user_id = @user_id) ORDER BY m.user_id FOR UPDATE";
 
     private static AuthenticatedTenant Context(ITenantContextAccessor accessor) =>
         accessor.Current ?? throw new TenantContextRequiredException();
@@ -194,10 +195,11 @@ public sealed class MemberStore(ITenantUnitOfWork uow, TenantDbContext db, ITena
             AccessMode.Write,
             async ct =>
             {
-                // 1) Trava os owners ativos, em ordem fixa (sem deadlock). A segunda de duas operações concorrentes espera aqui
-                //    e, ao prosseguir, reavalia o filtro: o owner que a primeira removeu já não aparece.
-                var owners = await db.Database.SqlQueryRaw<GuidRow>(LockOwnersSql, Uuid("tenant_id", actor.TenantId)).ToListAsync(ct).ConfigureAwait(false);
-                var targets = await db.Database.SqlQueryRaw<MemberRow>(LockTargetSql, Uuid("tenant_id", actor.TenantId), Uuid("user_id", userId)).ToListAsync(ct).ConfigureAwait(false);
+                // 1) Uma instrução só trava owners ativos + alvo, em ordem global de user_id (sem deadlock). A segunda de duas operações
+                //    concorrentes espera aqui e, ao prosseguir, reavalia o filtro: o owner que a primeira removeu já não aparece.
+                var locked = await db.Database.SqlQueryRaw<MemberRow>(LockSql, Uuid("tenant_id", actor.TenantId), Uuid("user_id", userId)).ToListAsync(ct).ConfigureAwait(false);
+                var owners = locked.Where(m => m is { Role: TenantRoles.Owner, Status: "active" }).Select(m => m.UserId).ToList();
+                var targets = locked.Where(m => m.UserId == userId).ToList();
                 if (targets.Count == 0)
                 {
                     return Result<MemberView>.Fail(ErrorCatalog.Get(ErrorCodes.TenantNotFound));
@@ -212,7 +214,7 @@ public sealed class MemberStore(ITenantUnitOfWork uow, TenantDbContext db, ITena
                 }
 
                 // O ator ainda é owner ATIVO? (a decisão do middleware pode estar até 60 s velha)
-                if (!owners.Any(o => o.Value == actor.UserId))
+                if (!owners.Contains(actor.UserId))
                 {
                     return Result<MemberView>.Fail(ErrorCatalog.Get(ErrorCodes.TenantNotFound));
                 }
