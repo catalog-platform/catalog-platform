@@ -174,8 +174,8 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         time.Advance(TimeSpan.FromSeconds(61)); // 1º degrau do backoff = 1 min
         var after = NewBrowser(two, ip);
         Assert.Equal(HttpStatusCode.OK, (await after.LoginAsync(existing)).StatusCode);
-        Assert.Null(await LockoutRowAsync(hmac, existing)); // login válido zera a contagem da conta...
-        Assert.Null(await PairRowAsync(hmac, existing, ip)); // ...e a do par
+        Assert.Null(await PairRowAsync(hmac, existing, ip)); // login válido zera a contagem do PAR...
+        Assert.Equal(5, (await LockoutRowAsync(hmac, existing))!.Value.Count); // ...mas NÃO a da conta (decai pela janela; ADR S5a A2)
     }
 
     [Fact]

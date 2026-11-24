@@ -179,15 +179,10 @@ public sealed class MfaService(
 
         var wasEnabled = user.TwoFactorEnabled;
         var codes = RecoveryCodes.Generate();
-        await store.ActivateAsync(user.Id, Base64Url.EncodeToString(ProtectorFor(user.Id).Protect(secret)), step, [.. codes.Select(c => HashCode(user.Id, c))], cancellationToken).ConfigureAwait(false);
-        var stamp = wasEnabled ? await users.UpdateSecurityStampAsync(user).ConfigureAwait(false) : await users.SetTwoFactorEnabledAsync(user, true).ConfigureAwait(false);
-        if (!stamp.Succeeded)
-        {
-            throw new InvalidOperationException("Falha ao ativar o 2º fator.");
-        }
+        await store.ActivateAsync(user.Id, Base64Url.EncodeToString(ProtectorFor(user.Id).Protect(secret)), step, [.. codes.Select(c => HashCode(user.Id, c))], Guid.NewGuid().ToString("N"), cancellationToken).ConfigureAwait(false); // chave, flag e stamp: UMA transação
 
         await events.WriteAsync(AuthEventKinds.MfaEnabled, user.Id, null, origin, null, cancellationToken).ConfigureAwait(false);
-        notifier.Notice(wasEnabled ? EmailKind.RecoveryCodesRegenerated : EmailKind.MfaEnabled, user.Email); // avisa o titular (porta de e-mail; hoje falsa)
+        notifier.Notice(wasEnabled ? EmailKind.MfaReplaced : EmailKind.MfaEnabled, user.Email); // avisa o titular (porta de e-mail; hoje falsa)
         return codes;
     }
 
@@ -246,7 +241,7 @@ public sealed class MfaService(
 
         // RESERVA ATÔMICA (revisão S5a): a tentativa é contada ANTES de avaliar o código; o mesmo UPDATE diz se já estava bloqueado.
         // Rajada paralela de códigos errados não passa do limite; acerto desfaz a reserva (Clear).
-        var reservation = await lockouts.RegisterFailureAsync([(key, rule)], cancellationToken).ConfigureAwait(false);
+        var reservation = await lockouts.RegisterFailureAsync([(key, rule, false)], cancellationToken).ConfigureAwait(false);
         if (LockoutPolicy.IsLocked(reservation[0].Before, now))
         {
             // Bloqueado: nem o código certo vale, e a tentativa não consome passo nem estende o bloqueio.

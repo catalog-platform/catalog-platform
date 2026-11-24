@@ -66,7 +66,7 @@ public sealed class LoginService(
         // passar pelo limite (TOCTOU). Sucesso desfaz a reserva (Clear). Mesmas consultas em todo caminho (T11).
         var lockout = options.Value.Lockout;
         var reservation = await lockouts.RegisterFailureAsync(
-            [(identifier, LockoutRule.ForIdentifier(lockout)), (pair, LockoutRule.ForPair(lockout))], cancellationToken).ConfigureAwait(false);
+            [(identifier, LockoutRule.ForIdentifier(lockout), true), (pair, LockoutRule.ForPair(lockout), false)], cancellationToken).ConfigureAwait(false);
         var locked = reservation.Any(r => LockoutPolicy.IsLocked(r.Before, now));
 
         // O MESMO caminho para existente e inexistente: sempre exatamente uma verificação, contra o hash real ou o fictício.
@@ -103,8 +103,10 @@ public sealed class LoginService(
             }
         }
 
-        // Sucesso desfaz a reserva (e zera o degrau do backoff).
-        await lockouts.ClearAsync([identifier, pair], cancellationToken).ConfigureAwait(false);
+        // Sucesso desfaz a reserva SÓ do par (conta + este IP). O contador da CONTA não é apagado por login de outro IP: durante um ataque
+        // distribuído o titular logar não zeraria o orçamento do atacante (decaimento pela janela de 15 min).
+        await lockouts.ClearAsync([pair], cancellationToken).ConfigureAwait(false);
+        await lockouts.RefundAsync(identifier, reservation[0], cancellationToken).ConfigureAwait(false); // a tentativa válida não conta na conta
 
         return Result<Verified>.Ok(new Verified(user, identifier));
     }

@@ -48,20 +48,53 @@ internal static class AuthFakes
         public Task<IReadOnlyList<LockoutState?>> GetAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LockoutState?>>([.. keys.Select(k => Rows.TryGetValue(Convert.ToHexString(k), out var state) ? state : null)]);
 
-        public Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule)> entries, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule, bool SkipWhenOtherBlocked)> entries, CancellationToken cancellationToken)
         {
             Registered++;
+            var now = time.GetUtcNow();
+            var before = entries.Select(e => Rows.TryGetValue(Convert.ToHexString(e.Key), out var state) ? state : null).ToArray();
             var results = new List<FailureResult>();
-            foreach (var (key, rule) in entries)
+            for (var i = 0; i < entries.Count; i++)
             {
-                var hex = Convert.ToHexString(key);
-                Rows.TryGetValue(hex, out var before);
-                var next = LockoutPolicy.RegisterFailure(before, time.GetUtcNow(), rule);
-                Rows[hex] = next;
-                results.Add(new FailureResult(before, next));
+                var hex = Convert.ToHexString(entries[i].Key);
+                var otherBlocked = Enumerable.Range(0, entries.Count).Any(j => j != i && LockoutPolicy.IsLocked(before[j], now));
+                var next = entries[i].SkipWhenOtherBlocked && otherBlocked
+                    ? before[i] ?? new LockoutState(0, null, now)
+                    : LockoutPolicy.RegisterFailure(before[i], now, entries[i].Rule);
+                if (!(entries[i].SkipWhenOtherBlocked && otherBlocked))
+                {
+                    Rows[hex] = next;
+                }
+
+                results.Add(new FailureResult(before[i], next));
             }
 
             return Task.FromResult<IReadOnlyList<FailureResult>>(results);
+        }
+
+        public Task RefundAsync(byte[] key, FailureResult reservation, CancellationToken cancellationToken)
+        {
+            var hex = Convert.ToHexString(key);
+            if (Rows.TryGetValue(hex, out var current))
+            {
+                if (current == reservation.After)
+                {
+                    if (reservation.Before is null)
+                    {
+                        Rows.Remove(hex);
+                    }
+                    else
+                    {
+                        Rows[hex] = reservation.Before;
+                    }
+                }
+                else
+                {
+                    Rows[hex] = current with { FailedCount = Math.Max(0, current.FailedCount - 1) };
+                }
+            }
+
+            return Task.CompletedTask;
         }
 
         public Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken)
@@ -300,14 +333,14 @@ public sealed class LoginServiceTests
         Assert.False(locked.IsSuccess);
         Assert.Equal(ErrorCodes.AuthInvalidCredentials, locked.Error!.Code);
         Assert.Equal(6, rig.Lockouts.Registered);                   // mesma escrita em todo caminho de falha (T11)...
-        Assert.Equal(new[] { 6, 5 }, rig.Lockouts.Rows.Values.Select(v => v.FailedCount).ToArray()); // identificador (limite 20) segue contando; o PAR bloqueado não soma nem estende
+        Assert.Equal(new[] { 5, 5 }, rig.Lockouts.Rows.Values.Select(v => v.FailedCount).ToArray()); // o PAR bloqueado não soma nem estende, e tentativa de par bloqueado NÃO soma na conta
         Assert.Equal(AuthEventKinds.LoginBlocked, rig.Events.Kinds[^1]);
         Assert.Single(rig.Mail.Messages); // aviso ao titular no instante do bloqueio (um só)
         Assert.Equal(EmailKind.AccountLocked, rig.Mail.Messages[0].Kind);
 
         rig.Time.Advance(TimeSpan.FromMinutes(2)); // 1º degrau do backoff = 1 min
         Assert.True((await rig.Service.VerifyAsync("existe@example.test", Senha, null, null, CancellationToken.None)).IsSuccess);
-        Assert.Empty(rig.Lockouts.Rows);
+        Assert.Equal(5, rig.Lockouts.Rows.Values.Single().FailedCount); // sucesso apaga o PAR e devolve a reserva da conta (sobra só o contador anterior, que decai pela janela)
     }
 
     [Fact]

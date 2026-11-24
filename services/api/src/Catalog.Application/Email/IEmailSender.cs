@@ -9,6 +9,7 @@ public enum EmailKind
     PasswordChanged,
     MfaEnabled,
     MfaDisabled,
+    MfaReplaced,
     RecoveryCodeUsed,
     RecoveryCodesRegenerated,
     AccountLocked,

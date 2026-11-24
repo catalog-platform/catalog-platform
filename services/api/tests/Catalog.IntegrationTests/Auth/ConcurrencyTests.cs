@@ -187,6 +187,77 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Um_unico_IP_nao_bloqueia_a_conta_25_falhas_de_um_IP_e_a_vitima_de_outro_IP_entra()
+    {
+        await using var factory = new BurstFactory(db, new AuthApiOptions { Extra = new Dictionary<string, string> { ["Auth:Login:PerOriginPerMinute"] = "1000" } });
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        var attacker = AuthHarness.NewIp();
+
+        for (var i = 0; i < 25; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await NewBrowser(factory, attacker).LoginAsync(email, "Wrong-Password-123")).StatusCode);
+        }
+
+        // O identificador só contou as 5 tentativas AVALIADAS do par; as 20 seguintes (par já bloqueado) não somaram na conta.
+        var accountCount = await AuthHarness.ScalarAsync<int>(db, "SELECT failed_count FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email)));
+        Assert.True(accountCount <= 5, "failed_count da conta = " + accountCount);
+        Assert.False(await AuthHarness.ScalarAsync<bool>(db, "SELECT locked_until IS NOT NULL FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email))));
+
+        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory, "198.51.100.9").LoginAsync(email, AuthHarness.Senha)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_valido_de_outro_IP_nao_apaga_o_contador_da_conta_durante_ataque_distribuido()
+    {
+        await using var factory = new BurstFactory(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        for (var i = 0; i < 3; i++)
+        {
+            var ip = AuthHarness.NewIp();
+            for (var j = 0; j < 5; j++)
+            {
+                await NewBrowser(factory, ip).LoginAsync(email, "Wrong-Password-123");
+            }
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory).LoginAsync(email, AuthHarness.Senha)).StatusCode); // 15 falhas distribuídas, o titular entra
+        Assert.Equal(15, await AuthHarness.ScalarAsync<int>(db, "SELECT failed_count FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email)))); // e o orçamento do atacante NÃO foi zerado
+
+        var last = AuthHarness.NewIp();
+        for (var j = 0; j < 5; j++)
+        {
+            await NewBrowser(factory, last).LoginAsync(email, "Wrong-Password-123");
+        }
+
+        Assert.True(await AuthHarness.ScalarAsync<bool>(db, "SELECT locked_until IS NOT NULL FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email)))); // 4 IPs x 5 ainda bloqueiam a conta
+    }
+
+    [Fact]
+    public async Task Falhas_e_logins_validos_concorrentes_nao_geram_5xx_nem_deadlock()
+    {
+        await using var factory = Wide(db);
+        var emails = new List<string>();
+        for (var i = 0; i < 4; i++)
+        {
+            var email = AuthHarness.NewEmail();
+            await AuthHarness.CreateUserAsync(factory, email);
+            emails.Add(email);
+        }
+
+        var before = await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()");
+        var calls = Enumerable.Range(0, 80).Select<int, Func<Task<HttpResponseMessage>>>(i => () =>
+            NewBrowser(factory, "10.9." + (i % 4) + "." + (i % 7)).LoginAsync(emails[i % 4], i % 3 == 0 ? AuthHarness.Senha : "Wrong-Password-123"));
+        var statuses = await BurstAsync(calls);
+
+        Assert.All(statuses, s => Assert.True(s is HttpStatusCode.OK or HttpStatusCode.Unauthorized, s.ToString()));
+        Assert.Equal(before, await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()"));
+    }
+
+    [Fact]
     public async Task Seis_confirmacoes_simultaneas_do_mesmo_token_de_reset_dao_um_204_e_o_resto_422()
     {
         await using var factory = new BurstFactory(db);

@@ -91,9 +91,20 @@ public interface ILockoutStore
     Task<IReadOnlyList<LockoutState?>> GetAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken);
 
     /// <summary>Registra uma falha em cada chave atomicamente e devolve antes/depois, na ordem recebida.</summary>
-    Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule)> entries, CancellationToken cancellationToken);
+    /// <remarks>
+    /// <c>SkipWhenOtherBlocked</c>: a chave NÃO soma a tentativa se outra chave do mesmo lote já estava bloqueada (decidido na MESMA transação,
+    /// com todas as linhas travadas). Usado no identificador: tentativas de um par (conta + IP) já bloqueado não contam para a conta inteira,
+    /// senão UM IP derrubaria a conta de qualquer pessoa.
+    /// </remarks>
+    Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule, bool SkipWhenOtherBlocked)> entries, CancellationToken cancellationToken);
 
-    /// <summary>Zera as chaves (login válido, redefinição de senha).</summary>
+    /// <summary>
+    /// Devolve a reserva de uma tentativa que se revelou VÁLIDA (a falha contada antes da avaliação): restaura o estado anterior se a linha
+    /// ainda é a que a reserva produziu; se outras tentativas mexeram nela, só desconta uma falha. Não apaga o orçamento de ninguém.
+    /// </summary>
+    Task RefundAsync(byte[] key, FailureResult reservation, CancellationToken cancellationToken);
+
+    /// <summary>Zera as chaves (login válido: só o PAR; redefinição de senha: par e conta). Apaga em ordem fixa de chave (sem deadlock com o registro).</summary>
     Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken);
 }
 

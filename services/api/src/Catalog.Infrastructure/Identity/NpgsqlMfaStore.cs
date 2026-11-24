@@ -66,15 +66,17 @@ public sealed class NpgsqlMfaStore([FromKeyedServices(Persistence.DatabaseConnec
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ActivateAsync(Guid userId, string protectedKey, long timeStep, IReadOnlyList<byte[]> recoveryHashes, CancellationToken cancellationToken)
+    public async Task ActivateAsync(Guid userId, string protectedKey, long timeStep, IReadOnlyList<byte[]> recoveryHashes, string newSecurityStamp, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(protectedKey);
+        ArgumentException.ThrowIfNullOrEmpty(newSecurityStamp);
         await using var connection = await authSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        await using (var update = new NpgsqlCommand("UPDATE app_user SET totp_key_protected = @k, totp_last_step = @s WHERE id = @id", connection, transaction))
+        await using (var update = new NpgsqlCommand("UPDATE app_user SET totp_key_protected = @k, totp_last_step = @s, two_factor_enabled = true, security_stamp = @st WHERE id = @id", connection, transaction))
         {
             update.Parameters.AddWithValue("k", protectedKey);
             update.Parameters.AddWithValue("s", timeStep);
+            update.Parameters.AddWithValue("st", newSecurityStamp);
             update.Parameters.AddWithValue("id", userId);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
             {
