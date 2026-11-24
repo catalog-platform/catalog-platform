@@ -21,7 +21,11 @@ public static class SessionClaims
     public const string MfaAtUtc = "mfa_at_utc";
     public const string PlatformRole = "platform_role";
 
-    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc];
+    /// <summary>Tenant ativo da sessão (ADR b): gravado SÓ pelo servidor (login com uma membership, ou <c>POST /session/tenant</c>). Dica, não autoridade: o middleware revalida a membership a cada requisição.</summary>
+    public const string ActiveTenant = "active_tenant";
+
+    // Copiados em TODA reemissão do ticket (o validador do stamp cria um principal novo a partir do usuário).
+    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc, ActiveTenant];
 
     public static Claim Timestamp(string type, DateTimeOffset value) =>
         new(type, value.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);
@@ -56,6 +60,9 @@ public static class SessionClaims
             }
         }
     }
+
+    public static Guid? ReadActiveTenant(ClaimsPrincipal? principal) =>
+        Guid.TryParse(principal?.FindFirst(ActiveTenant)?.Value, out var id) && id != Guid.Empty ? id : null;
 
     public static bool IsOperator(ClaimsPrincipal? principal) =>
         principal?.HasClaim(PlatformRole, AppUser.PlatformRoleOperator) == true;

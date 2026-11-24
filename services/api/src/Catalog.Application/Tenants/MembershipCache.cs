@@ -1,0 +1,77 @@
+using System.Collections.Concurrent;
+
+namespace Catalog.Application.Tenants;
+
+/// <summary>
+/// Aviso de "algo de tenant/membership mudou" (NOTIFY <c>tenant_changed</c>, reconexão do listener ou escrita local).
+/// Quem guarda cache de decisão se inscreve e descarta tudo (ADR c: o purge cobre também o cache de membership).
+/// </summary>
+public sealed class TenantChangeBroadcaster
+{
+    public event Action? Changed;
+
+    public void Publish() => Changed?.Invoke();
+}
+
+/// <summary>
+/// Cache da decisão de membership por (tenant, usuário), TTL ≤ 60 s com <see cref="TimeProvider"/> e purga total por
+/// <see cref="TenantChangeBroadcaster"/>. Guarda também a NEGATIVA (membership removida/tenant suspenso): quem mantém um ticket
+/// antigo não vira consulta ao banco por requisição. Uma purga durante uma carga em andamento descarta o resultado dessa carga.
+/// </summary>
+public sealed class MembershipCache : IDisposable
+{
+    private const int MaxEntries = 100_000;
+
+    private readonly IMembershipSource _source;
+    private readonly TimeProvider _time;
+    private readonly TimeSpan _ttl;
+    private readonly TenantChangeBroadcaster _broadcaster;
+    private readonly ConcurrentDictionary<(Guid Tenant, Guid User), Entry> _entries = new();
+    private long _generation;
+
+    public MembershipCache(IMembershipSource source, TimeProvider time, MembershipCacheOptions options, TenantChangeBroadcaster broadcaster)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _source = source;
+        _time = time;
+        _ttl = options.CacheTtl;
+        _broadcaster = broadcaster;
+        _broadcaster.Changed += PurgeAll;
+    }
+
+    public int Count => _entries.Count;
+
+    public async ValueTask<MembershipDecision> GetAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
+    {
+        var key = (tenantId, userId);
+        var now = _time.GetUtcNow();
+        if (_entries.TryGetValue(key, out var entry) && now - entry.LoadedAt < _ttl)
+        {
+            return entry.Decision;
+        }
+
+        var generation = Interlocked.Read(ref _generation);
+        var decision = await _source.LoadAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+        if (generation == Interlocked.Read(ref _generation))
+        {
+            if (_entries.Count >= MaxEntries)
+            {
+                _entries.Clear();
+            }
+
+            _entries[key] = new Entry(decision, _time.GetUtcNow());
+        }
+
+        return decision;
+    }
+
+    public void PurgeAll()
+    {
+        Interlocked.Increment(ref _generation);
+        _entries.Clear();
+    }
+
+    public void Dispose() => _broadcaster.Changed -= PurgeAll;
+
+    private sealed record Entry(MembershipDecision Decision, DateTimeOffset LoadedAt);
+}

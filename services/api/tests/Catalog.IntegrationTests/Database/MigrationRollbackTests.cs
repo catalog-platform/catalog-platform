@@ -19,6 +19,12 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         return (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
     }
 
+    private static async Task<bool> HasAppUserPrivilegeAsync(NpgsqlDataSource admin)
+    {
+        await using var command = admin.CreateCommand("SELECT has_any_column_privilege('catalog_app', 'app_user', 'SELECT')");
+        return (bool)(await command.ExecuteScalarAsync())!;
+    }
+
     private static async Task<long> ScalarAsync(NpgsqlDataSource admin, string sql)
     {
         await using var command = admin.CreateCommand(sql);
@@ -26,7 +32,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Scripts_reversos_da_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
+    public async Task Scripts_reversos_da_0004_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
     {
         const string database = "catalog_rollback";
         await db.CreateDatabaseAsync(database);
@@ -50,11 +56,33 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'auth_lockout' AND column_name = 'window_started_at'"));
 
         // 0003 (S3): so uma coluna e CHECKs; nenhuma tabela, funcao ou politica nova.
-        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
-        var up = await CountsAsync(admin);
-        Assert.Equal(s2, up);
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0003AuthSession.Id, CancellationToken.None);
+        var s3 = await CountsAsync(admin);
+        Assert.Equal(s2, s3);
         Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'auth_lockout' AND column_name = 'window_started_at'"));
         Assert.Equal(3L, await ScalarAsync(admin, "SELECT count(*) FROM pg_constraint WHERE conname IN ('ck_auth_lockout_hash_len','ck_auth_lockout_count','ck_auth_event_hash_len')"));
+
+        // 0004 (S4): +1 funcao (is_platform_operator), mesmas tabelas e mesmo numero de politicas (m_own e p_sel recriadas); +2 triggers de NOTIFY.
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        var up = await CountsAsync(admin);
+        Assert.Equal((15L, 9L, 18L), up);
+        Assert.Equal(7L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
+        Assert.False(await HasAppUserPrivilegeAsync(admin));
+        Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM pg_policies WHERE policyname = 'm_own' AND qual LIKE '%current_tenant_id%'"));
+
+        // Reverso da 0004 isolado: volta exatamente ao estado da S3 (grants de app_user, m_own, p_sel, accept_invitation e NOTIFY restaurados).
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0003AuthSession.Id, CancellationToken.None);
+        Assert.Equal(s3, await CountsAsync(admin));
+        Assert.True(await HasAppUserPrivilegeAsync(admin));
+        Assert.Equal(5L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_policies WHERE policyname = 'm_own' AND qual LIKE '%current_tenant_id%'"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_proc WHERE proname = 'accept_invitation' AND prosrc LIKE '%t.status%'"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_name = 'tenant'"));
+
+        // Reaplica a 0004 sobre o estado revertido (reversivel nos dois sentidos).
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        Assert.Equal(up, await CountsAsync(admin));
+        Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM pg_proc WHERE proname = 'accept_invitation' AND prosrc LIKE '%t.status%'"));
 
         // Reverso da 0003 isolado: volta exatamente ao estado da S2 (nada da 0001/0002 foi tocado).
         await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0002PublicResolution.Id, CancellationToken.None);

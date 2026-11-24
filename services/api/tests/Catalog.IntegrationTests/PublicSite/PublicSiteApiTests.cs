@@ -271,8 +271,12 @@ public sealed class PublicSiteApiTests(DatabaseFixture db)
             _ = returned;
         }
 
-        var openapi = await client.GetStringAsync("/openapi/v1.json");
-        Assert.DoesNotContain("tenantId", openapi, StringComparison.OrdinalIgnoreCase);
+        // S4: rotas de sessao/tenant tem tenantId legitimo (selecao de tenant); aqui vale so para /api/v1/public e seus schemas.
+        var document = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync("/openapi/v1.json"))!;
+        var publicPaths = document["paths"]!.AsObject().Where(p => p.Key.StartsWith("/api/v1/public", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(publicPaths);
+        Assert.All(publicPaths, p => Assert.DoesNotContain("tenantId", p.Value!.ToJsonString(), StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("tenantId", document["components"]!["schemas"]!["PublicSiteResponse"]!.ToJsonString(), StringComparison.OrdinalIgnoreCase);
     }
 
     // ---- purge por NOTIFY via PgBouncer, instância 2

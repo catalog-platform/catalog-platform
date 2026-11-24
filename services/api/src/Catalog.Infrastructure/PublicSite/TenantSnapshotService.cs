@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Channels;
 using Catalog.Application.PublicSite;
+using Catalog.Application.Tenants;
 using Catalog.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -58,7 +59,8 @@ public sealed class TenantSnapshotService(
     IOptions<TenantResolutionOptions> options,
     IConfiguration configuration,
     TimeProvider time,
-    ILogger<TenantSnapshotService> logger) : IHostedService, IDisposable
+    ILogger<TenantSnapshotService> logger,
+    TenantChangeBroadcaster? broadcaster = null) : IHostedService, IDisposable
 {
     public const string NotifyChannel = "tenant_changed";
 
@@ -242,6 +244,9 @@ public sealed class TenantSnapshotService(
                     logger.LogWarning("Listener de NOTIFY reconectado: snapshot limpo e recarregando.");
                 }
 
+                // Reconexão e primeira conexão: o que mudou enquanto o listener estava fora se perdeu; o cache de membership também cai.
+                broadcaster?.Publish();
+
                 store.BumpGeneration();
                 Request();
 
@@ -283,7 +288,36 @@ public sealed class TenantSnapshotService(
         // barata (milhares de linhas) e evita o "pisca 404" de purgar um site que só mudou de versão. O payload serve
         // a diagnóstico e a futuros consumidores de outro cache (membership/grants, S4/S5). Bump faz uma carga em
         // andamento (que pode ter lido antes do commit) ser refeita.
+        // O cache de membership (S4) cai em QUALQUER notificação (barato: cache pequeno, TTL 60 s).
+        broadcaster?.Publish();
+        if (IsMembershipOnly(e.Payload))
+        {
+            return; // membership não muda host nem cliente de serviço: não há snapshot a recarregar
+        }
+
         store.BumpGeneration();
         Request();
+    }
+
+    /// <summary>Payload do trigger de tenant_membership: <c>{"tenantId":..,"hosts":[],"kind":"membership"}</c>. Qualquer outra forma (ou JSON ilegível) recarrega.</summary>
+    public static bool IsMembershipOnly(string? payload)
+    {
+        if (string.IsNullOrEmpty(payload))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(payload);
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && document.RootElement.TryGetProperty("kind", out var kind)
+                && kind.ValueKind == System.Text.Json.JsonValueKind.String
+                && kind.GetString() == "membership";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 }

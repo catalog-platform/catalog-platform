@@ -110,11 +110,12 @@ app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseMiddleware<RequestLimitsMiddleware>();
 app.UseRequestTimeouts();
 
-// Sessão: CORS (allowlist) -> cache privado -> autenticação -> CSRF (Origin + token) -> autorização.
+// Sessão: CORS (allowlist) -> cache privado -> autenticação -> CSRF (Origin + token) -> contexto de tenant -> autorização.
 app.UseCors(AuthHttpSetup.CorsPolicy);
 app.UseMiddleware<AuthNoStoreMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<CsrfMiddleware>();
+app.UseMiddleware<TenantContextMiddleware>(); // antes da autorização: a política de permissão lê o contexto montado aqui
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
@@ -126,6 +127,7 @@ app.MapHealthEndpoints();
 app.MapV1Endpoints();
 app.MapPublicSiteEndpoints();
 app.MapSessionEndpoints();
+app.MapTenantMemberEndpoints();
 
 foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
 {
