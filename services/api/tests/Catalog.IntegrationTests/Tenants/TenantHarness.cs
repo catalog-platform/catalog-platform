@@ -89,6 +89,8 @@ public static class TenantHarness
         var browser = NewBrowser(factory);
         var response = await browser.LoginAsync(person.Email);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // S5a: mudar papel e remover membro exigem reautenticação por senha recente (AUTH_REAUTH_REQUIRED); os testes de S4 reautenticam aqui.
+        Assert.Equal(HttpStatusCode.NoContent, (await browser.ReauthAsync()).StatusCode);
         return browser;
     }
 

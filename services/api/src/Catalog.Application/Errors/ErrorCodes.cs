@@ -25,6 +25,11 @@ public static class ErrorCodes
     public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
     public const string RequestTimeout = "REQUEST_TIMEOUT";
 
+    // Extras da S5a: redefinição de senha e 2º fator.
+    public const string PasswordResetInvalid = "PASSWORD_RESET_INVALID";
+    public const string MfaCodeInvalid = "MFA_CODE_INVALID";
+    public const string MfaStateInvalid = "MFA_STATE_INVALID";
+
     // Extra da S2: snapshot de resolucao de tenant ainda nao carregado ou vencido (falha fechada, 503).
     public const string ServiceUnavailable = "SERVICE_UNAVAILABLE";
 }

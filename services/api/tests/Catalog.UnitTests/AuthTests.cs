@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Catalog.Api.Http;
 using Catalog.Api.Observability;
 using Catalog.Application.Auth;
+using Catalog.Application.Email;
 using Catalog.Application.Errors;
 using Catalog.Domain.Authentication;
 using Catalog.Infrastructure.Identity;
@@ -16,7 +17,12 @@ internal static class AuthFakes
 {
     public static readonly string Hmac = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray());
 
-    public static AuthOptions Options(int iterations = 220_000) => new() { IdentifierHmacKey = Hmac, PasswordIterations = iterations };
+    public static AuthOptions Options(int iterations = 220_000) => new()
+    {
+        IdentifierHmacKey = Hmac,
+        PasswordIterations = iterations,
+        Reset = { BaseUrl = "https://admin.plataforma.test" },
+    };
 
     /// <summary>Hasher que conta as verificações e delega ao hasher real (220.000 iterações, NFKC).</summary>
     public sealed class SpyHasher(IPasswordHasher<AppUser> inner) : IPasswordHasher<AppUser>
@@ -32,29 +38,51 @@ internal static class AuthFakes
         }
     }
 
-    public sealed class MemoryLockouts(TimeProvider time, AuthOptions options) : ILockoutStore
+    public sealed class MemoryLockouts(TimeProvider time) : ILockoutStore
     {
         public Dictionary<string, LockoutState> Rows { get; } = [];
 
+        /// <summary>Chamadas de registro de falha (cada chamada registra TODAS as chaves da tentativa).</summary>
         public int Registered { get; private set; }
 
-        public Task<LockoutState?> GetAsync(byte[] identifierHash, CancellationToken cancellationToken) =>
-            Task.FromResult(Rows.TryGetValue(Convert.ToHexString(identifierHash), out var state) ? state : null);
+        public Task<IReadOnlyList<LockoutState?>> GetAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<LockoutState?>>([.. keys.Select(k => Rows.TryGetValue(Convert.ToHexString(k), out var state) ? state : null)]);
 
-        public Task<LockoutState> RegisterFailureAsync(byte[] identifierHash, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule)> entries, CancellationToken cancellationToken)
         {
             Registered++;
-            var key = Convert.ToHexString(identifierHash);
-            Rows.TryGetValue(key, out var current);
-            var next = LockoutPolicy.RegisterFailure(current, time.GetUtcNow(), options.Lockout);
-            Rows[key] = next;
-            return Task.FromResult(next);
+            var results = new List<FailureResult>();
+            foreach (var (key, rule) in entries)
+            {
+                var hex = Convert.ToHexString(key);
+                Rows.TryGetValue(hex, out var before);
+                var next = LockoutPolicy.RegisterFailure(before, time.GetUtcNow(), rule);
+                Rows[hex] = next;
+                results.Add(new FailureResult(before, next));
+            }
+
+            return Task.FromResult<IReadOnlyList<FailureResult>>(results);
         }
 
-        public Task ClearAsync(byte[] identifierHash, CancellationToken cancellationToken)
+        public Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken)
         {
-            Rows.Remove(Convert.ToHexString(identifierHash));
+            foreach (var key in keys)
+            {
+                Rows.Remove(Convert.ToHexString(key));
+            }
+
             return Task.CompletedTask;
+        }
+    }
+
+    public sealed class MemoryQueue : IEmailEnqueuer
+    {
+        public List<EmailMessage> Messages { get; } = [];
+
+        public bool TryEnqueue(EmailMessage message)
+        {
+            Messages.Add(message);
+            return true;
         }
     }
 
@@ -170,9 +198,13 @@ public sealed class LoginServiceTests
                 Store, identity, new NormalizingPasswordHasher(Microsoft.Extensions.Options.Options.Create(Options)), [], [],
                 new EmailLookupNormalizer(), new IdentityErrorDescriber(), null!, NullLogger<UserManager<AppUser>>.Instance);
             Hasher = new AuthFakes.SpyHasher(new NormalizingPasswordHasher(Microsoft.Extensions.Options.Options.Create(Options)));
-            Lockouts = new AuthFakes.MemoryLockouts(Time, Options);
+            Lockouts = new AuthFakes.MemoryLockouts(Time);
             Events = new AuthFakes.MemoryEvents();
-            Service = new LoginService(Users, Hasher, new DummyCredential(Hasher), Lockouts, IdentifierHasher.FromBase64(Options.IdentifierHmacKey), Events, Time);
+            Mail = new AuthFakes.MemoryQueue();
+            Gate = new PasswordHashGate(Options.Hashing);
+            Service = new LoginService(
+                Users, Hasher, new DummyCredential(Hasher), Lockouts, IdentifierHasher.FromBase64(Options.IdentifierHmacKey), Events, Gate,
+                new SecurityNotifier(Mail, new AuthAbuseLimiter(Time, Options)), Microsoft.Extensions.Options.Options.Create(Options), Time);
         }
 
         public AuthOptions Options { get; }
@@ -188,6 +220,10 @@ public sealed class LoginServiceTests
         public AuthFakes.MemoryLockouts Lockouts { get; }
 
         public AuthFakes.MemoryEvents Events { get; }
+
+        public AuthFakes.MemoryQueue Mail { get; }
+
+        public PasswordHashGate Gate { get; }
 
         public LoginService Service { get; }
 
@@ -245,7 +281,7 @@ public sealed class LoginServiceTests
         }
 
         Assert.Equal(3, rig.Lockouts.Registered); // inclusive o fantasma
-        Assert.Equal(3, rig.Lockouts.Rows.Count);
+        Assert.Equal(6, rig.Lockouts.Rows.Count); // identificador + par (identificador, origem) por tentativa
         Assert.All(rig.Events.Kinds, k => Assert.Equal(AuthEventKinds.LoginFailed, k));
     }
 
@@ -264,10 +300,12 @@ public sealed class LoginServiceTests
         Assert.False(locked.IsSuccess);
         Assert.Equal(ErrorCodes.AuthInvalidCredentials, locked.Error!.Code);
         Assert.Equal(6, rig.Lockouts.Registered);                   // mesma escrita em todo caminho de falha (T11)...
-        Assert.Equal(5, rig.Lockouts.Rows.Values.Single().FailedCount); // ...mas a tentativa durante o bloqueio não soma nem estende
+        Assert.Equal(new[] { 6, 5 }, rig.Lockouts.Rows.Values.Select(v => v.FailedCount).ToArray()); // identificador (limite 20) segue contando; o PAR bloqueado não soma nem estende
         Assert.Equal(AuthEventKinds.LoginBlocked, rig.Events.Kinds[^1]);
+        Assert.Single(rig.Mail.Messages); // aviso ao titular no instante do bloqueio (um só)
+        Assert.Equal(EmailKind.AccountLocked, rig.Mail.Messages[0].Kind);
 
-        rig.Time.Advance(TimeSpan.FromMinutes(16));
+        rig.Time.Advance(TimeSpan.FromMinutes(2)); // 1º degrau do backoff = 1 min
         Assert.True((await rig.Service.VerifyAsync("existe@example.test", Senha, null, null, CancellationToken.None)).IsSuccess);
         Assert.Empty(rig.Lockouts.Rows);
     }
@@ -361,26 +399,96 @@ public sealed class AuthRulesTests
         Assert.Contains(PasswordPolicy.TooShort, PasswordPolicy.Validate(null, null));
     }
 
+    private static readonly DateTimeOffset T0 = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+
+    private static LockoutState Fail(LockoutState? state, LockoutRule rule, DateTimeOffset at, int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            state = LockoutPolicy.RegisterFailure(state, at, rule);
+        }
+
+        return state!;
+    }
+
     [Fact]
     public void Lockout_cinco_falhas_na_janela_bloqueiam_e_janela_vencida_recomeca()
     {
-        var options = new AuthOptions.LockoutOptions();
-        var now = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        var rule = LockoutRule.ForPair(new AuthOptions.LockoutOptions());
         LockoutState? state = null;
         for (var i = 0; i < 4; i++)
         {
-            state = LockoutPolicy.RegisterFailure(state, now.AddMinutes(i), options);
-            Assert.False(LockoutPolicy.IsLocked(state, now.AddMinutes(i)));
+            state = LockoutPolicy.RegisterFailure(state, T0.AddSeconds(i), rule);
+            Assert.False(LockoutPolicy.IsLocked(state, T0.AddSeconds(i)));
         }
 
-        state = LockoutPolicy.RegisterFailure(state, now.AddMinutes(4), options);
-        Assert.True(LockoutPolicy.IsLocked(state, now.AddMinutes(4)));
-        Assert.Equal(now.AddMinutes(19), state.LockedUntil);
-        Assert.Same(state, LockoutPolicy.RegisterFailure(state, now.AddMinutes(10), options)); // bloqueado: não estende
-        Assert.False(LockoutPolicy.IsLocked(state, now.AddMinutes(19)));
+        state = LockoutPolicy.RegisterFailure(state, T0.AddSeconds(4), rule);
+        Assert.True(LockoutPolicy.IsLocked(state, T0.AddSeconds(4)));
+        Assert.Equal(T0.AddSeconds(4) + TimeSpan.FromMinutes(1), state.LockedUntil); // 1º degrau do backoff
+        Assert.Same(state, LockoutPolicy.RegisterFailure(state, T0.AddSeconds(30), rule)); // bloqueado: não estende
+        Assert.False(LockoutPolicy.IsLocked(state, T0.AddSeconds(4) + TimeSpan.FromMinutes(1)));
 
-        var expiredWindow = LockoutPolicy.RegisterFailure(new LockoutState(4, null, now), now.AddMinutes(15), options);
+        var expiredWindow = LockoutPolicy.RegisterFailure(new LockoutState(4, null, T0), T0.AddMinutes(15), rule);
         Assert.Equal(1, expiredWindow.FailedCount);
+    }
+
+    [Fact]
+    public void Backoff_cresce_1_5_15_minutos_com_teto_e_volta_ao_primeiro_degrau_apos_periodo_calmo()
+    {
+        var rule = LockoutRule.ForPair(new AuthOptions.LockoutOptions());
+        var now = T0;
+        var durations = new List<TimeSpan>();
+        LockoutState? state = null;
+        for (var cycle = 0; cycle < 5; cycle++)
+        {
+            state = Fail(state, rule, now, 5);
+            durations.Add(state.LockedUntil!.Value - now);
+            now = state.LockedUntil.Value.AddSeconds(1); // o bloqueio acaba e a pessoa volta a errar
+        }
+
+        Assert.Equal(
+            [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15)],
+            durations);
+        Assert.Equal(3, state!.Level);
+
+        // 1 h sem novo bloqueio: o degrau volta ao primeiro.
+        var later = state.LockedUntil!.Value.AddHours(1).AddSeconds(1);
+        var calm = Fail(state, rule, later, 5);
+        Assert.Equal(TimeSpan.FromMinutes(1), calm.LockedUntil!.Value - later);
+        Assert.Equal(1, calm.Level);
+    }
+
+    [Fact]
+    public void Ao_fim_do_bloqueio_a_contagem_recomeca_e_cada_ciclo_exige_cinco_falhas_novas()
+    {
+        var rule = LockoutRule.ForPair(new AuthOptions.LockoutOptions());
+        var locked = Fail(null, rule, T0, 5);
+        var after = locked.LockedUntil!.Value.AddSeconds(1);
+
+        var one = LockoutPolicy.RegisterFailure(locked, after, rule);
+
+        Assert.Equal(1, one.FailedCount);
+        Assert.False(LockoutPolicy.IsLocked(one, after));
+        Assert.Equal(1, one.Level); // o degrau lembra: o próximo bloqueio será de 5 min
+    }
+
+    [Fact]
+    public void Limite_por_identificador_e_maior_que_o_do_par_e_o_do_2o_fator_e_fixo_em_15_minutos()
+    {
+        var options = new AuthOptions.LockoutOptions();
+        var pair = LockoutRule.ForPair(options);
+        var identifier = LockoutRule.ForIdentifier(options);
+        Assert.Equal(5, pair.MaxFailures);
+        Assert.Equal(20, identifier.MaxFailures);
+        Assert.True(LockoutPolicy.IsLocked(Fail(null, pair, T0, 5), T0));
+        Assert.False(LockoutPolicy.IsLocked(Fail(null, identifier, T0, 19), T0)); // 4 IPs x 5 ainda não derrubam a conta...
+        Assert.True(LockoutPolicy.IsLocked(Fail(null, identifier, T0, 20), T0));  // ...a 20ª falha de qualquer origem sim
+
+        var twoFactor = LockoutRule.ForTwoFactor(new AuthOptions.TwoFactorOptions());
+        var blocked = Fail(null, twoFactor, T0, 5);
+        Assert.Equal(TimeSpan.FromMinutes(15), blocked.LockedUntil!.Value - T0);
+        var again = Fail(blocked with { LockedUntil = T0.AddMinutes(15) }, twoFactor, T0.AddMinutes(16), 5);
+        Assert.Equal(TimeSpan.FromMinutes(15), again.LockedUntil!.Value - T0.AddMinutes(16)); // sem degrau crescente: sempre 15 min
     }
 
     [Fact]

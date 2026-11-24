@@ -23,6 +23,11 @@ public sealed class ProblemResult(AppError error) : IResult
         ArgumentNullException.ThrowIfNull(error);
         var problem = ResultHttpMapper.ToProblem(error, TraceIdOf(context));
         context.Response.StatusCode = problem.Status;
+        if (error.Kind == ErrorKind.Unavailable && !context.Response.Headers.ContainsKey("Retry-After"))
+        {
+            context.Response.Headers.RetryAfter = "5"; // 503 (snapshot de hosts vencido, semáforo do PBKDF2 cheio): tente de novo em instantes
+        }
+
         return context.Response.WriteAsJsonAsync(problem, options: null, contentType: ContentType, CancellationToken.None); // RequestAborted já está cancelado no timeout
     }
 }

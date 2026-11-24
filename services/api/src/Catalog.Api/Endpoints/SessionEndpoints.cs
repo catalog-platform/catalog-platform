@@ -43,6 +43,27 @@ public static class SessionEndpoints
             .Produces<ApiProblem>(StatusCodes.Status403Forbidden, ProblemResult.ContentType)
             .Produces<ApiProblem>(StatusCodes.Status429TooManyRequests, ProblemResult.ContentType);
 
+        group.MapPost("/two-factor", TwoFactor)
+            .WithName("CompleteTwoFactor")
+            .WithSummary("Completa o login com o 2º fator (código TOTP ou de recuperação) usando o cookie __Host-cat.2fa.")
+            .WithDescription("Emite a sessão COM mfa_at_utc e apaga o cookie intermediário. Erro único 401 MFA_CODE_INVALID (errado, reusado no mesmo passo "
+                + "ou bloqueado); 5 erros bloqueiam o 2º fator por 15 min, independente do lockout de senha.")
+            .Produces<LoginResponse>(StatusCodes.Status200OK)
+            .Produces<ApiProblem>(StatusCodes.Status400BadRequest, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status403Forbidden, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status429TooManyRequests, ProblemResult.ContentType);
+
+        group.MapPost("/reauth", Reauth)
+            .RequireAuthorization()
+            .WithName("Reauthenticate")
+            .WithSummary("Reautentica por senha (5 min) para ação sensível (mudar papel, remover membro, cadastrar 2º fator).")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ApiProblem>(StatusCodes.Status400BadRequest, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status403Forbidden, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status503ServiceUnavailable, ProblemResult.ContentType);
+
         group.MapPost("/logout", Logout)
             .WithName("Logout")
             .WithSummary("Apaga o cookie de sessão. Não invalida um ticket já copiado (ADR B3 [A]).")
@@ -180,6 +201,44 @@ public static class SessionEndpoints
         return TypedResults.Ok(new LoginResponse(result.Value, antiforgery.GetAndStoreTokens(http).RequestToken!));
     }
 
+    private static async Task<IResult> TwoFactor(
+        HttpContext http,
+        TwoFactorRequest? request,
+        SessionService sessions,
+        AuthAbuseLimiter limiter,
+        ClientOrigin origin,
+        IAntiforgery antiforgery,
+        CancellationToken cancellationToken)
+    {
+        var from = origin.Of(http);
+        if (!limiter.TryAcquireTwoFactor(from, out var retryAfter))
+        {
+            http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.AuthRateLimited));
+        }
+
+        if (string.IsNullOrWhiteSpace(request?.Code))
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.ValidationFailed, new Dictionary<string, string[]> { ["code"] = ["Informe o código."] }));
+        }
+
+        var result = await sessions.CompleteTwoFactorAsync(http, request.Code, from, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess
+            ? TypedResults.Ok(new LoginResponse(result.Value, antiforgery.GetAndStoreTokens(http).RequestToken!))
+            : new ProblemResult(result.Error!);
+    }
+
+    private static async Task<IResult> Reauth(HttpContext http, ReauthRequest? request, SessionService sessions, ClientOrigin origin, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(request?.Password))
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.ValidationFailed, new Dictionary<string, string[]> { ["password"] = ["Informe a senha."] }));
+        }
+
+        var result = await sessions.ReauthenticateAsync(http, request.Password, origin.Of(http), cancellationToken).ConfigureAwait(false);
+        return result.ToHttpResult();
+    }
+
     private static async Task<IResult> Logout(HttpContext http, SessionService sessions, ClientOrigin origin, IAntiforgery antiforgery, CancellationToken cancellationToken)
     {
         await sessions.LogoutAsync(http, origin.Of(http), cancellationToken).ConfigureAwait(false);
@@ -203,6 +262,10 @@ public static class SessionEndpoints
 
     /// <summary>Corpo do login. Sem <c>tenantId</c> nem papel: o servidor decide.</summary>
     public sealed record LoginRequest(string? Email, string? Password);
+
+    public sealed record TwoFactorRequest(string? Code);
+
+    public sealed record ReauthRequest(string? Password);
 
     public sealed record CsrfResponse(string RequestToken);
 

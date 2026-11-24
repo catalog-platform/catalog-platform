@@ -67,7 +67,7 @@ public sealed class AuthNoStoreMiddleware(RequestDelegate next)
 
     private static readonly PathString ApiPrefix = new("/api/v1");
     private static readonly PathString PublicPrefix = new("/api/v1/public");
-    private static readonly PathString[] AlwaysPrivate = [new("/api/v1/session"), new("/api/v1/tenant")];
+    private static readonly PathString[] AlwaysPrivate = [new("/api/v1/session"), new("/api/v1/tenant"), new("/api/v1/password"), new("/api/v1/mfa")];
 
     public Task InvokeAsync(HttpContext context)
     {

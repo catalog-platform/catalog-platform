@@ -16,21 +16,110 @@ public sealed class AuthOptions
 
     public LockoutOptions Lockout { get; set; } = new();
 
+    public TwoFactorOptions TwoFactor { get; set; } = new();
+
+    public ResetOptions Reset { get; set; } = new();
+
+    public HashingOptions Hashing { get; set; } = new();
+
+    public ReauthOptions Reauth { get; set; } = new();
+
+    public EmailOptions Email { get; set; } = new();
+
     public LoginOptions Login { get; set; } = new();
 
     public SessionOptions Session { get; set; } = new();
 
+    /// <summary>
+    /// Lockout de senha (S5a). Duas contagens em <c>auth_lockout</c>: por PAR (identificador + IP) com <see cref="MaxFailures"/> falhas, e por
+    /// IDENTIFICADOR (todas as origens) com <see cref="MaxFailuresPerIdentifier"/>. O bloqueio cresce em degraus (<see cref="Backoff"/>).
+    /// </summary>
     public sealed class LockoutOptions
     {
-        /// <summary>Falhas dentro da janela que bloqueiam (5).</summary>
+        /// <summary>Falhas dentro da janela, do MESMO IP contra a mesma conta, que bloqueiam o par (5).</summary>
         [Range(1, 100)]
         public int MaxFailures { get; set; } = 5;
+
+        /// <summary>
+        /// Falhas dentro da janela, de QUALQUER origem, que bloqueiam a conta inteira (20). Teto do brute force distribuído: um atacante
+        /// com N IPs tem no máximo este número de tentativas por bloqueio; para derrubar a conta de outra pessoa precisa de
+        /// <c>ceil(MaxFailuresPerIdentifier / MaxFailures)</c> IPs distintos.
+        /// </summary>
+        [Range(1, 1000)]
+        public int MaxFailuresPerIdentifier { get; set; } = 20;
 
         /// <summary>Janela de contagem de falhas (15 min).</summary>
         public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(15);
 
-        /// <summary>Duração do bloqueio (15 min).</summary>
-        public TimeSpan Duration { get; set; } = TimeSpan.FromMinutes(15);
+        /// <summary>Degraus do bloqueio crescente: 1º bloqueio, 2º, 3º em diante (o último é o teto).</summary>
+        public TimeSpan[] Backoff { get; set; } = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)];
+
+        /// <summary>Sem nenhum bloqueio novo por este tempo após o fim do último bloqueio, o degrau volta ao primeiro (1 h).</summary>
+        public TimeSpan BackoffReset { get; set; } = TimeSpan.FromHours(1);
+    }
+
+    /// <summary>Segundo fator (S5a): lockout PRÓPRIO por usuário, independente do de senha (5 erros bloqueiam 15 min).</summary>
+    public sealed class TwoFactorOptions
+    {
+        [Range(1, 100)]
+        public int MaxFailures { get; set; } = 5;
+
+        public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(15);
+
+        public TimeSpan LockDuration { get; set; } = TimeSpan.FromMinutes(15);
+
+        /// <summary>Tentativas de 2º fator por origem por minuto (429 acima).</summary>
+        [Range(1, 10_000)]
+        public int PerOriginPerMinute { get; set; } = 10;
+
+        /// <summary>Passos de 30 s aceitos antes e depois do atual (relógio do aparelho).</summary>
+        [Range(0, 3)]
+        public int Tolerance { get; set; } = 1;
+
+        /// <summary>Nome do emissor mostrado no aplicativo autenticador.</summary>
+        public string Issuer { get; set; } = "Catalog";
+    }
+
+    /// <summary>Redefinição de senha. A URL base vem SEMPRE daqui, nunca de <c>Host</c>/<c>X-Forwarded-Host</c>.</summary>
+    public sealed class ResetOptions
+    {
+        /// <summary>Origem do SPA que recebe o link (ex.: <c>https://admin.plataforma.exemplo</c>). Obrigatória com banco configurado.</summary>
+        public string BaseUrl { get; set; } = string.Empty;
+
+        /// <summary>Validade do token (30 min; o padrão do framework seria 1 dia).</summary>
+        public TimeSpan TokenLifespan { get; set; } = TimeSpan.FromMinutes(30);
+
+        [Range(1, 1000)]
+        public int RequestsPerIpPerHour { get; set; } = 5;
+
+        [Range(1, 1000)]
+        public int RequestsPerIdentifierPerHour { get; set; } = 3;
+
+        [Range(1, 1000)]
+        public int ConfirmPerIpPerHour { get; set; } = 10;
+    }
+
+    /// <summary>Semáforo global do PBKDF2: limita as verificações/hashes de senha simultâneos por instância (risco de CPU, ADR S3 item 21c).</summary>
+    public sealed class HashingOptions
+    {
+        [Range(1, 1024)]
+        public int MaxConcurrency { get; set; } = Math.Max(2, Environment.ProcessorCount);
+
+        /// <summary>Quanto esperar por uma vaga antes de recusar com 503 (fail-closed).</summary>
+        public TimeSpan QueueTimeout { get; set; } = TimeSpan.FromSeconds(2);
+    }
+
+    /// <summary>Reautenticação por senha para ação sensível (ADR a: recente, até 5 min).</summary>
+    public sealed class ReauthOptions
+    {
+        public TimeSpan Validity { get; set; } = TimeSpan.FromMinutes(5);
+    }
+
+    public sealed class EmailOptions
+    {
+        /// <summary>No máximo um aviso de bloqueio por identificador por hora (o aviso não vira canal de spam contra o titular).</summary>
+        [Range(1, 100)]
+        public int LockNoticesPerIdentifierPerHour { get; set; } = 1;
     }
 
     public sealed class LoginOptions
@@ -90,9 +179,36 @@ public sealed class AuthOptions
             return "Auth:Session: o limite absoluto não pode ser menor que a ociosidade.";
         }
 
-        if (Lockout.Window <= TimeSpan.Zero || Lockout.Duration <= TimeSpan.Zero)
+        if (Lockout.Window <= TimeSpan.Zero || Lockout.BackoffReset <= TimeSpan.Zero || Lockout.Backoff.Length == 0 || Array.Exists(Lockout.Backoff, d => d <= TimeSpan.Zero))
         {
-            return "Auth:Lockout: janela e duração devem ser positivas.";
+            return "Auth:Lockout: janela, degraus e reinício do backoff devem ser positivos (ao menos um degrau).";
+        }
+
+        if (Lockout.MaxFailuresPerIdentifier < Lockout.MaxFailures)
+        {
+            return "Auth:Lockout: o limite por identificador não pode ser menor que o do par.";
+        }
+
+        if (TwoFactor.Window <= TimeSpan.Zero || TwoFactor.LockDuration <= TimeSpan.Zero || string.IsNullOrWhiteSpace(TwoFactor.Issuer))
+        {
+            return "Auth:TwoFactor: janela, bloqueio e emissor são obrigatórios.";
+        }
+
+        if (Reset.TokenLifespan <= TimeSpan.Zero || Reset.TokenLifespan > TimeSpan.FromHours(1))
+        {
+            return "Auth:Reset:TokenLifespan deve ficar entre 0 e 1 hora (ADR: 30 min).";
+        }
+
+        if (!Uri.TryCreate(Reset.BaseUrl, UriKind.Absolute, out var baseUrl)
+            || baseUrl.Query.Length > 0 || baseUrl.Fragment.Length > 0 || baseUrl.UserInfo.Length > 0 || baseUrl.AbsolutePath != "/"
+            || (baseUrl.Scheme != Uri.UriSchemeHttps && !(baseUrl.Scheme == Uri.UriSchemeHttp && baseUrl.IsLoopback)))
+        {
+            return "Auth:Reset:BaseUrl deve ser uma origem absoluta https (ex.: https://admin.exemplo), sem caminho, consulta nem credenciais.";
+        }
+
+        if (Hashing.QueueTimeout < TimeSpan.Zero || Reauth.Validity <= TimeSpan.Zero)
+        {
+            return "Auth: prazos de hashing e reautenticação inválidos.";
         }
 
         return null;

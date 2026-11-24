@@ -1,17 +1,25 @@
+using Catalog.Application.Email;
+using Catalog.Domain.Authentication;
 using Catalog.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Catalog.Cli;
 
 /// <summary>
 /// CLI de plataforma (fora da API). <c>create-user --email EMAIL [--operator]</c> cria um usuário JÁ CONFIRMADO, com a senha pela
 /// política (NFKC, 12 a 256). A senha entra só por stdin (linha) ou prompt sem eco: NUNCA por argumento, e jamais é impressa ou registrada.
+/// <c>enroll-mfa --email EMAIL [--replace]</c> cadastra o 2º fator (TOTP) de uma conta — o ÚNICO caminho de cadastro do operador (a API
+/// nunca dá sessão a operador sem 2º fator): imprime o segredo e a URI otpauth UMA vez em stdout, lê o primeiro código e, confirmado, imprime
+/// os códigos de recuperação UMA vez. Segredo e códigos nunca vão a argumento, log nem arquivo.
 /// </summary>
 public static class CliApp
 {
-    public const string Usage = "uso: catalog-cli create-user --email EMAIL [--operator]   (a senha é lida de stdin ou do prompt)";
+    public const string Usage = "uso: catalog-cli create-user --email EMAIL [--operator]   (a senha é lida de stdin ou do prompt)\n"
+        + "     catalog-cli enroll-mfa --email EMAIL [--replace]   (o segredo e os códigos de recuperação saem UMA vez em stdout)";
 
     public static async Task<int> RunAsync(
         string[] args,
@@ -27,6 +35,11 @@ public static class CliApp
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        if (args.Length > 0 && args[0] == "enroll-mfa")
+        {
+            return await EnrollMfaAsync(args, input, output, error, configuration, cancellationToken).ConfigureAwait(false);
+        }
 
         if (args.Length == 0 || args[0] != "create-user")
         {
@@ -91,6 +104,109 @@ public static class CliApp
 
         await output.WriteLineAsync($"Usuário criado e confirmado: {result.Value}" + (isOperator ? " (operador de plataforma; cadastre o MFA antes do primeiro uso)" : string.Empty)).ConfigureAwait(false);
         return 0;
+    }
+
+    private static async Task<int> EnrollMfaAsync(
+        string[] args, TextReader input, TextWriter output, TextWriter error, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        string? email = null;
+        var replace = false;
+        for (var i = 1; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--email" when i + 1 < args.Length:
+                    email = args[++i];
+                    break;
+                case "--replace":
+                    replace = true;
+                    break;
+                default:
+                    // Segredo e código nunca são argumento: qualquer outra coisa é recusada sem eco do valor.
+                    await error.WriteLineAsync("Argumento não aceito. Segredos nunca são argumento. " + Usage).ConfigureAwait(false);
+                    return 2;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            await error.WriteLineAsync(Usage).ConfigureAwait(false);
+            return 2;
+        }
+
+        var services = new ServiceCollection();
+        services.AddSingleton(configuration);
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
+        services.AddSingleton<IEmailEnqueuer, DiscardingEmailEnqueuer>(); // a CLI não envia e-mail (sem provedor, Q5)
+        services.AddCatalogIdentityCore();
+        services.AddCatalogDataProtection();
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        await using var scope = provider.CreateAsyncScope();
+
+        try
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var mfa = scope.ServiceProvider.GetRequiredService<MfaService>();
+            var user = await users.FindByEmailAsync(EmailNormalizer.Normalize(email)).ConfigureAwait(false);
+            if (user is not { EmailConfirmed: true, IsActive: true })
+            {
+                await error.WriteLineAsync("Usuário não encontrado, não confirmado ou desativado.").ConfigureAwait(false);
+                return 1;
+            }
+
+            if (user.TwoFactorEnabled && !replace)
+            {
+                await error.WriteLineAsync("O 2º fator já está ativo. Use --replace para substituí-lo (derruba as sessões e invalida os códigos de recuperação).").ConfigureAwait(false);
+                return 1;
+            }
+
+            if (user.TwoFactorEnabled)
+            {
+                await mfa.ResetAsync(user, "cli", cancellationToken).ConfigureAwait(false);
+            }
+
+            var started = await mfa.BeginEnrollmentAsync(user, "cli", null, cancellationToken).ConfigureAwait(false);
+            if (!started.IsSuccess)
+            {
+                await error.WriteLineAsync("Não foi possível iniciar o cadastro: " + started.Error!.Message).ConfigureAwait(false);
+                return 1;
+            }
+
+            await output.WriteLineAsync("Cadastre no aplicativo autenticador (mostrado UMA vez; não é guardado em texto em lugar nenhum):").ConfigureAwait(false);
+            await output.WriteLineAsync("  segredo (base32): " + started.Value.Secret).ConfigureAwait(false);
+            await output.WriteLineAsync("  URI otpauth:      " + started.Value.OtpAuthUri).ConfigureAwait(false);
+            await output.WriteAsync("Digite o código de 6 dígitos que o aplicativo mostra: ").ConfigureAwait(false);
+            var code = await input.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+
+            var confirmed = await mfa.ConfirmEnrollmentAsync(user, code, "cli", null, cancellationToken).ConfigureAwait(false);
+            if (!confirmed.IsSuccess)
+            {
+                await mfa.ResetAsync(user, "cli", cancellationToken).ConfigureAwait(false); // não deixa segredo pendente órfão
+                await error.WriteLineAsync("Código inválido. Nada foi ativado; rode o comando de novo.").ConfigureAwait(false);
+                return 1;
+            }
+
+            await output.WriteLineAsync().ConfigureAwait(false);
+            await output.WriteLineAsync("2º fator ativo. Códigos de recuperação (mostrados UMA vez; cada um vale uma única vez):").ConfigureAwait(false);
+            foreach (var recovery in confirmed.Value)
+            {
+                await output.WriteLineAsync("  " + recovery).ConfigureAwait(false);
+            }
+
+            return 0;
+        }
+#pragma warning disable CA1031 // a CLI nunca imprime a mensagem de uma exceção (poderia carregar configuração); só o tipo
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or Npgsql.NpgsqlException or OptionsValidationException)
+#pragma warning restore CA1031
+        {
+            await error.WriteLineAsync($"Falha de configuração ou de banco ({ex.GetType().Name}). Confira as variáveis de ambiente (ConnectionStrings__CatalogAuth, Auth__IdentifierHmacKey, DataProtection__Ring, DataProtection__MasterKey).").ConfigureAwait(false);
+            return 1;
+        }
+    }
+
+    private sealed class DiscardingEmailEnqueuer : IEmailEnqueuer
+    {
+        public bool TryEnqueue(EmailMessage message) => false;
     }
 
     private static async Task<string?> ReadPasswordAsync(TextReader input, TextWriter output, bool inputRedirected)

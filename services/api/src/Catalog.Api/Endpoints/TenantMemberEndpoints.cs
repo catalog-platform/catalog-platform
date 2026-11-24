@@ -49,8 +49,9 @@ public static class TenantMemberEndpoints
 
         group.MapDelete("/{userId}", Deactivate)
             .RequireTenantPermission(Permissions.MembersManage)
+            .RequireRecentReauth()
             .WithName("DeactivateTenantMember")
-            .WithSummary("Desativa a membership (só proprietário). O último proprietário não sai.")
+            .WithSummary("Desativa a membership (só proprietário; exige reautenticação recente). O último proprietário não sai.")
             .Produces(StatusCodes.Status204NoContent)
             .Produces<ApiProblem>(StatusCodes.Status400BadRequest, ProblemResult.ContentType)
             .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType)
@@ -60,8 +61,9 @@ public static class TenantMemberEndpoints
 
         group.MapPut("/{userId}/role", ChangeRole)
             .RequireTenantPermission(Permissions.MembersManage)
+            .RequireRecentReauth()
             .WithName("ChangeTenantMemberRole")
-            .WithSummary("Muda o papel do membro (só proprietário). O último proprietário não é rebaixado.")
+            .WithSummary("Muda o papel do membro (só proprietário; exige reautenticação recente). O último proprietário não é rebaixado.")
             .Produces<MemberResponse>(StatusCodes.Status200OK)
             .Produces<ApiProblem>(StatusCodes.Status400BadRequest, ProblemResult.ContentType)
             .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType)

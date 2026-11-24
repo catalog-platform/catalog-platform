@@ -1,23 +1,49 @@
 namespace Catalog.Application.Auth;
 
-/// <summary>Estado de <c>auth_lockout</c> de um identificador.</summary>
-public sealed record LockoutState(int FailedCount, DateTimeOffset? LockedUntil, DateTimeOffset WindowStartedAt);
+/// <summary>Estado de uma linha de <c>auth_lockout</c>. <paramref name="Level"/> é o degrau do bloqueio crescente (0 = nenhum ainda).</summary>
+public sealed record LockoutState(int FailedCount, DateTimeOffset? LockedUntil, DateTimeOffset WindowStartedAt, int Level = 0);
+
+/// <summary>Regra de uma contagem: N falhas na janela bloqueiam pelo degrau do backoff (o último é o teto).</summary>
+public sealed record LockoutRule(int MaxFailures, TimeSpan Window, IReadOnlyList<TimeSpan> Backoff, TimeSpan BackoffReset)
+{
+    /// <summary>Par (identificador + IP): o atacante só bloqueia a SI MESMO, a partir do próprio IP.</summary>
+    public static LockoutRule ForPair(AuthOptions.LockoutOptions o)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        return new(o.MaxFailures, o.Window, o.Backoff, o.BackoffReset);
+    }
+
+    /// <summary>Identificador (qualquer origem): teto do brute force distribuído; limite maior para derrubar a conta exigir vários IPs.</summary>
+    public static LockoutRule ForIdentifier(AuthOptions.LockoutOptions o)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        return new(o.MaxFailuresPerIdentifier, o.Window, o.Backoff, o.BackoffReset);
+    }
+
+    /// <summary>2º fator: bloqueio fixo (um degrau só), por usuário, independente do de senha.</summary>
+    public static LockoutRule ForTwoFactor(AuthOptions.TwoFactorOptions o)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        return new(o.MaxFailures, o.Window, [o.LockDuration], o.LockDuration);
+    }
+}
 
 /// <summary>
-/// Regra pura do lockout (ADR-0003 a): N falhas na janela bloqueiam pela duração; só falhas fora do bloqueio contam;
-/// janela vencida recomeça a contagem. Única fonte de lockout (o nativo do Identity fica desligado).
+/// Regra pura do lockout (ADR-0003 a): N falhas na janela bloqueiam; o bloqueio CRESCE em degraus (backoff) a cada bloqueio seguinte
+/// e volta ao primeiro degrau após <see cref="LockoutRule.BackoffReset"/> sem novo bloqueio. Só falhas fora do bloqueio contam; ao fim do
+/// bloqueio a contagem recomeça (cada ciclo exige N falhas novas).
 /// </summary>
 public static class LockoutPolicy
 {
     public static bool IsLocked(LockoutState? state, DateTimeOffset now) => state?.LockedUntil is { } until && until > now;
 
     /// <summary>Próximo estado após uma falha em <paramref name="now"/>. Se já bloqueado, não muda (não estende o bloqueio).</summary>
-    public static LockoutState RegisterFailure(LockoutState? state, DateTimeOffset now, AuthOptions.LockoutOptions options)
+    public static LockoutState RegisterFailure(LockoutState? state, DateTimeOffset now, LockoutRule rule)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(rule);
         if (state is null)
         {
-            return Next(1, now, now, options);
+            return Step(rule, level: 0, previousLock: null, count: 1, windowStart: now, now);
         }
 
         if (IsLocked(state, now))
@@ -25,24 +51,50 @@ public static class LockoutPolicy
             return state;
         }
 
-        var windowExpired = state.WindowStartedAt + options.Window <= now;
-        return windowExpired ? Next(1, now, now, options) : Next(state.FailedCount + 1, state.WindowStartedAt, now, options);
+        var level = state.Level;
+        if (state.LockedUntil is { } previous && previous + rule.BackoffReset <= now)
+        {
+            level = 0; // período calmo: o degrau volta ao primeiro
+        }
+
+        var fresh = (state.WindowStartedAt + rule.Window <= now) || (state.LockedUntil is { } ended && ended <= now && ended > state.WindowStartedAt);
+        return fresh
+            ? Step(rule, level, state.LockedUntil, count: 1, windowStart: now, now)
+            : Step(rule, level, state.LockedUntil, state.FailedCount + 1, state.WindowStartedAt, now);
     }
 
-    private static LockoutState Next(int count, DateTimeOffset windowStart, DateTimeOffset now, AuthOptions.LockoutOptions options) =>
-        new(count, count >= options.MaxFailures ? now + options.Duration : null, windowStart);
+    private static LockoutState Step(LockoutRule rule, int level, DateTimeOffset? previousLock, int count, DateTimeOffset windowStart, DateTimeOffset now)
+    {
+        if (count < rule.MaxFailures)
+        {
+            return new LockoutState(count, previousLock, windowStart, level);
+        }
+
+        var next = Math.Min(level + 1, rule.Backoff.Count);
+        return new LockoutState(count, now + rule.Backoff[next - 1], windowStart, next);
+    }
 }
 
-/// <summary>Armazém compartilhado entre instâncias (banco). O registro de falha é atômico (linha travada na transação).</summary>
+/// <summary>Antes e depois de uma falha registrada (para saber se ESTA falha produziu o bloqueio).</summary>
+public sealed record FailureResult(LockoutState? Before, LockoutState After)
+{
+    public bool JustLocked(DateTimeOffset now) => !LockoutPolicy.IsLocked(Before, now) && LockoutPolicy.IsLocked(After, now);
+}
+
+/// <summary>
+/// Armazém compartilhado entre instâncias (banco, <c>auth_lockout</c>). Agnóstico à regra: cada chave (hash de 32 bytes) leva a sua.
+/// O registro é atômico (linhas travadas em ordem fixa, na mesma transação).
+/// </summary>
 public interface ILockoutStore
 {
-    Task<LockoutState?> GetAsync(byte[] identifierHash, CancellationToken cancellationToken);
+    /// <summary>Estados das chaves, na mesma ordem (nulo = sem linha). UMA consulta.</summary>
+    Task<IReadOnlyList<LockoutState?>> GetAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken);
 
-    /// <summary>Registra uma falha atomicamente e devolve o estado resultante.</summary>
-    Task<LockoutState> RegisterFailureAsync(byte[] identifierHash, CancellationToken cancellationToken);
+    /// <summary>Registra uma falha em cada chave atomicamente e devolve antes/depois, na ordem recebida.</summary>
+    Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule)> entries, CancellationToken cancellationToken);
 
-    /// <summary>Zera o contador após login válido.</summary>
-    Task ClearAsync(byte[] identifierHash, CancellationToken cancellationToken);
+    /// <summary>Zera as chaves (login válido, redefinição de senha).</summary>
+    Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken);
 }
 
 public static class AuthEventKinds
@@ -54,6 +106,20 @@ public static class AuthEventKinds
     public const string TwoFactorRequired = "login_two_factor_required";
     public const string Logout = "logout";
     public const string LogoutAll = "logout_all";
+
+    // S5a
+    public const string PasswordResetRequested = "password_reset_requested";
+    public const string PasswordResetCompleted = "password_reset_completed";
+    public const string PasswordResetFailed = "password_reset_failed";
+    public const string Reauthenticated = "reauthenticated";
+    public const string TwoFactorSucceeded = "two_factor_succeeded";
+    public const string TwoFactorFailed = "two_factor_failed";
+    public const string TwoFactorBlocked = "two_factor_blocked";
+    public const string RecoveryCodeUsed = "recovery_code_used";
+    public const string MfaEnrollmentStarted = "mfa_enrollment_started";
+    public const string MfaEnabled = "mfa_enabled";
+    public const string MfaDisabled = "mfa_disabled";
+    public const string RecoveryCodesRegenerated = "recovery_codes_regenerated";
 }
 
 /// <summary>Registro de <c>auth_event</c>: sem senha, token nem e-mail em texto (só <c>identifier_hash</c>).</summary>
