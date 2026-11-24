@@ -247,7 +247,7 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
 
         foreach (var (email, senha) in new[] { (real, invalid), (invalid + "@example.test", "Wrong-Password-123"), (invalid, invalid) })
         {
-            var json = System.Text.Json.JsonSerializer.Serialize(new { email, password = senha }, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default });
+            var json = System.Text.Json.JsonSerializer.Serialize(new LoginBody(email, senha), new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default });
             var browser = NewBrowser(factory);
             await browser.FetchCsrfAsync();
             var response = await browser.SendAsync(HttpMethod.Post, "/api/v1/session/login", tweak: r =>
