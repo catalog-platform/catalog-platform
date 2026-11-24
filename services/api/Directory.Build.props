@@ -10,7 +10,8 @@
     <AnalysisMode>Recommended</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- S3: false. A politica de senha exige NFKC (ADR-0003 a); em modo invariante Normalize() nao altera texto nao-ASCII (verificado). O startup valida isso. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- CA1000: Result<T>.Ok/Fail estaticos sao o idioma do Result Pattern. CA1848: LoggerMessage so onde ha volume. -->
     <NoWarn>$(NoWarn);CA1000;CA1848</NoWarn>

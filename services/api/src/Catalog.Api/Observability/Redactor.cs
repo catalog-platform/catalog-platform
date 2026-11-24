@@ -13,6 +13,10 @@ public static partial class Redactor
         "authorization", "cookie", "cookies", "setcookie", "xservicekey", "servicekey",
         "password", "senha", "token", "accesstoken", "refreshtoken", "secret", "apikey",
         "connectionstring", "body", "requestbody", "responsebody", "query", "querystring",
+        // S3 (T13 estendida): senha, token, cookie e identificador de login.
+        "passwordhash", "newpassword", "currentpassword", "confirmpassword", "securitystamp", "xsrftoken", "xxsrftoken", "csrftoken",
+        "requesttoken", "antiforgerytoken", "masterkey", "hmackey", "identifierhmackey", "identifier", "identifierhash",
+        "identificador", "sessionid", "ticket", "sid", "tokenvalue", "recoverycode", "totp", "otp",
     };
 
     public static bool IsSensitiveName(string? name)
@@ -36,12 +40,17 @@ public static partial class Redactor
         }
 
         var result = EmailRegex().Replace(value, Mask);
+        result = CookieRegex().Replace(result, "$1" + Mask);
         result = BearerRegex().Replace(result, "Bearer " + Mask);
         return PhoneRegex().Replace(result, Mask);
     }
 
     [GeneratedRegex(@"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant, 200)]
     private static partial Regex EmailRegex();
+
+    // Cookies de sessão/2º fator/CSRF do projeto e o cabeçalho de token, em texto livre (Set-Cookie e Cookie crus).
+    [GeneratedRegex(@"((?:__Host-cat\.(?:sid|2fa|csrf)|X-XSRF-TOKEN)\s*[=:]\s*)[^;,\s""']+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
+    private static partial Regex CookieRegex();
 
     [GeneratedRegex(@"Bearer\s+[A-Za-z0-9._~+/=\-]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex BearerRegex();

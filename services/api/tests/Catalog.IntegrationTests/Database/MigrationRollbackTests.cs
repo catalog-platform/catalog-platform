@@ -26,7 +26,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Scripts_reversos_da_0002_e_da_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
+    public async Task Scripts_reversos_da_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
     {
         const string database = "catalog_rollback";
         await db.CreateDatabaseAsync(database);
@@ -42,11 +42,26 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.Equal(18L, s1.Policies);
 
         // 0002 (S2): +1 funcao (notify_tenant_changed), sem tabela nem politica nova.
-        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
-        var up = await CountsAsync(admin);
-        Assert.Equal((15L, 8L, 18L), up);
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0002PublicResolution.Id, CancellationToken.None);
+        var s2 = await CountsAsync(admin);
+        Assert.Equal((15L, 8L, 18L), s2);
         Assert.Equal(5L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
         Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'tenant' AND column_name = 'publication_version'"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'auth_lockout' AND column_name = 'window_started_at'"));
+
+        // 0003 (S3): so uma coluna e CHECKs; nenhuma tabela, funcao ou politica nova.
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        var up = await CountsAsync(admin);
+        Assert.Equal(s2, up);
+        Assert.Equal(1L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'auth_lockout' AND column_name = 'window_started_at'"));
+        Assert.Equal(3L, await ScalarAsync(admin, "SELECT count(*) FROM pg_constraint WHERE conname IN ('ck_auth_lockout_hash_len','ck_auth_lockout_count','ck_auth_event_hash_len')"));
+
+        // Reverso da 0003 isolado: volta exatamente ao estado da S2 (nada da 0001/0002 foi tocado).
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0002PublicResolution.Id, CancellationToken.None);
+        Assert.Equal(s2, await CountsAsync(admin));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'auth_lockout' AND column_name = 'window_started_at'"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_constraint WHERE conname IN ('ck_auth_lockout_hash_len','ck_auth_lockout_count','ck_auth_event_hash_len')"));
+        Assert.Equal(5L, await ScalarAsync(admin, "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg%notify%' AND NOT tgisinternal"));
 
         // Reverso da 0002 isolado: volta exatamente ao estado da S1 (nada da 0001 foi tocado).
         await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0001Tenancy.Id, CancellationToken.None);

@@ -12,6 +12,12 @@ public sealed class ClientOriginOptions
     /// cabeçalho que o proxy sobrescreve; um cabeçalho que o cliente consegue forjar anularia o limite por origem.
     /// </summary>
     public string? ClientIpHeader { get; set; }
+
+    /// <summary>
+    /// O TLS termina no proxy (Fly): a API recebe http, mas o antiforgery com cookie <c>Secure</c> exige requisição https. Com
+    /// <c>true</c> a API trata toda requisição como https (só atrás de proxy que força TLS; os cookies <c>__Host-</c> são sempre Secure).
+    /// </summary>
+    public bool AssumeHttps { get; set; }
 }
 
 /// <summary>Origem da requisição para limites de falha. Só serve a rate limit; nunca a decisão de tenant.</summary>

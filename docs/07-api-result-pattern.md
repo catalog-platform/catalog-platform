@@ -61,6 +61,28 @@ public async Task<Result<ProductDto>> RenameProduct(
 | HOST_INVALID | 400 | Endereço do site inválido. (`X-Catalog-Host` com lista, `@`, `#`, `/`, `\`, controle, vazio ou > 253 caracteres; S2) |
 | RATE_LIMITED | 429 | Muitas solicitações. Tente novamente em instantes. (com `Retry-After`; por service_client, por service_client + host e por origem de falhas de chave; S2) |
 | SERVICE_UNAVAILABLE | 503 | Serviço temporariamente indisponível. Tente novamente. (extra da S2: snapshot de resolução de tenant ainda não carregado, limpo na reconexão do listener ou vencido; falha fechada) |
+| AUTH_INVALID_CREDENTIALS | 401 | E-mail ou senha incorretos. (login: senha errada, e-mail inexistente, conta bloqueada, e-mail não confirmado ou usuário desativado: **a mesma resposta**, sem revelar a causa; S3) |
+| AUTH_SESSION_EXPIRED | 401 | Sua sessão expirou. Entre novamente. (sem cookie, ticket ocioso (2 h), limite absoluto (12 h usuário, 4 h operador), stamp rotacionado, ticket de outro ambiente; S3) |
+| AUTH_MFA_REQUIRED | 401 | Confirme o segundo fator para continuar. (login com 2º fator ativo: grava só o cookie `__Host-cat.2fa`; a verificação do código é a S5a; S3) |
+| AUTH_RATE_LIMITED | 429 | Muitas tentativas. Tente novamente em instantes. (login: 10/min por IP, a 11ª recebe 429 com `Retry-After`; S3) |
+| CSRF_INVALID | 403 | Não foi possível confirmar a origem da solicitação. (mutação sem `X-XSRF-TOKEN` válido, inclusive o login; S3) |
+| ORIGIN_NOT_ALLOWED | 403 | Origem não permitida. (mutação com `Origin: null`, sem `Origin`/`Sec-Fetch-Site`, `cross-site`/`same-site` fora da allowlist ou `Origin` e `Sec-Fetch-Site` divergentes; S3) |
+
+## Contrato de sessão (F2-01 S3)
+Cookie-session no mesmo site da API (ADR-0003 a, g). Todas as rotas sob `/api/v1/session`; respostas com `Cache-Control: private, no-store`.
+```
+GET  /api/v1/session/csrf        anônimo  -> 200 {"requestToken":"..."}   (+ cookie __Host-cat.csrf)
+POST /api/v1/session/login       X-XSRF-TOKEN + Origin permitida; {"email","password"}
+                                 -> 200 {"userId","requestToken"} + Set-Cookie __Host-cat.sid
+                                 -> 401 AUTH_INVALID_CREDENTIALS | AUTH_MFA_REQUIRED (+ __Host-cat.2fa) | 429 AUTH_RATE_LIMITED
+POST /api/v1/session/logout      -> 200 {"requestToken":"..."}  (apaga o cookie; NÃO invalida ticket copiado, ADR B3 [A])
+POST /api/v1/session/logout-all  sessão -> 200 (rotaciona o SecurityStamp; tickets antigos caem em até 2 min)
+GET  /api/v1/session             sessão -> 200 {"userId","authStartUtc","isOperator"} | 401 AUTH_SESSION_EXPIRED
+```
+- Cookies: `__Host-cat.sid`, `__Host-cat.2fa` (5 min), `__Host-cat.csrf`: `Secure; HttpOnly; SameSite=Strict; Path=/`, sem `Domain`; o de sessão não tem `Max-Age`/`Expires`.
+- Toda mutação sob `/api/v1` (exceto `/api/v1/public`, servidor-a-servidor) exige **dois** controles além do `SameSite`: `Origin`/`Sec-Fetch-Site` pela allowlist exata (`Cors:AllowedOrigins`) e o token em `X-XSRF-TOKEN`. O token do login é pedido por `GET /session/csrf` e vem **regenerado** na resposta do login e do logout (atrelado à identidade).
+- CORS: negado por padrão; só as origens da allowlist, com credenciais; sem `*`.
+- Corpo do login sem `tenantId` nem papel; o tenant ativo é da sessão (S4).
 
 ## Contrato público de resolução (F2-01 S2)
 ```

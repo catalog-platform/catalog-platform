@@ -1,7 +1,9 @@
 using Catalog.Api.Http;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Catalog.IntegrationTests;
@@ -32,6 +34,36 @@ internal sealed class TestEndpoints : IEndpointContributor
             context.Request.Headers["X-Test-Session"] == "valid"
                 ? Results.Ok()
                 : new ProblemResult(Catalog.Application.Errors.ErrorCatalog.Get(Catalog.Application.Errors.ErrorCodes.AuthSessionExpired))).ExcludeFromDescription();
+
+        // Lê o cookie do 2º fator (S3): prova a validade de 5 min sem depender do fluxo de verificação (S5a).
+        endpoints.MapGet("/__test/2fa", async (HttpContext context) =>
+        {
+            var result = await context.AuthenticateAsync(Microsoft.AspNetCore.Identity.IdentityConstants.TwoFactorUserIdScheme);
+            return Results.Ok(new { succeeded = result.Succeeded });
+        }).ExcludeFromDescription();
+
+        // Sessão de operador COM mfa_at_utc (o que a S5a fará depois de verificar o código): só o host de teste a emite.
+        endpoints.MapGet("/__test/operator-session/{id:guid}", async (Guid id, HttpContext context) =>
+        {
+            var users = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Catalog.Infrastructure.Identity.AppUser>>();
+            var user = (await users.FindByIdAsync(id.ToString()))!;
+            await context.RequestServices.GetRequiredService<Catalog.Infrastructure.Identity.SessionService>()
+                .SignInAsync(context, user, context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
+            return Results.Ok();
+        }).ExcludeFromDescription();
+
+        // Ticket FORJADO de operador sem mfa_at_utc: o validador precisa recusá-lo (defesa em profundidade).
+        endpoints.MapGet("/__test/operator-session-nomfa/{id:guid}", async (Guid id, HttpContext context) =>
+        {
+            var users = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Catalog.Infrastructure.Identity.AppUser>>();
+            var user = (await users.FindByIdAsync(id.ToString()))!;
+            var principal = await context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.SignInManager<Catalog.Infrastructure.Identity.AppUser>>().CreateUserPrincipalAsync(user);
+            var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+            ((System.Security.Claims.ClaimsIdentity)principal.Identity!).AddClaim(Catalog.Infrastructure.Identity.SessionClaims.Timestamp(Catalog.Infrastructure.Identity.SessionClaims.AuthStartUtc, now));
+            await context.SignInAsync(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme, principal,
+                new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.AddMinutes(15) });
+            return Results.Ok();
+        }).ExcludeFromDescription();
 
         endpoints.MapGet("/__test/items/{id}", (string id) => Results.Ok(id)).ExcludeFromDescription();
 

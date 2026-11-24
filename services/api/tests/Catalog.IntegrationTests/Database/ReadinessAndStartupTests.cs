@@ -26,6 +26,8 @@ public sealed class DbApiFactory(string? app, string? auth) : WebApplicationFact
         {
             builder.UseSetting($"ConnectionStrings:{DatabaseConnectionNames.Auth}", auth);
         }
+
+        Catalog.IntegrationTests.Auth.AuthHarness.ApplyRequiredSecrets(builder);
     }
 }
 
