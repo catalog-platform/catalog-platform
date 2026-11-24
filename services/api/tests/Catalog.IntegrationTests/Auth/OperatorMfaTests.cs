@@ -174,7 +174,7 @@ public sealed class OperatorMfaTests(DatabaseFixture db)
 
         var stamp = await SecurityStampAsync(db, id);
         using var replaceOut = new StringWriter();
-        var replaceReader = new TotpFromOutputReader(replaceOut, secret => CodeAt(secret, TimeProvider.System.GetUtcNow().AddSeconds(31)));
+        var replaceReader = new TotpFromOutputReader(replaceOut, secret => CodeAt(secret, TimeProvider.System.GetUtcNow().AddSeconds(30)));
         var replaced = await CliApp.RunAsync(["enroll-mfa", "--email", email, "--replace"], replaceReader, replaceOut, new StringWriter(), CliConfig(), true, CancellationToken.None);
         Assert.Equal(0, replaced);
         Assert.NotEqual(firstKey, await AuthHarness.ScalarAsync<string>(db, "SELECT totp_key_protected FROM app_user WHERE id = @i", ("i", id)));
