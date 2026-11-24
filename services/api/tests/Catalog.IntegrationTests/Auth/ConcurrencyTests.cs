@@ -1,6 +1,7 @@
 using System.Net;
 using Catalog.Application.Auth;
 using Catalog.Application.Email;
+using Catalog.Domain.Authentication;
 using Catalog.Infrastructure.Identity;
 using Catalog.IntegrationTests.Database;
 using Microsoft.AspNetCore.Identity;
@@ -139,6 +140,31 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
 
         Assert.True(statuses.Count(s => s == HttpStatusCode.OK) == 1 && statuses.Count(s => s == HttpStatusCode.Unauthorized) == 7, string.Join(",", statuses) + factory.Logs.Output[Math.Max(0, factory.Logs.Output.IndexOf("exceptionType", StringComparison.Ordinal))..][..400]);
         Assert.Equal(1L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM mfa_recovery_code WHERE user_id = @u AND used_at IS NOT NULL", ("u", enrolled.UserId)));
+    }
+
+    [Fact]
+    public async Task Armazem_avanca_o_passo_TOTP_e_consome_o_recovery_code_uma_so_vez_sob_16_chamadas_paralelas()
+    {
+        // No nível do armazém (sem o filtro prévio do Totp.Verify): a CONDIÇÃO DO UPDATE é o que impede o reuso entre instâncias.
+        await using var factory = new AuthApiFactory(db);
+        var enrolled = await EnrollAsync(factory);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        var hash = hasher.HashRecoveryCode(enrolled.UserId, RecoveryCodes.Normalize(enrolled.RecoveryCodes[0])!);
+        var step = Totp.StepOf(factory.Time.GetUtcNow()) + 5;
+
+        var advances = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(async () =>
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IMfaStore>().TryAdvanceStepAsync(enrolled.UserId, step, CancellationToken.None);
+        })));
+        var consumes = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(async () =>
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IMfaStore>().TryConsumeRecoveryAsync(enrolled.UserId, hash, CancellationToken.None);
+        })));
+
+        Assert.Equal(1, advances.Count(a => a));
+        Assert.Equal(1, consumes.Count(c => c));
     }
 
     [Fact]
