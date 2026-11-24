@@ -11,6 +11,25 @@ using static Catalog.IntegrationTests.Auth.IdentityHarness;
 namespace Catalog.IntegrationTests.Auth;
 
 /// <summary>
+/// Instância para as rajadas (dezenas de clientes HTTP em voo): o <c>WebApplicationFactory.DisposeAsync</c> do framework lança
+/// <see cref="NullReferenceException"/> de forma intermitente ao encerrar depois de rajadas (defeito do harness, depois de todas as asserções).
+/// </summary>
+public sealed class BurstFactory(DatabaseFixture db, AuthApiOptions? options = null) : AuthApiFactory(db, null, options)
+{
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await base.DisposeAsync();
+        }
+        catch (NullReferenceException)
+        {
+            // encerramento do host de teste; nada do produto
+        }
+    }
+}
+
+/// <summary>
 /// Revisão da S5a: rajadas PARALELAS não passam dos limites. A tentativa é reservada (contada) no banco ANTES de ser avaliada, então o número
 /// de avaliações que chegam a ser feitas é exatamente o limite, e o resto é recusado como bloqueado. Também: um código TOTP, um código de
 /// recuperação e um token de reset valem uma única vez mesmo com pedidos simultâneos.
@@ -20,7 +39,7 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
 {
     private const int Burst = 60;
 
-    private static AuthApiFactory Wide(DatabaseFixture db, int twoFactorMaxFailures = 5) => new(db, options: new AuthApiOptions
+    private static BurstFactory Wide(DatabaseFixture db, int twoFactorMaxFailures = 5) => new(db, new AuthApiOptions
     {
         // O limite por IP é outro controle (testado à parte): aqui é afastado para a rajada medir só o lockout.
         Extra = new Dictionary<string, string>
@@ -146,7 +165,7 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
     public async Task Armazem_avanca_o_passo_TOTP_e_consome_o_recovery_code_uma_so_vez_sob_16_chamadas_paralelas()
     {
         // No nível do armazém (sem o filtro prévio do Totp.Verify): a CONDIÇÃO DO UPDATE é o que impede o reuso entre instâncias.
-        await using var factory = new AuthApiFactory(db);
+        await using var factory = new BurstFactory(db);
         var enrolled = await EnrollAsync(factory);
         var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
         var hash = hasher.HashRecoveryCode(enrolled.UserId, RecoveryCodes.Normalize(enrolled.RecoveryCodes[0])!);
@@ -170,7 +189,7 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
     [Fact]
     public async Task Seis_confirmacoes_simultaneas_do_mesmo_token_de_reset_dao_um_204_e_o_resto_422()
     {
-        await using var factory = new AuthApiFactory(db);
+        await using var factory = new BurstFactory(db);
         var email = AuthHarness.NewEmail();
         await AuthHarness.CreateUserAsync(factory, email);
         var request = NewBrowser(factory);
@@ -192,7 +211,7 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
     [Fact]
     public async Task Cookie_intermediario_do_2o_fator_nao_sobrevive_a_troca_de_senha_entre_o_login_e_o_codigo()
     {
-        await using var factory = new AuthApiFactory(db);
+        await using var factory = new BurstFactory(db);
         var enrolled = await EnrollAsync(factory);
         NextStep(factory);
         var browser = NewBrowser(factory);

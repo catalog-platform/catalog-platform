@@ -42,7 +42,7 @@ public sealed class AuthKeys
 }
 
 /// <summary>Uma "instância" da API contra o banco real (runtime via PgBouncer), com relógio compartilhável entre instâncias.</summary>
-public sealed class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = null, AuthApiOptions? options = null) : WebApplicationFactory<Program>
+public class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = null, AuthApiOptions? options = null) : WebApplicationFactory<Program>
 {
     private readonly AuthApiOptions _options = options ?? new AuthApiOptions();
 
