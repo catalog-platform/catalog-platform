@@ -72,29 +72,40 @@ internal static class AuthFakes
             return Task.FromResult<IReadOnlyList<FailureResult>>(results);
         }
 
-        public Task RefundAsync(byte[] key, FailureResult reservation, CancellationToken cancellationToken)
+        public Task<AttemptResult> AttemptAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule, bool SkipWhenOtherBlocked, bool ClearOnSuccess)> entries, bool credentialValid, CancellationToken cancellationToken)
         {
-            var hex = Convert.ToHexString(key);
-            if (Rows.TryGetValue(hex, out var current))
+            Registered++;
+            var now = time.GetUtcNow();
+            var before = entries.Select(e => Rows.TryGetValue(Convert.ToHexString(e.Key), out var state) ? state : null).ToArray();
+            var blocked = before.Any(state => LockoutPolicy.IsLocked(state, now));
+            var accepted = credentialValid && !blocked;
+            var results = new List<FailureResult>();
+            for (var i = 0; i < entries.Count; i++)
             {
-                if (current == reservation.After)
+                var hex = Convert.ToHexString(entries[i].Key);
+                if (accepted)
                 {
-                    if (reservation.Before is null)
+                    if (entries[i].ClearOnSuccess)
                     {
                         Rows.Remove(hex);
                     }
-                    else
-                    {
-                        Rows[hex] = reservation.Before;
-                    }
+
+                    results.Add(new FailureResult(before[i], before[i] ?? new LockoutState(0, null, now)));
+                    continue;
                 }
-                else
+
+                var otherBlocked = Enumerable.Range(0, entries.Count).Any(j => j != i && LockoutPolicy.IsLocked(before[j], now));
+                var skip = entries[i].SkipWhenOtherBlocked && otherBlocked;
+                var next = skip ? before[i] ?? new LockoutState(0, null, now) : LockoutPolicy.RegisterFailure(before[i], now, entries[i].Rule);
+                if (!skip)
                 {
-                    Rows[hex] = current with { FailedCount = Math.Max(0, current.FailedCount - 1) };
+                    Rows[hex] = next;
                 }
+
+                results.Add(new FailureResult(before[i], next));
             }
 
-            return Task.CompletedTask;
+            return Task.FromResult(new AttemptResult(results, blocked, accepted));
         }
 
         public Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken)
@@ -503,6 +514,18 @@ public sealed class AuthRulesTests
         Assert.Equal(1, one.FailedCount);
         Assert.False(LockoutPolicy.IsLocked(one, after));
         Assert.Equal(1, one.Level); // o degrau lembra: o próximo bloqueio será de 5 min
+    }
+
+    [Fact]
+    public void Configuracao_exige_teto_da_conta_acima_da_soma_maxima_de_um_unico_IP()
+    {
+        var ok = AuthFakes.Options();
+        Assert.Null(ok.Check()); // 20 > 5 x 3 degraus = 15
+        var weak = AuthFakes.Options();
+        weak.Lockout.MaxFailuresPerIdentifier = 15;
+        Assert.Contains("MAIOR", weak.Check(), StringComparison.Ordinal);
+        weak.Lockout.MaxFailuresPerIdentifier = 16;
+        Assert.Null(weak.Check());
     }
 
     [Fact]

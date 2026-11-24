@@ -61,31 +61,26 @@ public sealed class LoginService(
             return Result<Verified>.Fail(ErrorCatalog.Get(ErrorCodes.ServiceUnavailable));
         }
 
-        // RESERVA ATÔMICA (revisão S5a): a tentativa é contada como falha NO BANCO (linhas travadas, em ordem fixa) ANTES de a senha ser
-        // avaliada, e a mesma operação diz se já estava bloqueado. Ler o bloqueio e só depois gravar a falha deixava uma rajada paralela
-        // passar pelo limite (TOCTOU). Sucesso desfaz a reserva (Clear). Mesmas consultas em todo caminho (T11).
-        var lockout = options.Value.Lockout;
-        var reservation = await lockouts.RegisterFailureAsync(
-            [(identifier, LockoutRule.ForIdentifier(lockout), true), (pair, LockoutRule.ForPair(lockout), false)], cancellationToken).ConfigureAwait(false);
-        var locked = reservation.Any(r => LockoutPolicy.IsLocked(r.Before, now));
-
-        // O MESMO caminho para existente e inexistente: sempre exatamente uma verificação, contra o hash real ou o fictício.
+        // O MESMO caminho para existente e inexistente: sempre exatamente uma verificação, contra o hash real ou o fictício. O veredito não
+        // depende do banco; a decisão de lockout vem DEPOIS, numa transação só (S5a, re-revisão): credencial válida em voo nunca vira falha.
         var verification = hasher.VerifyHashedPassword(
             user ?? dummy.User,
             user?.PasswordHash ?? dummy.Hash,
             password ?? string.Empty);
+        var credentialValid = verification != PasswordVerificationResult.Failed && user is { EmailConfirmed: true, IsActive: true };
 
-        var accepted = verification != PasswordVerificationResult.Failed
-            && !locked
-            && user is { EmailConfirmed: true, IsActive: true };
+        var lockout = options.Value.Lockout;
+        var attempt = await lockouts.AttemptAsync(
+            [(identifier, LockoutRule.ForIdentifier(lockout), true, false), (pair, LockoutRule.ForPair(lockout), false, true)],
+            credentialValid, cancellationToken).ConfigureAwait(false);
 
-        if (!accepted || user is null)
+        if (!attempt.Accepted || user is null)
         {
-            // A falha já foi contada na reserva (com bloqueio ativo a política devolveu o estado inalterado: não soma nem estende).
+            var locked = attempt.Blocked;
             await events.WriteAsync(locked ? AuthEventKinds.LoginBlocked : AuthEventKinds.LoginFailed, user?.Id, identifier, origin, traceId, cancellationToken).ConfigureAwait(false);
 
             // Aviso ao TITULAR quando esta falha produziu um bloqueio (só conta real, confirmada e ativa; em memória, sem consulta).
-            if (user is { EmailConfirmed: true, IsActive: true } && reservation.Any(r => r.JustLocked(now)))
+            if (user is { EmailConfirmed: true, IsActive: true } && attempt.Results.Any(r => r.JustLocked(now)))
             {
                 notifier.LockNotice(EmailKind.AccountLocked, user.Email, identifier);
             }
@@ -102,11 +97,6 @@ public sealed class LoginService(
                 throw new InvalidOperationException("Falha ao regravar o hash da senha.");
             }
         }
-
-        // Sucesso desfaz a reserva SÓ do par (conta + este IP). O contador da CONTA não é apagado por login de outro IP: durante um ataque
-        // distribuído o titular logar não zeraria o orçamento do atacante (decaimento pela janela de 15 min).
-        await lockouts.ClearAsync([pair], cancellationToken).ConfigureAwait(false);
-        await lockouts.RefundAsync(identifier, reservation[0], cancellationToken).ConfigureAwait(false); // a tentativa válida não conta na conta
 
         return Result<Verified>.Ok(new Verified(user, identifier));
     }

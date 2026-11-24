@@ -16,6 +16,11 @@ namespace Catalog.IntegrationTests.Auth;
 /// </summary>
 public sealed class BurstFactory(DatabaseFixture db, AuthApiOptions? options = null) : AuthApiFactory(db, null, options)
 {
+    public BurstFactory(DatabaseFixture db, Microsoft.Extensions.Time.Testing.FakeTimeProvider time) : this(db)
+    {
+        Time.SetUtcNow(time.GetUtcNow());
+    }
+
     public override async ValueTask DisposeAsync()
     {
         try
@@ -234,6 +239,89 @@ public sealed class ConcurrencyTests(DatabaseFixture db)
         }
 
         Assert.True(await AuthHarness.ScalarAsync<bool>(db, "SELECT locked_until IS NOT NULL FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email)))); // 4 IPs x 5 ainda bloqueiam a conta
+    }
+
+    private static async Task FailFromAsync(AuthApiFactory factory, string email, int ips, int perIp)
+    {
+        for (var i = 0; i < ips; i++)
+        {
+            var ip = AuthHarness.NewIp();
+            for (var j = 0; j < perIp; j++)
+            {
+                await NewBrowser(factory, ip).LoginAsync(email, "Wrong-Password-123");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Login_valido_que_bate_o_limite_nao_bloqueia_a_conta_mesmo_com_relogio_de_100_ns()
+    {
+        // Relógio com ticks que o timestamptz (1 us) não representa: a versão com "reserva + devolução" nunca desfazia o bloqueio (B1).
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero).AddTicks(7));
+        await using var factory = new BurstFactory(db, time);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        await FailFromAsync(factory, email, ips: 3, perIp: 5);
+        await FailFromAsync(factory, email, ips: 1, perIp: 4); // conta em 19 de 20
+
+        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory).LoginAsync(email, AuthHarness.Senha)).StatusCode); // a 20ª tentativa é VÁLIDA
+        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory).LoginAsync(email, AuthHarness.Senha)).StatusCode); // outro IP, também entra
+        Assert.False(await AuthHarness.ScalarAsync<bool>(db, "SELECT locked_until IS NOT NULL FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email))));
+        Assert.Equal(19, await AuthHarness.ScalarAsync<int>(db, "SELECT failed_count FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email)))); // válido não soma
+    }
+
+    [Fact]
+    public async Task Trinta_logins_validos_simultaneos_com_a_conta_perto_do_limite_nao_a_bloqueiam()
+    {
+        await using var factory = Wide(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        await FailFromAsync(factory, email, ips: 2, perIp: 5);
+        await FailFromAsync(factory, email, ips: 1, perIp: 3); // conta em 13 de 20
+
+        var statuses = await BurstAsync(Enumerable.Range(0, 30).Select<int, Func<Task<HttpResponseMessage>>>(_ => () => NewBrowser(factory).LoginAsync(email, AuthHarness.Senha)));
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal(13, await AuthHarness.ScalarAsync<int>(db, "SELECT failed_count FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email))));
+        Assert.False(await AuthHarness.ScalarAsync<bool>(db, "SELECT locked_until IS NOT NULL FROM auth_lockout WHERE identifier_hash = @h", ("h", hasher.Hash(email))));
+    }
+
+    [Fact]
+    public async Task Clear_de_duas_chaves_concorrente_com_o_registro_nao_da_deadlock_nem_excecao()
+    {
+        await using var factory = new BurstFactory(db);
+        var hasher = IdentifierHasher.FromBase64(factory.Options.HmacKey);
+        var email = AuthHarness.NewEmail();
+        var keys = new[] { hasher.Hash(email), hasher.HashPair(email, "10.1.1.1") };
+        var rule = LockoutRule.ForIdentifier(new AuthOptions.LockoutOptions());
+        var before = await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()");
+
+        using var limit = new SemaphoreSlim(6); // o PgBouncer do teste tem poucas conexões de servidor: paralelismo limitado, ainda concorrente
+        await Task.WhenAll(Enumerable.Range(0, 60).Select(i => Task.Run(async () =>
+        {
+            await limit.WaitAsync();
+            try
+            {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var store = scope.ServiceProvider.GetRequiredService<ILockoutStore>();
+            if (i % 2 == 0)
+            {
+                await store.RegisterFailureAsync([(keys[0], rule, true), (keys[1], rule, false)], CancellationToken.None);
+            }
+            else
+            {
+                await store.ClearAsync([keys[1], keys[0]], CancellationToken.None); // ordem "errada" de propósito
+            }
+            }
+            finally
+            {
+                limit.Release();
+            }
+        })));
+
+        Assert.Equal(before, await AuthHarness.ScalarAsync<long>(db, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()"));
     }
 
     [Fact]

@@ -75,6 +75,9 @@ public static class LockoutPolicy
     }
 }
 
+/// <summary>Resultado de <see cref="ILockoutStore.AttemptAsync"/>: <c>Blocked</c> = alguma chave já estava bloqueada; <c>Accepted</c> = credencial válida e sem bloqueio.</summary>
+public sealed record AttemptResult(IReadOnlyList<FailureResult> Results, bool Blocked, bool Accepted);
+
 /// <summary>Antes e depois de uma falha registrada (para saber se ESTA falha produziu o bloqueio).</summary>
 public sealed record FailureResult(LockoutState? Before, LockoutState After)
 {
@@ -99,10 +102,13 @@ public interface ILockoutStore
     Task<IReadOnlyList<FailureResult>> RegisterFailureAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule, bool SkipWhenOtherBlocked)> entries, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Devolve a reserva de uma tentativa que se revelou VÁLIDA (a falha contada antes da avaliação): restaura o estado anterior se a linha
-    /// ainda é a que a reserva produziu; se outras tentativas mexeram nela, só desconta uma falha. Não apaga o orçamento de ninguém.
+    /// Decide UMA tentativa de senha atomicamente, DEPOIS de a senha ter sido avaliada (o veredito não depende do banco): trava todas as linhas
+    /// (ordem fixa de chave), lê o estado e, na MESMA transação, (a) se a credencial é válida e nenhuma chave está bloqueada, ACEITA e apaga as
+    /// chaves marcadas <c>ClearOnSuccess</c> (o par), sem somar nada; (b) senão, soma a falha como em <see cref="RegisterFailureAsync"/>
+    /// (inclusive credencial válida que chega com bloqueio ativo: recusada). Credencial válida em voo NUNCA conta como falha (não há reserva
+    /// a devolver), e rajada paralela de erradas não passa do limite (a decisão é serializada pelas linhas travadas).
     /// </summary>
-    Task RefundAsync(byte[] key, FailureResult reservation, CancellationToken cancellationToken);
+    Task<AttemptResult> AttemptAsync(IReadOnlyList<(byte[] Key, LockoutRule Rule, bool SkipWhenOtherBlocked, bool ClearOnSuccess)> entries, bool credentialValid, CancellationToken cancellationToken);
 
     /// <summary>Zera as chaves (login válido: só o PAR; redefinição de senha: par e conta). Apaga em ordem fixa de chave (sem deadlock com o registro).</summary>
     Task ClearAsync(IReadOnlyList<byte[]> keys, CancellationToken cancellationToken);

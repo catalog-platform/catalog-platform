@@ -184,9 +184,11 @@ public sealed class AuthOptions
             return "Auth:Lockout: janela, degraus e reinício do backoff devem ser positivos (ao menos um degrau).";
         }
 
-        if (Lockout.MaxFailuresPerIdentifier < Lockout.MaxFailures)
+        // Um único IP soma no identificador até MaxFailures por degrau do backoff dentro da janela (5 + 5 + 5 = 15 com os padrões): o teto da conta
+        // precisa ficar ACIMA disso, senão um só IP derrubaria a conta inteira (achado A1 da re-revisão).
+        if (Lockout.MaxFailuresPerIdentifier <= Lockout.MaxFailures * Lockout.Backoff.Length)
         {
-            return "Auth:Lockout: o limite por identificador não pode ser menor que o do par.";
+            return "Auth:Lockout: o limite por identificador deve ser MAIOR que MaxFailures x degraus do backoff (senão um só IP bloqueia a conta).";
         }
 
         if (TwoFactor.Window <= TimeSpan.Zero || TwoFactor.LockDuration <= TimeSpan.Zero || string.IsNullOrWhiteSpace(TwoFactor.Issuer))
