@@ -1,7 +1,9 @@
 using Catalog.Application.Persistence;
+using Catalog.Application.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Catalog.Infrastructure.Persistence;
@@ -30,7 +32,21 @@ public static class DatabaseRegistration
         services.AddDbContext<TenantDbContext>((sp, options) => options
             .UseNpgsql(sp.GetRequiredKeyedService<NpgsqlDataSource>(DatabaseConnectionNames.App), npgsql => npgsql.EnableRetryOnFailure(3))
             .AddInterceptors(sp.GetRequiredService<TenantCommandInterceptor>()));
+        services.AddScoped<ITenantContextAccessor, TenantContextAccessor>();
         services.AddScoped<ITenantUnitOfWork, TenantUnitOfWork>();
+        services.AddScoped<IMemberStore, MemberStore>();
+        services.AddScoped<IUserTenantDirectory, UserTenantDirectory>();
+        services.AddOptions<MembershipCacheOptions>()
+            .BindConfiguration(MembershipCacheOptions.SectionName)
+            .Validate(MembershipCacheOptions.IsValid, "TenantContext:CacheTtl deve ficar entre 0 e 60 s (ADR-0003 b).")
+            .ValidateOnStart();
+        services.AddSingleton<TenantChangeBroadcaster>();
+        services.AddSingleton<IMembershipSource>(sp => new NpgsqlMembershipSource(sp));
+        services.AddSingleton(sp => new MembershipCache(
+            sp.GetRequiredService<IMembershipSource>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IOptions<MembershipCacheOptions>>().Value,
+            sp.GetRequiredService<TenantChangeBroadcaster>()));
         services.AddSingleton<IReadinessService, ReadinessService>();
         services.AddHostedService<DatabaseStartupGuard>();
         return services;

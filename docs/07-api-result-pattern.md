@@ -49,7 +49,9 @@ public async Task<Result<ProductDto>> RenameProduct(
 | CATEGORY_NAME_ALREADY_EXISTS | 409 | Já existe uma categoria com esse nome. |
 | PRODUCT_NOT_FOUND | 404 | Produto não encontrado. |
 | PRODUCT_PRICE_INVALID | 422 | Informe um preço válido. |
-| TENANT_ACCESS_DENIED | 403/404 | Você não tem permissão para esta operação. |
+| TENANT_ACCESS_DENIED | 403 | Você não tem permissão para esta operação. (só membro sem a PERMISSÃO da rota, p.ex. editor em gestão de membros; recurso de outro tenant e tenant sem acesso são `TENANT_NOT_FOUND` 404; S4) |
+| TENANT_NOT_FOUND | 404 | Não encontrado. (inexistente, de outro tenant, sem membership ativa ou tenant suspenso: sempre a mesma resposta; S4) |
+| LAST_OWNER_REQUIRED | 422 | A loja precisa de ao menos um proprietário. (desativar ou rebaixar o último owner ativo; S4) |
 | IMAGE_FILE_INVALID | 422 | Envie uma imagem JPG, PNG ou WebP válida. |
 | STOCK_INSUFFICIENT | 409 | Estoque insuficiente para esta alteração. |
 | STOCK_VERSION_CONFLICT | 409 | O estoque foi alterado por outra pessoa. Atualize e tente novamente. |
@@ -83,6 +85,27 @@ GET  /api/v1/session             sessão -> 200 {"userId","authStartUtc","isOper
 - Toda mutação sob `/api/v1` (exceto `/api/v1/public`, servidor-a-servidor) exige **dois** controles além do `SameSite`: `Origin`/`Sec-Fetch-Site` pela allowlist exata (`Cors:AllowedOrigins`) e o token em `X-XSRF-TOKEN`. O token do login é pedido por `GET /session/csrf` e vem **regenerado** na resposta do login e do logout (atrelado à identidade).
 - CORS: negado por padrão; só as origens da allowlist, com credenciais; sem `*`.
 - Corpo do login sem `tenantId` nem papel; o tenant ativo é da sessão (S4).
+
+## Contrato de tenant ativo e membros (F2-01 S4)
+Tudo sob `/api/v1`, com cookie de sessão; respostas com `Cache-Control: private, no-store`. O tenant **nunca** é parâmetro: vem do claim `active_tenant` do ticket (gravado pelo servidor) e da membership no banco. `tenantId` em rota, query ou corpo e `X-Tenant-Id` não existem no contrato e são ignorados.
+```
+GET  /api/v1/session/tenants     sessão -> 200 {"items":[{"tenantId","slug","displayName","role"}]}   (só as memberships ATIVAS do próprio usuário)
+POST /api/v1/session/tenant      sessão + X-XSRF-TOKEN + Origin; {"tenantId"}
+                                 -> 200 {"tenantId","slug","displayName","role"} + novo Set-Cookie __Host-cat.sid
+                                 -> 404 TENANT_NOT_FOUND (sem membership ativa = tenant inexistente = Guid vazio: resposta idêntica) | 400 VALIDATION_FAILED (sem tenantId)
+GET  /api/v1/session             -> 200 {"userId","authStartUtc","isOperator","activeTenantId"}
+
+GET    /api/v1/tenant/members?limit=&after=&role=&status=   members.read
+         -> 200 {"items":[{"userId","role","status","joinedAt","isSelf"}],"nextCursor"}   (limit 1-200, padrão 50; cursor = nextCursor)
+GET    /api/v1/tenant/members/{userId}                      members.read   -> 200 {...} | 404 TENANT_NOT_FOUND
+DELETE /api/v1/tenant/members/{userId}                      members.manage -> 204 (status='disabled'; idempotente) | 422 LAST_OWNER_REQUIRED
+PUT    /api/v1/tenant/members/{userId}/role  {"role":"owner|editor"}  members.manage -> 200 {...} | 422 LAST_OWNER_REQUIRED
+```
+- **Sem tenant ativo, membership desativada, tenant suspenso ou membership de outro tenant** → `404 TENANT_NOT_FOUND` (o mesmo corpo do recurso inexistente). O cliente chama `GET /session/tenants` e `POST /session/tenant`.
+- **Membro de outro tenant e id inexistente** em `/members/{userId}` → `404 TENANT_NOT_FOUND` **idêntico** (status, corpo, `Content-Type`, cabeçalhos exceto `traceId`; mesmo número de consultas). `userId` que não é GUID → `400 VALIDATION_FAILED`.
+- **Papéis → permissões:** owner: `members.read`, `members.manage`, `members.invite`, `catalog.write`; editor: `members.read`, `catalog.write`. Editor chamando gestão de membros → `403 TENANT_ACCESS_DENIED`. Papel de plataforma (`PlatformOperator`) não concede permissão de tenant.
+- O DTO de membro não traz e-mail, hash nem dado de outro tenant. O último owner ativo não sai nem é rebaixado (`422 LAST_OWNER_REQUIRED`), inclusive sob concorrência.
+- A chave de serviço (`X-Service-Key`) **não** autoriza estas rotas (`401 AUTH_SESSION_EXPIRED`), e o cookie de sessão não autoriza `/api/v1/public/*`.
 
 ## Contrato público de resolução (F2-01 S2)
 ```

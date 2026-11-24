@@ -1,6 +1,6 @@
 # Catalog API (.NET 10)
 
-API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. S2: resolução de tenant. S3: sessão, login e proteções. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
+API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. S2: resolução de tenant. S3: sessão, login e proteções. S4: contexto de tenant, seleção de tenant e membros. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
 
 Camadas: `Api -> Application -> Domain`; `Infrastructure -> Application/Domain`. Sem MediatR nem repositório genérico.
 
@@ -69,3 +69,10 @@ Contrato em `docs/07` (seção "Contrato de sessão"); decisões e emendas em `d
   A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). Conta de operador criada aqui **não recebe sessão** só com a senha (`AUTH_MFA_REQUIRED`); o MFA entra com a S5a.
 - Migration 0003 (`auth_lockout.window_started_at` e CHECKs de `identifier_hash`): aditiva, reverso testado em `0003_down.sql`.
 - **Pendências de implantação** (não há Dockerfile nem `fly.toml` ainda): ICU na imagem e `Network__AssumeHttps=true`. **Rotação de `DataProtection__MasterKey`:** invalida o anel inteiro e derruba todas as sessões (a API cria um anel novo); planeje a troca como logout geral. Risco de CPU do PBKDF2 e DoS por lockout: ver emendas S3 (itens 20 e 21) do ADR-0003.
+
+## Contexto de tenant e membros (S4)
+Contrato em `docs/07` ("Contrato de tenant ativo e membros"); decisões em `docs/35` (emendas S4).
+- `POST /api/v1/session/tenant` troca o tenant ativo (claim `active_tenant`, só do servidor); `GET /api/v1/tenant/members` e `/{userId}`, `DELETE` e `PUT .../role` operam **só** no tenant do contexto. `tenantId`/`X-Tenant-Id` não existem no contrato.
+- `TenantContext:CacheTtl` (padrão e máximo 60 s): cache de membership por instância, purgado por NOTIFY `tenant_changed` (listener em `ConnectionStrings__CatalogAppDirect`, conexão direta) e por escrita local. Sem o listener vale o TTL.
+- Migration 0004 (aditiva, reverso em `0004_down.sql` testado): `catalog_app` sem nenhum privilégio em `app_user`, `m_own` só sem tenant no contexto, NOTIFY de `tenant_membership`, `accept_invitation` exige tenant ativo.
+- Autorização por **permissão** (`members.read|manage|invite`, `catalog.write`), nunca por nome de papel; novos endpoints de tenant usam `RequireTenantPermission(...)`.

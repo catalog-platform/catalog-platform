@@ -4,6 +4,7 @@ using Asp.Versioning;
 using Catalog.Api.Http;
 using Catalog.Application.Auth;
 using Catalog.Application.Errors;
+using Catalog.Application.Tenants;
 using Catalog.Infrastructure.Identity;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -63,7 +64,68 @@ public static class SessionEndpoints
             .Produces<SessionResponse>(StatusCodes.Status200OK)
             .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType);
 
+        group.MapGet("/tenants", Tenants)
+            .RequireAuthorization()
+            .WithName("ListSessionTenants")
+            .WithSummary("Tenants onde o usuário da sessão é membro ativo (só os PRÓPRIOS).")
+            .WithDescription("Use com POST /api/v1/session/tenant quando o usuário tem mais de uma membership.")
+            .Produces<SessionTenantsResponse>(StatusCodes.Status200OK)
+            .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType);
+
+        group.MapPost("/tenant", SelectTenant)
+            .RequireAuthorization()
+            .WithName("SelectTenant")
+            .WithSummary("Seleciona o tenant ativo da sessão (reemite o cookie com o claim active_tenant).")
+            .WithDescription("O corpo traz um id SÓ para ser validado contra as memberships ativas do usuário. Sem membership ativa o resultado é "
+                + "404 TENANT_NOT_FOUND, idêntico ao de um tenant inexistente. A expiração absoluta da sessão não reinicia.")
+            .Produces<SessionTenantResponse>(StatusCodes.Status200OK)
+            .Produces<ApiProblem>(StatusCodes.Status400BadRequest, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status401Unauthorized, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status403Forbidden, ProblemResult.ContentType)
+            .Produces<ApiProblem>(StatusCodes.Status404NotFound, ProblemResult.ContentType);
+
         return app;
+    }
+
+    private static async Task<IResult> Tenants(ClaimsPrincipal user, IUserTenantDirectory directory, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var tenants = await directory.ListActiveAsync(userId, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new SessionTenantsResponse([.. tenants.Select(t => new SessionTenantResponse(t.TenantId, t.Slug, t.DisplayName, t.Role))]));
+    }
+
+    private static async Task<IResult> SelectTenant(
+        HttpContext http,
+        SelectTenantRequest? request,
+        IUserTenantDirectory directory,
+        SessionService sessions,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        if (request?.TenantId is not { } tenantId)
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.ValidationFailed, new Dictionary<string, string[]> { ["tenantId"] = ["Informe o tenant."] }));
+        }
+
+        // Uma consulta só, igual para "não é membro" e "não existe" (Guid.Empty inclusive): 404 sem oráculo.
+        var found = await directory.FindActiveAsync(userId, tenantId, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return new ProblemResult(ErrorCatalog.Get(ErrorCodes.TenantNotFound));
+        }
+
+        var switched = await sessions.SelectTenantAsync(http, found.TenantId, cancellationToken).ConfigureAwait(false);
+        return switched.IsSuccess
+            ? TypedResults.Ok(new SessionTenantResponse(found.TenantId, found.Slug, found.DisplayName, found.Role))
+            : new ProblemResult(switched.Error!);
     }
 
     private static Microsoft.AspNetCore.Http.HttpResults.Ok<CsrfResponse> Csrf(HttpContext http, IAntiforgery antiforgery) =>
@@ -136,7 +198,7 @@ public static class SessionEndpoints
     {
         var id = Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var parsed) ? parsed : Guid.Empty;
         var start = SessionClaims.ReadTimestamp(user, SessionClaims.AuthStartUtc) ?? DateTimeOffset.UnixEpoch;
-        return TypedResults.Ok(new SessionResponse(id, start, SessionClaims.IsOperator(user)));
+        return TypedResults.Ok(new SessionResponse(id, start, SessionClaims.IsOperator(user), SessionClaims.ReadActiveTenant(user)));
     }
 
     /// <summary>Corpo do login. Sem <c>tenantId</c> nem papel: o servidor decide.</summary>
@@ -146,5 +208,15 @@ public static class SessionEndpoints
 
     public sealed record LoginResponse(Guid UserId, string RequestToken);
 
-    public sealed record SessionResponse(Guid UserId, DateTimeOffset AuthStartUtc, bool IsOperator);
+    public sealed record SessionResponse(Guid UserId, DateTimeOffset AuthStartUtc, bool IsOperator, Guid? ActiveTenantId);
+
+    /// <summary>
+    /// Corpo de seleção de tenant: o <c>tenantId</c> é a ÚNICA entrada deste tipo e serve só para ser validado contra as memberships do
+    /// usuário (nunca define escopo por si). Sem papel.
+    /// </summary>
+    public sealed record SelectTenantRequest(Guid? TenantId);
+
+    public sealed record SessionTenantResponse(Guid TenantId, string Slug, string DisplayName, string Role);
+
+    public sealed record SessionTenantsResponse(IReadOnlyList<SessionTenantResponse> Items);
 }

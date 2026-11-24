@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Catalog.Application.Auth;
 using Catalog.Application.Errors;
+using Catalog.Application.Tenants;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +15,7 @@ public sealed class SessionService(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     IAuthEventWriter events,
+    IUserTenantDirectory tenants,
     TimeProvider time,
     IOptions<AuthOptions> options)
 {
@@ -55,7 +57,9 @@ public sealed class SessionService(
             return Result<Guid>.Fail(ErrorCatalog.Get(ErrorCodes.AuthMfaRequired));
         }
 
-        await SignInAsync(http, user, mfaAtUtc: null).ConfigureAwait(false);
+        // Tenant ativo automático só com UMA membership ativa (ADR b); com várias, o cliente escolhe por POST /session/tenant.
+        var memberships = await tenants.ListActiveAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        await SignInAsync(http, user, mfaAtUtc: null, activeTenant: memberships.Count == 1 ? memberships[0].TenantId : null).ConfigureAwait(false);
         await events.WriteAsync(AuthEventKinds.LoginSucceeded, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
         return Result<Guid>.Ok(user.Id);
     }
@@ -64,7 +68,7 @@ public sealed class SessionService(
     /// Emite o ticket de sessão. <paramref name="mfaAtUtc"/> é o instante da verificação do 2º fator (S5a): OBRIGATÓRIO para operador,
     /// cujo ticket leva <c>mfa_at_utc</c>. Sem ele, operador não tem sessão (lança): nenhum caminho dá privilégio de plataforma só com a senha.
     /// </summary>
-    public async Task SignInAsync(HttpContext http, AppUser user, DateTimeOffset? mfaAtUtc)
+    public async Task SignInAsync(HttpContext http, AppUser user, DateTimeOffset? mfaAtUtc, Guid? activeTenant = null)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(user);
@@ -83,12 +87,50 @@ public sealed class SessionService(
             identity.AddClaim(SessionClaims.Timestamp(SessionClaims.MfaAtUtc, mfa));
         }
 
+        if (activeTenant is { } tenant)
+        {
+            identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenant.ToString()));
+        }
+
         var idle = user.IsOperator ? session.OperatorIdle : session.UserIdle;
         await http.SignInAsync(
             IdentityConstants.ApplicationScheme,
             principal,
             new AuthenticationProperties { IsPersistent = false, AllowRefresh = true, IssuedUtc = now, ExpiresUtc = now + idle }).ConfigureAwait(false);
         http.User = principal; // o token antiforgery regenerado a seguir precisa nascer já atrelado à nova identidade
+    }
+
+    /// <summary>
+    /// Troca o tenant ativo: reemite o ticket com o claim novo e os claims imutáveis (<c>auth_start_utc</c>, <c>mfa_at_utc</c>) preservados,
+    /// então a expiração absoluta NÃO reinicia. Chamar só depois de validar a membership (<see cref="IUserTenantDirectory"/>).
+    /// </summary>
+    public async Task<Result> SelectTenantAsync(HttpContext http, Guid tenantId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var authenticated = await http.AuthenticateAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
+        var user = await users.GetUserAsync(http.User).ConfigureAwait(false);
+        if (!authenticated.Succeeded || user is null)
+        {
+            return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var now = time.GetUtcNow();
+        var principal = await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false);
+        SessionClaims.CopyImmutable(authenticated.Principal!, principal);
+        var identity = (ClaimsIdentity)principal.Identity!;
+        foreach (var old in identity.FindAll(SessionClaims.ActiveTenant).ToArray())
+        {
+            identity.RemoveClaim(old);
+        }
+
+        identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenantId.ToString()));
+        var idle = user.IsOperator ? options.Value.Session.OperatorIdle : options.Value.Session.UserIdle;
+        await http.SignInAsync(
+            IdentityConstants.ApplicationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = false, AllowRefresh = true, IssuedUtc = now, ExpiresUtc = now + idle }).ConfigureAwait(false);
+        http.User = principal;
+        return Result.Ok();
     }
 
     /// <summary>

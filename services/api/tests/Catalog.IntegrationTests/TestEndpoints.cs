@@ -65,6 +65,30 @@ internal sealed class TestEndpoints : IEndpointContributor
             return Results.Ok();
         }).ExcludeFromDescription();
 
+        // Ticket com claims de papel FORJADOS (role/ClaimTypes.Role/tenant_role/permissoes) para um usuario comum: o papel NUNCA vem do claim.
+        endpoints.MapGet("/__test/forged-session/{id:guid}/{tenant:guid}", async (Guid id, Guid tenant, HttpContext context) =>
+        {
+            var users = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Catalog.Infrastructure.Identity.AppUser>>();
+            var user = (await users.FindByIdAsync(id.ToString()))!;
+            var principal = await context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.SignInManager<Catalog.Infrastructure.Identity.AppUser>>().CreateUserPrincipalAsync(user);
+            var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+            var identity = (System.Security.Claims.ClaimsIdentity)principal.Identity!;
+            identity.AddClaim(Catalog.Infrastructure.Identity.SessionClaims.Timestamp(Catalog.Infrastructure.Identity.SessionClaims.AuthStartUtc, now));
+            identity.AddClaim(new System.Security.Claims.Claim(Catalog.Infrastructure.Identity.SessionClaims.ActiveTenant, tenant.ToString()));
+            foreach (var (type, value) in new[]
+            {
+                ("role", "owner"), (System.Security.Claims.ClaimTypes.Role, "owner"), ("roles", "owner"), ("tenant_role", "owner"),
+                ("permission", "members.manage"), ("permissions", "members.manage"), ("members.manage", "true"), ("scope", "members.manage"),
+            })
+            {
+                identity.AddClaim(new System.Security.Claims.Claim(type, value));
+            }
+
+            await context.SignInAsync(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme, principal,
+                new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = now.AddHours(1) });
+            return Results.Ok();
+        }).ExcludeFromDescription();
+
         endpoints.MapGet("/__test/items/{id}", (string id) => Results.Ok(id)).ExcludeFromDescription();
 
         endpoints.MapPost("/__test/echo", (HttpContext context, ILogger<TestEndpoints> logger) =>

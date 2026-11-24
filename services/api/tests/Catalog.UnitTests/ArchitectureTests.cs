@@ -56,6 +56,26 @@ public partial class ArchitectureTests
     }
 
     [Fact]
+    public void Codigo_de_producao_nunca_le_tenant_de_cabecalho_query_ou_corpo()
+    {
+        // T5: o tenant so vem do claim do ticket + membership (TenantContextMiddleware). Nenhum arquivo de producao cita X-Tenant-*,
+        // le "tenantId" de Query/Headers/Form ou monta TenantContext a partir de request.
+        var sources = Directory.EnumerateFiles(Path.Combine(RepoPaths.ApiRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            // so codigo: comentarios (// e ///) podem citar o cabecalho para explicar que ele e ignorado
+            .ToDictionary(f => f, f => string.Join(Environment.NewLine, File.ReadAllLines(f).Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal))));
+        Assert.NotEmpty(sources);
+        var headerOrQuery = new Regex(@"(Headers|Query|Form)\s*\[\s*""[^""]*tenant", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        Assert.Empty(sources.Where(kv => kv.Value.Contains("X-Tenant", StringComparison.OrdinalIgnoreCase) || headerOrQuery.IsMatch(kv.Value)).Select(kv => kv.Key));
+
+        // O tenant do banco (set_config) so sai do AuthenticatedTenant do contexto: nenhum arquivo da Api monta TenantContext.
+        Assert.Empty(sources
+            .Where(kv => kv.Key.Contains($"{Path.DirectorySeparatorChar}Catalog.Api{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(kv => kv.Value.Contains("new TenantContext(", StringComparison.Ordinal))
+            .Select(kv => kv.Key));
+    }
+
+    [Fact]
     public void Analisador_de_APIs_proibidas_cobre_o_relogio()
     {
         var banned = File.ReadAllText(Path.Combine(RepoPaths.ApiRoot(), "BannedSymbols.txt"));

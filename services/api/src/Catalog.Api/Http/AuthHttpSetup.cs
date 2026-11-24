@@ -1,7 +1,9 @@
 using Catalog.Application.Auth;
 using Catalog.Application.Errors;
+using Catalog.Application.Tenants;
 using Catalog.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -67,7 +69,15 @@ public static class AuthHttpSetup
             });
         services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme)
             .Configure<TimeProvider>((options, time) => ConfigureCookie(options, "__Host-cat.2fa-rm", time));
-        services.AddAuthorization();
+        // Autorização por PERMISSÃO (ADR b): uma política por permissão; nenhum endpoint de tenant nomeia papel.
+        services.AddAuthorization(authorization =>
+        {
+            foreach (var permission in Permissions.All)
+            {
+                authorization.AddPolicy(permission, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
+            }
+        });
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 
         // CORS: negado por padrão; só a allowlist exata, com credenciais; nunca '*' nem Origin refletido sem checagem.
         services.AddOptions<CorsOptions>().Configure<AllowedOrigins>((cors, allowed) =>

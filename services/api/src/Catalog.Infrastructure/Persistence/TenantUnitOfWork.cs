@@ -1,12 +1,19 @@
 using Catalog.Application.Persistence;
+using Catalog.Application.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace Catalog.Infrastructure.Persistence;
 
-public sealed class TenantUnitOfWork(TenantDbContext db) : ITenantUnitOfWork
+public sealed class TenantUnitOfWork(TenantDbContext db, ITenantContextAccessor accessor) : ITenantUnitOfWork
 {
+    public Task<T> ExecuteAsync<T>(AccessMode mode, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        var current = accessor.Current ?? throw new TenantContextRequiredException();
+        return ExecuteAsync(new TenantContext(current.TenantId, current.UserId, mode), work, cancellationToken);
+    }
+
     public async Task<T> ExecuteAsync<T>(TenantContext context, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
