@@ -17,7 +17,9 @@ public static class EmailNormalizer
             return string.Empty;
         }
 
-        return email.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+        // Texto com não-caractere (U+FFFE/U+FFFF) ou surrogate solto faz Normalize lançar: nunca vira 500. Cai para minúsculas sem NFKC
+        // (não casa com nenhum usuário e ainda gera um identificador estável para a contagem do lockout).
+        return UnicodeSafe.TryNormalize(email.Trim(), out var normalized) ? normalized.ToLowerInvariant() : email.Trim().ToLowerInvariant();
     }
 
     /// <summary>Forma mínima: uma "@", local e domínio não vazios, sem espaço/controle, até 254 caracteres. Não substitui a confirmação por e-mail.</summary>

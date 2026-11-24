@@ -143,11 +143,11 @@ public sealed class SessionCookieAndExpiryTests(DatabaseFixture db)
         await using var factory = new AuthApiFactory(db);
         var operatorEmail = AuthHarness.NewEmail();
         var userEmail = AuthHarness.NewEmail();
-        await AuthHarness.CreateUserAsync(factory, operatorEmail, isOperator: true);
+        var operatorId = await AuthHarness.CreateUserAsync(factory, operatorEmail, isOperator: true);
         await AuthHarness.CreateUserAsync(factory, userEmail);
         var op = NewBrowser(factory);
         var user = NewBrowser(factory);
-        Assert.Equal(HttpStatusCode.OK, (await op.LoginAsync(operatorEmail)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await op.SendAsync(HttpMethod.Get, $"/__test/operator-session/{operatorId}", withCsrf: false)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await user.LoginAsync(userEmail)).StatusCode);
         Assert.True((bool)(await Browser.Json(await op.SessionAsync()))["isOperator"]!);
 
@@ -168,9 +168,9 @@ public sealed class SessionCookieAndExpiryTests(DatabaseFixture db)
     {
         await using var factory = new AuthApiFactory(db);
         var email = AuthHarness.NewEmail();
-        await AuthHarness.CreateUserAsync(factory, email, isOperator: true);
+        var id = await AuthHarness.CreateUserAsync(factory, email, isOperator: true);
         var browser = NewBrowser(factory);
-        Assert.Equal(HttpStatusCode.OK, (await browser.LoginAsync(email)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(HttpMethod.Get, $"/__test/operator-session/{id}", withCsrf: false)).StatusCode);
 
         factory.Time.Advance(TimeSpan.FromMinutes(16));
 
@@ -290,6 +290,56 @@ public sealed class SessionCookieAndExpiryTests(DatabaseFixture db)
         Assert.Equal(220_000, Iterations(hash!));
         Assert.Equal(220_000, factory.Services.GetRequiredService<IOptions<AuthOptions>>().Value.PasswordIterations);
         Assert.True(await AuthHarness.ScalarAsync<bool>(db, "SELECT email_confirmed FROM app_user WHERE email_normalized = @e", ("e", email)));
+    }
+
+    [Fact]
+    public async Task Operador_sem_MFA_nao_recebe_sessao_nem_cookie_intermediario()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email, isOperator: true); // sem two_factor_enabled
+        var browser = NewBrowser(factory);
+
+        var response = await browser.LoginAsync(email);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(response));
+        Assert.DoesNotContain(browser.LastSetCookies, c => c.StartsWith("__Host-cat.sid=", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.Unauthorized, await browser.SessionStatusAsync());
+    }
+
+    [Fact]
+    public async Task Operador_com_2FA_so_recebe_o_cookie_intermediario_ate_a_verificacao()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var email = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, email, isOperator: true);
+        await AuthHarness.ExecAsync(db, "UPDATE app_user SET two_factor_enabled = true WHERE email_normalized = @e", ("e", email));
+        var browser = NewBrowser(factory);
+
+        var response = await browser.LoginAsync(email);
+
+        Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(response));
+        Assert.Contains(browser.LastSetCookies, c => c.StartsWith("__Host-cat.2fa=", StringComparison.Ordinal));
+        Assert.DoesNotContain(browser.LastSetCookies, c => c.StartsWith("__Host-cat.sid=", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.Unauthorized, await browser.SessionStatusAsync());
+    }
+
+    [Fact]
+    public async Task Ticket_de_operador_sem_mfa_at_utc_e_recusado_e_emitir_sessao_de_operador_sem_MFA_lanca()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var email = AuthHarness.NewEmail();
+        var id = await AuthHarness.CreateUserAsync(factory, email, isOperator: true);
+        var browser = NewBrowser(factory);
+
+        Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(HttpMethod.Get, $"/__test/operator-session-nomfa/{id}", withCsrf: false)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await browser.SessionStatusAsync());
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var user = (await scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>().FindByIdAsync(id.ToString()))!;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            scope.ServiceProvider.GetRequiredService<SessionService>().SignInAsync(new Microsoft.AspNetCore.Http.DefaultHttpContext(), user, null));
     }
 
     internal static int Iterations(string hash)

@@ -62,8 +62,10 @@ Contrato em `docs/07` (seção "Contrato de sessão"); decisões e emendas em `d
 - **Primeiro usuário (CLI, fora da API):** a senha vem por stdin ou prompt sem eco, **nunca por argumento**.
   ```bash
   export ConnectionStrings__CatalogAuth='<catalog_auth, conexão do secret store>' Auth__IdentifierHmacKey='<o mesmo da API>'
-  printf '%s\n' "$SENHA" | dotnet run --project src/Catalog.Cli -- create-user --email pessoa@exemplo.com            # usuário de tenant
+  read -rs -p "Senha: " SENHA; echo   # sem eco e fora do histórico
+  printf '%s\n' "$SENHA" | dotnet run --project src/Catalog.Cli -- create-user --email pessoa@exemplo.com; unset SENHA   # usuário de tenant
   dotnet run --project src/Catalog.Cli -- create-user --email operador@exemplo.com --operator                       # operador (prompt)
   ```
-  A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). O MFA obrigatório do operador entra com a S5a: até lá não use a conta de operador.
+  A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). Conta de operador criada aqui **não recebe sessão** só com a senha (`AUTH_MFA_REQUIRED`); o MFA entra com a S5a.
 - Migration 0003 (`auth_lockout.window_started_at` e CHECKs de `identifier_hash`): aditiva, reverso testado em `0003_down.sql`.
+- **Pendências de implantação** (não há Dockerfile nem `fly.toml` ainda): ICU na imagem e `Network__AssumeHttps=true`. **Rotação de `DataProtection__MasterKey`:** invalida o anel inteiro e derruba todas as sessões (a API cria um anel novo); planeje a troca como logout geral. Risco de CPU do PBKDF2 e DoS por lockout: ver emendas S3 (itens 20 e 21) do ADR-0003.

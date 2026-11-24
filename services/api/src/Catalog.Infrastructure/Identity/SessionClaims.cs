@@ -78,7 +78,9 @@ public static class SessionClaims
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
 
         var start = ReadTimestamp(context.Principal, AuthStartUtc);
-        if (start is null || start > now.AddMinutes(1) || now - start.Value >= AbsoluteLimit(context.Principal, session))
+        // Defesa em profundidade: ticket de operador sem mfa_at_utc nunca vale (não há caminho que o emita, e nenhum deve existir).
+        var operatorWithoutMfa = IsOperator(context.Principal) && ReadTimestamp(context.Principal, MfaAtUtc) is null;
+        if (operatorWithoutMfa || start is null || start > now.AddMinutes(1) || now - start.Value >= AbsoluteLimit(context.Principal, session))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(context.Scheme.Name).ConfigureAwait(false);

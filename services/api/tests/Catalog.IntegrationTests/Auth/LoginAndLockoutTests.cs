@@ -230,6 +230,77 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.LoginAsync(AuthHarness.NewEmail(), "Wrong-Password-123")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("\uFFFE")]
+    [InlineData("\uFFFF")]
+    [InlineData("\uFDD0")]
+    [InlineData("a\uFFFEb")]
+    public async Task Entrada_com_nao_caractere_Unicode_vira_credencial_invalida_no_mesmo_caminho_e_conta_no_lockout(string escaped)
+    {
+        // U+FFFE/U+FFFF/não-caracteres fazem string.Normalize lançar: antes viravam 500. Agora: o mesmo 401 de qualquer credencial errada.
+        await using var factory = new AuthApiFactory(db);
+        var real = AuthHarness.NewEmail();
+        await AuthHarness.CreateUserAsync(factory, real);
+        var reference = await FailAsync(factory, real);
+        var referencePrint = await Http.FingerprintAsync(reference);
+        var invalid = System.Text.Json.JsonSerializer.Deserialize<string>("\"" + escaped + "\"")!;
+
+        foreach (var (email, senha) in new[] { (real, invalid), (invalid + "@example.test", "Wrong-Password-123"), (invalid, invalid) })
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(new { email, password = senha }, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default });
+            var browser = NewBrowser(factory);
+            await browser.FetchCsrfAsync();
+            var response = await browser.SendAsync(HttpMethod.Post, "/api/v1/session/login", tweak: r =>
+                r.Content = new StringContent(json, Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(referencePrint, await Http.FingerprintAsync(response));
+            Assert.Equal(1, (await LockoutRowAsync(factory.Options.HmacKey, email.Trim().ToLowerInvariant()))!.Value.Count >= 1 ? 1 : 0);
+            Assert.DoesNotContain(invalid, factory.Logs.Output, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Surrogate_solto_no_JSON_nunca_vira_500()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var browser = NewBrowser(factory);
+        await browser.FetchCsrfAsync();
+
+        var response = await browser.SendAsync(HttpMethod.Post, "/api/v1/session/login", tweak: r =>
+            r.Content = new StringContent("{\"email\":\"a\ud800@example.test\",\"password\":\"x\udc00y\"}", Encoding.UTF8, "application/json"));
+
+        Assert.True(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest, response.StatusCode.ToString());
+        Assert.DoesNotContain("INTERNAL_ERROR", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Rate_limit_do_login_grava_uma_trilha_por_origem_por_minuto_sem_dado_pessoal()
+    {
+        await using var factory = new AuthApiFactory(db);
+        var ip = AuthHarness.NewIp();
+        var browser = NewBrowser(factory, ip);
+        await browser.FetchCsrfAsync();
+        for (var i = 0; i < 10; i++)
+        {
+            await browser.LoginAsync(AuthHarness.NewEmail(), "Wrong-Password-123");
+        }
+
+        for (var i = 0; i < 6; i++)
+        {
+            Assert.Equal((HttpStatusCode)429, (await browser.LoginAsync(AuthHarness.NewEmail(), "Wrong-Password-123")).StatusCode);
+        }
+
+        // 6 respostas 429, UMA linha (sem amplificar a escrita) e sem e-mail nem identificador.
+        Assert.Equal(1L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_event WHERE kind = 'login_rate_limited' AND ip = @ip AND identifier_hash IS NULL AND user_id IS NULL", ("ip", ip)));
+        factory.Time.Advance(TimeSpan.FromSeconds(61));
+        for (var i = 0; i < 11; i++)
+        {
+            await browser.LoginAsync(AuthHarness.NewEmail(), "Wrong-Password-123");
+        }
+
+        Assert.Equal(2L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM auth_event WHERE kind = 'login_rate_limited' AND ip = @ip", ("ip", ip))); // a nova janela grava a sua
+    }
+
     [Fact]
     public async Task Login_bem_sucedido_registra_auth_event_sem_dado_pessoal()
     {

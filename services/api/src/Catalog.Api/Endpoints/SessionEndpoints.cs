@@ -74,6 +74,7 @@ public static class SessionEndpoints
         LoginRequest? request,
         SessionService sessions,
         LoginRateLimiter limiter,
+        IAuthEventWriter authEvents,
         ClientOrigin origin,
         IAntiforgery antiforgery,
         CancellationToken cancellationToken)
@@ -82,6 +83,12 @@ public static class SessionEndpoints
         if (!limiter.TryAcquire(from, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            if (limiter.TryAcquireAudit(from))
+            {
+                // Sem e-mail nem identificador: só o IP e o momento (uma linha por origem por minuto).
+                await authEvents.WriteAsync(AuthEventKinds.LoginRateLimited, null, null, from, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+            }
+
             return new ProblemResult(ErrorCatalog.Get(ErrorCodes.AuthRateLimited));
         }
 

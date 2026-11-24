@@ -314,6 +314,17 @@ public sealed class CsrfCorsAndKeysTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Host_sem_banco_sobe_sem_ler_o_anel_do_Data_Protection()
+    {
+        // Guarda da remoção do serviço de partida do Data Protection (feita por nome de tipo): se um update do framework o
+        // renomear, o host sem banco passa a registrar erro de leitura do anel e este teste quebra.
+        await using var factory = new CatalogApiFactory();
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
+        Assert.DoesNotContain("key ring", factory.Logs.Output, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Toda_mutacao_do_host_esta_sob_api_v1_ou_no_prefixo_de_teste_e_portanto_passa_pelo_CSRF()
     {
         await using var factory = new AuthApiFactory(db);
@@ -354,9 +365,17 @@ public sealed class CsrfCorsAndKeysTests(DatabaseFixture db)
         var hash = await AuthHarness.ScalarAsync<string>(db, "SELECT password_hash FROM app_user WHERE email_normalized = @e", ("e", email));
         Assert.Equal(220_000, SessionCookieAndExpiryTests.Iterations(hash!));
 
-        // O usuário criado entra pela API com a mesma senha.
+        // Operador criado pela CLI NÃO ganha sessão só com a senha (MFA obrigatório, S5a): AUTH_MFA_REQUIRED e nenhum cookie de sessão.
         await using var factory = new AuthApiFactory(db);
-        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory).LoginAsync(email, senha)).StatusCode);
+        var browser = NewBrowser(factory);
+        var login = await browser.LoginAsync(email, senha);
+        Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(login));
+        Assert.DoesNotContain(browser.LastSetCookies, c => c.StartsWith("__Host-cat.sid=", StringComparison.Ordinal));
+
+        // Usuário comum criado pela CLI entra normalmente com a mesma política.
+        var comum = AuthHarness.NewEmail();
+        Assert.Equal(0, await CliApp.RunAsync(["create-user", "--email", comum], new StringReader(senha + Environment.NewLine), output, error, CliConfig(), true, CancellationToken.None));
+        Assert.Equal(HttpStatusCode.OK, (await NewBrowser(factory).LoginAsync(comum, senha)).StatusCode);
     }
 
     [Fact]

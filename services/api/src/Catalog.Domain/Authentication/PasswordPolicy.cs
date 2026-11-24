@@ -14,6 +14,7 @@ public static class PasswordPolicy
     public const string TooShort = "A senha precisa ter ao menos 12 caracteres.";
     public const string TooLong = "A senha pode ter no máximo 256 caracteres.";
     public const string TooCommon = "Essa senha é muito comum. Escolha outra.";
+    public const string InvalidCharacters = "A senha contém caracteres inválidos.";
     public const string ContainsIdentity = "A senha não pode conter o seu e-mail.";
 
     // Senhas comuns com 12+ caracteres (as menores já caem no mínimo). Lista local e curta; ampliar sem mudar o contrato.
@@ -32,7 +33,9 @@ public static class PasswordPolicy
     public static string Normalize(string password)
     {
         ArgumentNullException.ThrowIfNull(password);
-        return password.Normalize(NormalizationForm.FormKC);
+        // Entrada inválida (U+FFFE, surrogate solto) não normaliza: devolve o texto cru, que a política recusa (InvalidCharacters)
+        // e que, numa verificação de login, simplesmente não confere com hash algum.
+        return UnicodeSafe.TryNormalize(password, out var normalized) ? normalized : password;
     }
 
     /// <summary>Devolve as mensagens públicas de violação (vazio = senha aceita). <paramref name="normalizedEmail"/> pode ser nulo.</summary>
@@ -43,7 +46,11 @@ public static class PasswordPolicy
             return [TooShort];
         }
 
-        var normalized = Normalize(password);
+        if (!UnicodeSafe.TryNormalize(password, out var normalized))
+        {
+            return [InvalidCharacters];
+        }
+
         var length = normalized.EnumerateRunes().Count();
         var errors = new List<string>();
         if (length < MinLength)

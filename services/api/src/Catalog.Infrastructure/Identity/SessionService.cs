@@ -37,29 +37,58 @@ public sealed class SessionService(
         var now = time.GetUtcNow();
         var session = options.Value.Session;
 
-        if (user.TwoFactorEnabled)
+        if (user.TwoFactorEnabled || user.IsOperator)
         {
-            var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
-            identity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString()));
-            await http.SignInAsync(
-                IdentityConstants.TwoFactorUserIdScheme,
-                new ClaimsPrincipal(identity),
-                new AuthenticationProperties { IsPersistent = false, IssuedUtc = now, ExpiresUtc = now + session.TwoFactorCookie }).ConfigureAwait(false);
+            // Operador NUNCA recebe sessão só com a senha (ADR a, MFA obrigatório): sem 2º fator ativo nem o cookie intermediário sai
+            // (o cadastro do MFA é da S5a); com 2º fator, só o cookie intermediário até a verificação do código (S5a).
+            if (user.TwoFactorEnabled)
+            {
+                var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
+                identity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString()));
+                await http.SignInAsync(
+                    IdentityConstants.TwoFactorUserIdScheme,
+                    new ClaimsPrincipal(identity),
+                    new AuthenticationProperties { IsPersistent = false, IssuedUtc = now, ExpiresUtc = now + session.TwoFactorCookie }).ConfigureAwait(false);
+            }
+
             await events.WriteAsync(AuthEventKinds.TwoFactorRequired, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
             return Result<Guid>.Fail(ErrorCatalog.Get(ErrorCodes.AuthMfaRequired));
         }
 
+        await SignInAsync(http, user, mfaAtUtc: null).ConfigureAwait(false);
+        await events.WriteAsync(AuthEventKinds.LoginSucceeded, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        return Result<Guid>.Ok(user.Id);
+    }
+
+    /// <summary>
+    /// Emite o ticket de sessão. <paramref name="mfaAtUtc"/> é o instante da verificação do 2º fator (S5a): OBRIGATÓRIO para operador,
+    /// cujo ticket leva <c>mfa_at_utc</c>. Sem ele, operador não tem sessão (lança): nenhum caminho dá privilégio de plataforma só com a senha.
+    /// </summary>
+    public async Task SignInAsync(HttpContext http, AppUser user, DateTimeOffset? mfaAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(user);
+        if (user.IsOperator && mfaAtUtc is null)
+        {
+            throw new InvalidOperationException("Sessão de operador exige 2º fator verificado (mfa_at_utc).");
+        }
+
+        var now = time.GetUtcNow();
+        var session = options.Value.Session;
         var principal = await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false);
-        ((ClaimsIdentity)principal.Identity!).AddClaim(SessionClaims.Timestamp(SessionClaims.AuthStartUtc, now));
+        var identity = (ClaimsIdentity)principal.Identity!;
+        identity.AddClaim(SessionClaims.Timestamp(SessionClaims.AuthStartUtc, now));
+        if (mfaAtUtc is { } mfa)
+        {
+            identity.AddClaim(SessionClaims.Timestamp(SessionClaims.MfaAtUtc, mfa));
+        }
+
         var idle = user.IsOperator ? session.OperatorIdle : session.UserIdle;
         await http.SignInAsync(
             IdentityConstants.ApplicationScheme,
             principal,
             new AuthenticationProperties { IsPersistent = false, AllowRefresh = true, IssuedUtc = now, ExpiresUtc = now + idle }).ConfigureAwait(false);
         http.User = principal; // o token antiforgery regenerado a seguir precisa nascer já atrelado à nova identidade
-
-        await events.WriteAsync(AuthEventKinds.LoginSucceeded, user.Id, verified.Value.IdentifierHash, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
-        return Result<Guid>.Ok(user.Id);
     }
 
     /// <summary>

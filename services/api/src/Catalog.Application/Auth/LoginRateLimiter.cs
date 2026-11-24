@@ -13,4 +13,14 @@ public sealed class LoginRateLimiter(FixedWindowRateLimiter limiter, int perOrig
         ArgumentException.ThrowIfNullOrEmpty(origin);
         return limiter.TryAcquire("login:" + origin, perOriginPerMinute, TimeSpan.FromMinutes(1), out retryAfter);
     }
+
+    /// <summary>
+    /// Permite gravar NO MÁXIMO um <c>login_rate_limited</c> por origem por minuto: a trilha existe sem que o 429 vire amplificador de
+    /// escrita no banco (um flood de 10.000 requisições grava uma linha por minuto por IP).
+    /// </summary>
+    public bool TryAcquireAudit(string origin)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(origin);
+        return limiter.TryAcquire("login-rl-audit:" + origin, 1, TimeSpan.FromMinutes(1), out _);
+    }
 }

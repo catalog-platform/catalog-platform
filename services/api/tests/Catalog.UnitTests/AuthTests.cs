@@ -302,6 +302,36 @@ public sealed class LoginServiceTests
 
 public sealed class AuthRulesTests
 {
+    public static TheoryData<string> InvalidTexts => new()
+    {
+        new string((char)0xFFFE, 1), new string((char)0xFFFF, 1), new string((char)0xFDD0, 1), "ab" + (char)0xFFFE + "cd",
+        new string((char)0xD800, 1), "x" + (char)0xDC00 + "y", new string((char)0xD83D, 1), new string([(char)0xDBFF, (char)0xDBFF]),
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidTexts))]
+    public void Texto_com_nao_caractere_ou_surrogate_solto_nunca_lanca_e_a_senha_e_recusada(string text)
+    {
+        var normalizable = UnicodeSafe.TryNormalize(text, out _); // depende do ICU: U+FFFE lança aqui; o contrato é nunca propagar
+        Assert.Equal((text + "@example.test").ToLowerInvariant(), EmailNormalizer.Normalize(text + "@Example.test")); // não lança; minúsculas estáveis
+        _ = PasswordPolicy.Normalize(text);
+        var errors = PasswordPolicy.Validate("valid-prefix-1234" + text, null);
+        Assert.Equal(!normalizable, errors.Contains(PasswordPolicy.InvalidCharacters)); // recusa exatamente o que não normaliza
+        var hasher = new NormalizingPasswordHasher(Options.Create(AuthFakes.Options()));
+        var user = new AppUser();
+        var hash = hasher.HashPassword(user, "Correct-Horse-Battery-9");
+        Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(user, hash, text)); // mesma verificação, sem exceção
+    }
+
+    [Fact]
+    public void U_FFFE_nao_normaliza_e_e_tratado_como_entrada_invalida()
+    {
+        var text = "a" + (char)0xFFFE;
+        Assert.False(UnicodeSafe.TryNormalize(text, out _));
+        Assert.Contains(PasswordPolicy.InvalidCharacters, PasswordPolicy.Validate("valid-prefix-1234" + text, null));
+        Assert.Equal(text + "@x.test", EmailNormalizer.Normalize(text + "@X.test"));
+    }
+
     [Fact]
     public void Normalizacao_NFKC_esta_disponivel_neste_processo()
     {
