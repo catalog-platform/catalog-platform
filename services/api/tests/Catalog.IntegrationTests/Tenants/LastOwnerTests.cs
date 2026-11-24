@@ -130,7 +130,7 @@ public sealed class LastOwnerTests(DatabaseFixture db)
         }
     }
 
-    private static readonly HashSet<HttpStatusCode> Expected = [HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.UnprocessableEntity];
+    private static readonly HashSet<HttpStatusCode> Expected = [HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.Forbidden, HttpStatusCode.UnprocessableEntity]; // 403/404: o ator foi rebaixado/removido por outra operação da rodada
 
     [Fact]
     public async Task Stress_de_gestao_de_membros_20_rodadas_x_8_owners_x_20_operacoes_nao_gera_deadlock_e_mantem_ao_menos_um_owner()
