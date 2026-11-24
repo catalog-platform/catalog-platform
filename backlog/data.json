@@ -465,9 +465,9 @@
       "acceptance": [
         "casos cross-tenant"
       ],
-      "branch": "feat/f2-01-s3-sessao-login",
-      "commit": "bfa94eb",
-      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/40",
+      "branch": "feat/f2-01-s4-contexto-tenant",
+      "commit": "a04f4e6",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/42",
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
@@ -475,7 +475,8 @@
         "S0 (esqueleto da API .NET 10, Result/ProblemDetails, redacao de logs T13, OpenAPI diffado, job api) mesclada: PR 31, fbb8759; 91 testes verdes; revisao independente APPROVE em 2 rodadas. Card NAO esta done",
         "S1 (banco, papeis, migration 0001, RLS, funcoes definer, UoW fail-closed) mesclada: PR 33, b35f1cd; 67 unit + 95 integracao verdes (Docker, direto e PgBouncer); revisao de seguranca independente APPROVE em 3 rodadas (3 correcoes de seguranca). Lacuna: item 12 (smoke Neon pooled) NAO executado, sem staging. Restam S3-S8",
         "S2 (HostNormalizer, resolucao publica de tenant por host + service key, snapshot em memoria com LISTEN/NOTIFY, rate limits, no-store) mesclada: PR 35, 538d6c0; 160 unit + 136 integracao verdes; spike R15: pg_notify via PgBouncer entregue a listener direto; revisao de seguranca independente APPROVE em 4 rodadas (I1-I3 e R1 corrigidos). Riscos aceitos ate F2-06: BFF precisa cache por host e limite por IP; header de host confiavel da Vercel NAO verificado. Pendencias: S5c bloquear single-label/localhost/hex-IP e duplicata unicode x punycode; S4 repetir prova chave nao autoriza /api/v1/tenant/*; N4 chave fraca (S5c)",
-        "S3 (sessao e login: Identity core, cookies __Host-, lockout HMAC, expiracao absoluta, CSRF/CORS, Data Protection no banco, CLI create-user, migration 0003) mesclada: PR 40, bfa94eb; 227 unit + 195 integracao verdes; revisao de seguranca independente APPROVE em 3 rodadas (operador sem MFA sem sessao, Unicode invalido, trilha de 429). Riscos aceitos: lockout permite DoS direcionado de conta (mitigar S5a), MFA_REQUIRED revela conta/papel a quem tem a senha. Pendencias: S5a backoff, 2o fator, IEmailSender; ICU e AssumeHttps e variaveis Auth/DataProtection na implantacao (sem Dockerfile/fly.toml); E2E em navegador real S7. Restam S4-S8"
+        "S3 (sessao e login: Identity core, cookies __Host-, lockout HMAC, expiracao absoluta, CSRF/CORS, Data Protection no banco, CLI create-user, migration 0003) mesclada: PR 40, bfa94eb; 227 unit + 195 integracao verdes; revisao de seguranca independente APPROVE em 3 rodadas (operador sem MFA sem sessao, Unicode invalido, trilha de 429). Riscos aceitos: lockout permite DoS direcionado de conta (mitigar S5a), MFA_REQUIRED revela conta/papel a quem tem a senha. Pendencias: S5a backoff, 2o fator, IEmailSender; ICU e AssumeHttps e variaveis Auth/DataProtection na implantacao (sem Dockerfile/fly.toml); E2E em navegador real S7. Restam S4-S8",
+        "S4 (contexto de tenant e autorizacao: active_tenant, selecao de tenant, middleware com cache 60s + NOTIFY, politicas por permissao, rotas de membros, invariante do ultimo owner, app_user fechado para catalog_app, migration 0004) mesclada: PR 42, a04f4e6; 255 unit + 232 integracao verdes; revisao de seguranca independente APPROVE em 2 rodadas (deadlock real corrigido com lock em instrucao unica; 4 mutacoes sobreviventes agora quebram). Pendencias: S5b purga de cache por tenant e rate limit nas mutacoes; S6 revogar DELETE em tenant_membership/tenant_invitation, wire de members.invite na rota real, problem+json para JSON malformado; NOTIFY real no Neon nao testado. Restam S5a-S8"
       ],
       "blockedReason": null
     },
