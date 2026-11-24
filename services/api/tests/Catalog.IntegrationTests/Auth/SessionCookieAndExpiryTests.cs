@@ -305,6 +305,7 @@ public sealed class SessionCookieAndExpiryTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("AUTH_MFA_REQUIRED", await Browser.ErrorCodeAsync(response));
         Assert.DoesNotContain(browser.LastSetCookies, c => c.StartsWith("__Host-cat.sid=", StringComparison.Ordinal));
+        Assert.DoesNotContain(browser.LastSetCookies, c => c.StartsWith("__Host-cat.2fa=", StringComparison.Ordinal));
         Assert.Equal(HttpStatusCode.Unauthorized, await browser.SessionStatusAsync());
     }
 
