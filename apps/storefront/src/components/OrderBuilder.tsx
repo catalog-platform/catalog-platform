@@ -231,7 +231,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
     totals.units === 0
-      ? `Escolha ${config.labels.itemPlural}.`
+      ? `Escolha os ${config.labels.itemPlural}.`
       : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
@@ -310,7 +310,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     setQtyWarnKey(null);
     setNotesCut(false);
     setUndo(previous);
-    setAnnounced(`Escolha ${config.labels.itemPlural}.`); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
+    setAnnounced(`Escolha os ${config.labels.itemPlural}.`); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
     requestAnimationFrame(() => undoBtnRef.current?.focus());
   }
   function undoClear() {
@@ -896,7 +896,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           Sua mensagem
         </h2>
         <p className="ob-totals">
-          <strong>{totals.units === 0 ? `Escolha ${config.labels.itemPlural}` : pluralUnits(config, totals.units)}</strong>
+          <strong>{totals.units === 0 ? `Escolha os ${config.labels.itemPlural}` : pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && (
             <>
               {" · "}

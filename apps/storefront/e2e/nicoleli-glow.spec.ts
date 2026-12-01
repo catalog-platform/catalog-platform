@@ -99,6 +99,7 @@ test("fluxo de pedido: cor no cardápio, kit no montador, entrega e link do What
   await page.getByRole("link", { name: "Pedir Pincéis de maquiagem (coral)", exact: true }).click();
   await page.locator(".ob[data-ready=true]").waitFor();
   await expect(page).toHaveURL(/\/encomendar\/?$/);
+  await expect(page.locator(".ob-totals")).toContainText("1 item"); // substantivo do tenant (itens), não "sabores"
   await expect(page.locator("#ob-date")).toHaveCount(0); // sem pergunta de data e horário neste tenant
   await expect(page.locator("#ob-time")).toHaveCount(0);
 
