@@ -38,6 +38,8 @@ public static class DatabaseRegistration
         services.AddScoped<IUserTenantDirectory, UserTenantDirectory>();
         services.AddScoped<Catalog.Application.Platform.IPlatformGrantStore, Catalog.Infrastructure.Platform.NpgsqlPlatformGrantStore>();
         services.AddScoped<Catalog.Application.Platform.ITenantGrantStore, Catalog.Infrastructure.Platform.NpgsqlTenantGrantStore>();
+        services.AddScoped<Catalog.Application.Platform.IPlatformTenantStore, Catalog.Infrastructure.Platform.NpgsqlPlatformTenantStore>();
+        services.AddScoped<Catalog.Application.Platform.ITenantDomainStore, Catalog.Infrastructure.Platform.NpgsqlTenantDomainStore>();
         services.AddScoped<Catalog.Application.Platform.IOperatorAccessAuditor, Catalog.Infrastructure.Platform.NpgsqlOperatorAccessAuditor>();
         services.AddOptions<MembershipCacheOptions>()
             .BindConfiguration(MembershipCacheOptions.SectionName)

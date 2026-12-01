@@ -177,6 +177,8 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
                 "platform_access_grant:INSERT",
                 "platform_access_grant:SELECT",
                 "platform_audit_log:INSERT",
+                "tenant_domain:SELECT",
+                "tenant_invitation:INSERT",
                 "tenant_invitation:SELECT",
                 "tenant_membership:INSERT",
                 "tenant_membership:SELECT",
@@ -184,7 +186,7 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
             tableGrants);
 
         // GRANTs por coluna (UPDATE (accepted_at); SELECT em colunas não sensíveis de app_user).
-        var columnGrants = await SetAsync("SELECT table_name || '.' || column_name || ':' || privilege_type FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_schema = 'public' AND ((table_name = 'tenant_invitation' AND privilege_type = 'UPDATE') OR table_name = 'app_user')");
+        var columnGrants = await SetAsync("SELECT table_name || '.' || column_name || ':' || privilege_type FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_schema = 'public' AND ((table_name = 'tenant_invitation' AND privilege_type = 'UPDATE') OR table_name = 'app_user' OR table_name = 'tenant' OR (table_name = 'tenant_domain' AND privilege_type <> 'SELECT'))");
         Assert.Equal(
             new SortedSet<string>(StringComparer.Ordinal)
             {
@@ -194,19 +196,37 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
                 "app_user.email_confirmed:SELECT",
                 "app_user.platform_role:SELECT",
                 "app_user.status:SELECT",
+                "tenant.id:SELECT",
+                "tenant.status:SELECT",
+                "tenant.id:INSERT",
+                "tenant.slug:INSERT",
+                "tenant.display_name:INSERT",
+                "tenant.status:UPDATE",
+                "tenant_domain.id:INSERT",
+                "tenant_domain.tenant_id:INSERT",
+                "tenant_domain.hostname:INSERT",
+                "tenant_domain.status:INSERT",
+                "tenant_domain.verification_token_hash:INSERT",
+                "tenant_domain.verification_expires_at:INSERT",
+                "tenant_domain.status:UPDATE",
+                "tenant_domain.is_primary:UPDATE",
+                "tenant_domain.verified_at:UPDATE",
+                "tenant_domain.verified_by:UPDATE",
+                "tenant_domain.verification_token_hash:UPDATE",
+                "tenant_domain.verification_expires_at:UPDATE",
             },
             columnGrants);
 
         var policies = await SetAsync("SELECT policyname::text FROM pg_policies WHERE 'catalog_definer' = ANY (roles)");
         Assert.Equal(
-            new SortedSet<string>(StringComparer.Ordinal) { "d_aud_ins", "d_grant", "d_grant_s", "d_grant_upd", "d_inv_sel", "d_inv_upd", "d_mem_ins", "d_mem_sel", "d_paudit" },
+            new SortedSet<string>(StringComparer.Ordinal) { "d_aud_ins", "d_grant", "d_grant_s", "d_grant_upd", "d_inv_ins", "d_inv_pending", "d_inv_sel", "d_inv_upd", "d_mem_ins", "d_mem_sel", "d_paudit" },
             policies);
 
         // Donas: catalog_definer, SECURITY DEFINER, search_path fixo, dono sem BYPASSRLS/superuser/login.
         await using var functions = admin.CreateCommand("""
             SELECT p.proname::text, r.rolname::text, p.prosecdef, p.proconfig::text, r.rolbypassrls, r.rolsuper, r.rolcanlogin
               FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner JOIN pg_namespace n ON n.oid = p.pronamespace
-             WHERE n.nspname = 'app' AND p.proname IN ('accept_invitation', 'request_grant', 'cancel_grant') ORDER BY 1
+             WHERE n.nspname = 'app' AND p.proname IN ('accept_invitation', 'request_grant', 'cancel_grant', 'platform_actor', 'create_tenant', 'set_tenant_status', 'invite_first_owner', 'request_domain', 'verify_domain', 'remove_domain') ORDER BY 1
             """);
         await using var reader2 = await functions.ExecuteReaderAsync();
         var seen = 0;
@@ -221,7 +241,7 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
             Assert.False(reader2.GetBoolean(6));
         }
 
-        Assert.Equal(3, seen);
+        Assert.Equal(10, seen);
     }
 
     [Fact]

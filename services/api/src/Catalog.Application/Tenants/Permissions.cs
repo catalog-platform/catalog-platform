@@ -31,7 +31,10 @@ public static class Permissions
     /// <summary>Ver, aprovar e revogar grants de operador do PRÓPRIO tenant (só owner; S5b).</summary>
     public const string GrantsManage = "grants.manage";
 
-    public static readonly IReadOnlyList<string> All = [MembersRead, MembersManage, MembersInvite, CatalogWrite, GrantsManage];
+    /// <summary>Pedir, listar e cancelar o PRÓPRIO pedido de domínio do tenant (só owner; a verificação é do operador; S5c).</summary>
+    public const string DomainsManage = "domains.manage";
+
+    public static readonly IReadOnlyList<string> All = [MembersRead, MembersManage, MembersInvite, CatalogWrite, GrantsManage, DomainsManage];
 }
 
 /// <summary>
@@ -42,7 +45,7 @@ public static class RolePermissions
 {
     private static readonly FrozenDictionary<string, FrozenSet<string>> Map = new Dictionary<string, FrozenSet<string>>(StringComparer.Ordinal)
     {
-        [TenantRoles.Owner] = new[] { Permissions.MembersRead, Permissions.MembersManage, Permissions.MembersInvite, Permissions.CatalogWrite, Permissions.GrantsManage }.ToFrozenSet(StringComparer.Ordinal),
+        [TenantRoles.Owner] = new[] { Permissions.MembersRead, Permissions.MembersManage, Permissions.MembersInvite, Permissions.CatalogWrite, Permissions.GrantsManage, Permissions.DomainsManage }.ToFrozenSet(StringComparer.Ordinal),
         // Operador com grant: SÓ leitura de membros. Nenhuma permissão de escrita nem de gestão de grants (nem com scope write: sem rota que a use ainda).
         [TenantRoles.PlatformRead] = new[] { Permissions.MembersRead }.ToFrozenSet(StringComparer.Ordinal),
         [TenantRoles.PlatformWrite] = new[] { Permissions.MembersRead }.ToFrozenSet(StringComparer.Ordinal),

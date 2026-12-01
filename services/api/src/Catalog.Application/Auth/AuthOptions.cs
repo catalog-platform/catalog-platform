@@ -124,6 +124,9 @@ public sealed class AuthOptions
     {
         public TimeSpan MfaRecent { get; set; } = TimeSpan.FromMinutes(10);
 
+        /// <summary>Sufixos que o cadastro de domínio recusa além dos reservados (ex.: o domínio da plataforma, <c>admin.</c> e <c>api.</c>; S5c).</summary>
+        public string[] BlockedDomainSuffixes { get; set; } = [];
+
         /// <summary>Depois que o owner REVOGA uma emergência do operador, nova emergência no MESMO tenant só após este prazo (padrão 60 min).</summary>
         public TimeSpan EmergencyCooldown { get; set; } = TimeSpan.FromMinutes(60);
 
@@ -254,6 +257,11 @@ public sealed class AuthOptions
             || Platform.EmergencyPerTenantPerDay < Platform.EmergencyPerOperatorPerDay)
         {
             return "Auth:Platform: cooldown de emergência entre 1 min e 24 h; tetos diários entre 1 e 100, com o do tenant >= o do operador.";
+        }
+
+        if (Platform.BlockedDomainSuffixes.Any(s => string.IsNullOrWhiteSpace(s) || s.Trim().Trim('.').Length < 3 || s.Contains('*', StringComparison.Ordinal) || s.Contains('/', StringComparison.Ordinal)))
+        {
+            return "Auth:Platform:BlockedDomainSuffixes: cada item deve ser um sufixo de domínio (ex.: plataforma.exemplo), sem curinga nem barra.";
         }
 
         if (TwoFactor.Window <= TimeSpan.Zero || TwoFactor.LockDuration <= TimeSpan.Zero || string.IsNullOrWhiteSpace(TwoFactor.Issuer))

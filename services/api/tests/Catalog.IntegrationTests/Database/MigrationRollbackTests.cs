@@ -38,7 +38,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Scripts_reversos_da_0007_0006_0005_0004_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
+    public async Task Scripts_reversos_da_0008_0007_0006_0005_0004_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
     {
         const string database = "catalog_rollback";
         await db.CreateDatabaseAsync(database);
@@ -94,7 +94,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.Equal(up5, await CountsAsync(admin));
 
         // 0006 (S5b): +1 funcao (cancel_grant) e +1 politica (d_grant_upd do definer); catalog_app so ganha EXECUTE nela, nenhum UPDATE direto novo.
-        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0006PlatformGrants.Id, CancellationToken.None);
         var up6 = await CountsAsync(admin);
         Assert.Equal((16L, 10L, 19L), up6);
         Assert.True(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.cancel_grant(uuid)', 'EXECUTE')"));
@@ -108,7 +108,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.True(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE')"));
 
         // 0007 (S5b, revisao #46): request_grant ganha 3 parametros com DEFAULT (mesmo numero de funcoes); o reverso restaura a assinatura da 0001.
-        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0007EmergencyLimits.Id, CancellationToken.None);
         Assert.Equal(up6, await CountsAsync(admin));
         Assert.True(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE')"));
         Assert.False(await ExistsAsync(admin, "SELECT has_function_privilege('public', 'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE')"));
@@ -118,8 +118,28 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.Equal(up6, await CountsAsync(admin));
         Assert.False(await ExistsAsync(admin, "SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' AND p.proname = 'request_grant' AND p.pronargs = 8)"));
         Assert.False(await ExistsAsync(admin, "SELECT has_function_privilege('public', 'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE')"));
-        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0007EmergencyLimits.Id, CancellationToken.None);
         Assert.Equal(up6, await CountsAsync(admin));
+
+        // 0008 (S5c): +7 funcoes (platform_actor e 6 de ciclo de vida) e +2 politicas do definer; catalog_app ganha so EXECUTE nelas e NENHUM INSERT/UPDATE em tenant/tenant_domain.
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        var up8 = await CountsAsync(admin);
+        Assert.Equal((16L, 17L, 21L), up8);
+        foreach (var fn in new[] { "create_tenant(text,text)", "set_tenant_status(uuid,boolean)", "invite_first_owner(uuid,text,bytea)", "request_domain(uuid,text,bytea,boolean)", "verify_domain(uuid,bytea,boolean)", "remove_domain(uuid,boolean)" })
+        {
+            Assert.True(await ExistsAsync(admin, $"SELECT has_function_privilege('catalog_app', 'app.{fn}', 'EXECUTE')"));
+            Assert.False(await ExistsAsync(admin, $"SELECT has_function_privilege('public', 'app.{fn}', 'EXECUTE')"));
+        }
+
+        Assert.False(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.platform_actor()', 'EXECUTE')")); // helper interno
+        Assert.False(await ExistsAsync(admin, "SELECT has_table_privilege('catalog_app', 'tenant', 'INSERT') OR has_table_privilege('catalog_app', 'tenant', 'UPDATE') OR has_table_privilege('catalog_app', 'tenant_domain', 'INSERT') OR has_table_privilege('catalog_app', 'tenant_domain', 'UPDATE') OR has_table_privilege('catalog_app', 'tenant_domain', 'DELETE')"));
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0007EmergencyLimits.Id, CancellationToken.None);
+        Assert.Equal(up6, await CountsAsync(admin)); // reverso da 0008 isolado: volta exatamente ao estado da 0007
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_policies WHERE policyname IN ('d_inv_ins', 'd_inv_pending')"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_name = 'tenant' AND privilege_type IN ('INSERT', 'UPDATE')"));
+        Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM information_schema.table_privileges WHERE grantee = 'catalog_definer' AND table_name = 'tenant_domain'"));
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        Assert.Equal(up8, await CountsAsync(admin));
         await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0004TenantContext.Id, CancellationToken.None);
 
         // Reverso da 0004 isolado: volta exatamente ao estado da S3 (grants de app_user, m_own, p_sel, accept_invitation e NOTIFY restaurados).
@@ -154,6 +174,6 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         Assert.Equal((0L, 0L, 0L), await CountsAsync(admin));
 
         await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
-        Assert.Equal(up6, await CountsAsync(admin));
+        Assert.Equal(up8, await CountsAsync(admin));
     }
 }

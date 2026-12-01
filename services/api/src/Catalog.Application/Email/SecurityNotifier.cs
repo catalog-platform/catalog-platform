@@ -25,6 +25,14 @@ public sealed class SecurityNotifier(IEmailEnqueuer queue, AuthAbuseLimiter limi
         }
     }
 
+    /// <summary>Convite do primeiro owner (S5c): o link carrega o token, que só existe no e-mail.</summary>
+    public void OwnerInvitation(string to, string link)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(to);
+        ArgumentException.ThrowIfNullOrEmpty(link);
+        queue.TryEnqueue(new EmailMessage(EmailKind.OwnerInvitation, to, new Dictionary<string, string> { ["link"] = link }));
+    }
+
     public void ResetLink(string to, string link)
     {
         ArgumentException.ThrowIfNullOrEmpty(to);

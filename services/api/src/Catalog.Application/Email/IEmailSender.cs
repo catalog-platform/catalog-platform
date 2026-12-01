@@ -12,6 +12,7 @@ public enum EmailKind
     MfaReplaced,
     GrantRequested,
     GrantEmergency,
+    OwnerInvitation,
     RecoveryCodeUsed,
     RecoveryCodesRegenerated,
     AccountLocked,
