@@ -12,10 +12,6 @@ const violations = async (page: Page) =>
     (v) => `${v.id}: ${v.help}`,
   );
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-const openOrder = async (page: Page) => {
-  await page.goto("/encomendar");
-  await page.locator(".ob[data-ready=true]").waitFor();
-};
 
 test("demo rotulada, noindex, família glow e sem vestígios das empadas", async ({ page }) => {
   await page.goto("/");
