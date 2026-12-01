@@ -12,6 +12,21 @@ const bitter = localFont({
   variable: "--font-bitter",
   display: "swap",
 });
+const playfair = localFont({
+  src: [
+    { path: "../fonts/playfair-display-latin-wght-normal.woff2", style: "normal" },
+    { path: "../fonts/playfair-display-latin-wght-italic.woff2", style: "italic" },
+  ],
+  weight: "400 900",
+  variable: "--font-playfair",
+  display: "swap",
+});
+const nunitoSans = localFont({
+  src: "../fonts/nunito-sans-latin-wght-normal.woff2",
+  weight: "200 1000",
+  variable: "--font-nunito-sans",
+  display: "swap",
+});
 const bigShoulders = localFont({
   src: "../fonts/big-shoulders-display-latin-wght-normal.woff2",
   weight: "100 900",
@@ -32,7 +47,7 @@ export function generateViewport(): Viewport {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${bitter.variable} ${bigShoulders.variable}`}>
+    <html lang="pt-BR" className={`${bitter.variable} ${bigShoulders.variable} ${playfair.variable} ${nunitoSans.variable}`}>
       <body style={themeVars(loadSiteConfig())}>{children}</body>
     </html>
   );
