@@ -62,7 +62,7 @@ Nada abaixo é entregue: a coluna "Estado" da tabela de ameaças continua **Req.
 | T4 | **Em F2-01** (parcial) | S1, S4 | FK composta e RLS nas tabelas de tenancy; o padrão vale para o catálogo (F2-03+), que ainda não existe |
 | T5 | **Em F2-01** | S4 | Tenant só do contexto da sessão |
 | T6 | **Em F2-01** (parcial) | S2 | Chave do cache de resolução; cache de dados do catálogo fica para F2-03/F2-06 |
-| T7, T8 | **Em F2-01** (parcial) | S5c | Verificação por operador com MFA e auditoria; prova de controle de DNS segue manual (F1) e automática na F4. Notas para a F4: a verificação automática precisa tratar SSRF (resolver/consultar só hosts públicos, sem redirects, DNS fixado) e *squatting* de hostname (`pending` expira em 7 dias; hostname único entre domínios não removidos) |
+| T7, T8 | **Em F2-01** (parcial; S5c implementada, aguardando revisão) | S5c | Verificação por operador com MFA e auditoria (`app.verify_domain`, token de DNS de uso único com hash no banco, `pending` de 7 dias, cadastro sem rótulo único/IP/escrita mista); prova de controle de DNS segue manual (F1) e automática na F4. Notas para a F4: a verificação automática precisa tratar SSRF (resolver/consultar só hosts públicos, sem redirects, DNS fixado) e *squatting* de hostname (`pending` expira em 7 dias; hostname único entre domínios não removidos) |
 | T11 | **Em F2-01** | S0, S3–S6 | 404 idêntico entre inexistente e sem acesso; login/reset sem diferença |
 | T13 | **Em F2-01** | S0 | Redação de log com teste de sentinelas |
 | T15 | **Em F2-01** (decisão proposta: SIM) | S1, S4 | RLS com `set_config(..., true)` por transação; teste de pool |

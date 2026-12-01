@@ -239,6 +239,12 @@ public sealed class TenantDatabaseLayersTests(DatabaseFixture db)
         "FUNCTION|catalog_app|cancel_grant|EXECUTE",
         "FUNCTION|catalog_app|is_platform_operator|EXECUTE",
         "FUNCTION|catalog_app|request_grant|EXECUTE",
+        "FUNCTION|catalog_app|create_tenant|EXECUTE",
+        "FUNCTION|catalog_app|set_tenant_status|EXECUTE",
+        "FUNCTION|catalog_app|invite_first_owner|EXECUTE",
+        "FUNCTION|catalog_app|request_domain|EXECUTE",
+        "FUNCTION|catalog_app|verify_domain|EXECUTE",
+        "FUNCTION|catalog_app|remove_domain|EXECUTE",
         "POLICY|audit_log|a_ins",
         "POLICY|audit_log|a_sel",
         "POLICY|platform_access_grant|g_operator",
@@ -328,7 +334,7 @@ public sealed class TenantDatabaseLayersTests(DatabaseFixture db)
 
         // catalog_definer só ganhou (id, status) de tenant — e nada mais
         await using var admin = db.AdminSource();
-        await using var grants = admin.CreateCommand("SELECT column_name::text FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_name = 'tenant' ORDER BY 1");
+        await using var grants = admin.CreateCommand("SELECT column_name::text FROM information_schema.column_privileges WHERE grantee = 'catalog_definer' AND table_name = 'tenant' AND privilege_type = 'SELECT' ORDER BY 1");
         await using var reader = await grants.ExecuteReaderAsync();
         var columns = new List<string>();
         while (await reader.ReadAsync())

@@ -62,6 +62,10 @@ public async Task<Result<ProductDto>> RenameProduct(
 | SITE_NOT_FOUND | 404 | Site não encontrado. (host desconhecido, pendente, removido, tenant suspenso ou em offboarding: sempre a mesma resposta; S2) |
 | HOST_INVALID | 400 | Endereço do site inválido. (`X-Catalog-Host` com lista, `@`, `#`, `/`, `\`, controle, vazio ou > 253 caracteres; S2) |
 | RATE_LIMITED | 429 | Muitas solicitações. Tente novamente em instantes. (com `Retry-After`; por service_client, por service_client + host e por origem de falhas de chave; S2) |
+| CONFLICT | 409 | Já existe um registro com esses dados. (slug de tenant ou hostname já em uso; S5c) |
+| STATE_INVALID | 409 | Esta operação não é possível no estado atual. (suspender tenant já suspenso, convidar o primeiro owner de tenant que já tem owner, registrar domínio em tenant suspenso; S5c) |
+| LIMIT_REACHED | 422 | Limite atingido. Conclua ou remova itens pendentes e tente novamente. (5 domínios pendentes por tenant; 3 convites de primeiro owner pendentes por operador e tenant; S5c) |
+| DOMAIN_VERIFICATION_FAILED | 422 | Não foi possível confirmar o domínio. Confira o código e o prazo. (token errado e pending vencido: a mesma resposta; S5c) |
 | SERVICE_UNAVAILABLE | 503 | Serviço temporariamente indisponível. Tente novamente. (extra da S2: snapshot de resolução de tenant ainda não carregado, limpo na reconexão do listener ou vencido; falha fechada. S5a: também o semáforo global do PBKDF2 sem vaga em `Auth:Hashing:QueueTimeout`, antes de contar qualquer falha. Sempre com `Retry-After: 5`) |
 | AUTH_INVALID_CREDENTIALS | 401 | E-mail ou senha incorretos. (login: senha errada, e-mail inexistente, conta bloqueada, e-mail não confirmado ou usuário desativado: **a mesma resposta**, sem revelar a causa; S3) |
 | AUTH_SESSION_EXPIRED | 401 | Sua sessão expirou. Entre novamente. (sem cookie, ticket ocioso (2 h), limite absoluto (12 h usuário, 4 h operador), stamp rotacionado, ticket de outro ambiente; S3) |
@@ -131,6 +135,20 @@ GET  /api/v1/tenant/grants                  owner (grants.manage) -> 200 {"items
 POST /api/v1/tenant/grants/{id}/approve     owner + reautenticação recente -> 200 | 404 (outro tenant, emergência, vencido, não pedido)
 POST /api/v1/tenant/grants/{id}/revoke      owner + reautenticação recente -> 204 | 404
 ```
+- **Contrato de ciclo de vida do tenant e domínios (S5c).** Operador (todas com 2º fator recente e limite de mutações; fora disso `401 AUTH_MFA_REQUIRED`/`429`; não operador `403`):
+```
+GET  /api/v1/platform/tenants                          -> 200 {"items":[{id,slug,displayName,status,createdAt}]}   (até 200)
+POST /api/v1/platform/tenants                          {slug,displayName} -> 201 | 400 VALIDATION_FAILED | 409 CONFLICT (slug)
+POST /api/v1/platform/tenants/{id}/suspend             -> 200 | 404 | 409 STATE_INVALID      (active -> suspended; o host passa a dar 404)
+POST /api/v1/platform/tenants/{id}/reactivate          -> 200 | 404 | 409 STATE_INVALID      (suspended -> active)
+POST /api/v1/platform/tenants/{id}/owner-invitations   {email} -> 202 {invitationId} (o link vai SÓ por e-mail) | 400 | 404 | 409 STATE_INVALID (já tem owner/suspenso) | 422 LIMIT_REACHED (3 pendentes)
+GET  /api/v1/platform/tenants/{id}/domains             -> 200 {"items":[{id,hostname,status,isPrimary,expiresAt,verifiedAt}]}
+POST /api/v1/platform/tenants/{id}/domains             {hostname} -> 201 {id,hostname,status:"pending",expiresAt,txtName,txtValue} (txtValue = token, SÓ aqui)
+                                                       | 400 VALIDATION_FAILED (host proibido) | 404 | 409 CONFLICT (hostname em uso) | 409 STATE_INVALID | 422 LIMIT_REACHED (5 pendentes)
+POST /api/v1/platform/domains/{id}/verify              {token,primary?} -> 200 | 400 | 404 (não é pending) | 409 STATE_INVALID | 422 DOMAIN_VERIFICATION_FAILED (token errado = vencido)
+POST /api/v1/platform/domains/{id}/remove              -> 204 | 404
+```
+  Owner (permissão `domains.manage`, só owner; mutações exigem reautenticação recente e têm limite): `GET /api/v1/tenant/domains` (sem removidos e sem token), `POST /api/v1/tenant/domains {hostname}` (mesmas respostas do registro, pending de 7 dias, 5 pendentes) e `POST /api/v1/tenant/domains/{id}/cancel` (só pending do PRÓPRIO tenant: `204` | `404` igual ao inexistente). O owner nunca verifica. Nenhum corpo carrega `tenantId` ou papel.
 - **Sem grant vigente** o operador não alcança nada do tenant (`404 TENANT_NOT_FOUND` igual ao de inexistente), mesmo sendo owner de outro tenant. Com `activate`, as rotas de tenant que o papel `platform_read` permite (hoje só `GET /api/v1/tenant/members` e `/{userId}`) valem **enquanto o grant estiver `approved` e dentro da janela**: o grant é relido a cada requisição, sem cache (revogar/vencer vale na seguinte).
 - **Cada** requisição de operador a um tenant grava `audit_log` (`actor_kind='operator'`) em transação própria, confirmada **antes** do dado; falha da auditoria = `503 SERVICE_UNAVAILABLE` e nenhum dado.
 - Operador com grant **não** gerencia membros nem grants (`403 TENANT_ACCESS_DENIED`); grant `read` roda em transação `READ ONLY`.

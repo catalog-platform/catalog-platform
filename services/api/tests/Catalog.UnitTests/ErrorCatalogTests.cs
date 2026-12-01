@@ -36,6 +36,12 @@ public class ErrorCatalogTests
         { "MFA_CODE_INVALID", 401, "Código inválido ou expirado." },
         { "MFA_STATE_INVALID", 422, "Operação indisponível para o estado atual do segundo fator." },
 
+        // Extras da S5c (ciclo de vida do tenant e domínios).
+        { "CONFLICT", 409, "Já existe um registro com esses dados." },
+        { "STATE_INVALID", 409, "Esta operação não é possível no estado atual." },
+        { "LIMIT_REACHED", 422, "Limite atingido. Conclua ou remova itens pendentes e tente novamente." },
+        { "DOMAIN_VERIFICATION_FAILED", 422, "Não foi possível confirmar o domínio. Confira o código e o prazo." },
+
         // Extra da S2 (snapshot de resolução indisponível).
         { "SERVICE_UNAVAILABLE", 503, "Serviço temporariamente indisponível. Tente novamente." },
     };
