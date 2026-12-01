@@ -138,7 +138,10 @@
     "contactDeliveryLabel": "Entrega e pagamento",
     "contactOrderLabel": "Pedir",
     "fulfillmentLabel": "como receber",
-    "categoryAside": "Entrega pelos terminais de ônibus de Blumenau/SC, combinada pelo WhatsApp. Pagamento em dinheiro ou PIX."
+    "categoryAside": "Entrega pelos terminais de ônibus de Blumenau/SC, combinada pelo WhatsApp. Pagamento em dinheiro ou PIX.",
+    "ownerName": "a loja",
+    "unknownItemText": "Não encontramos esse item. Escolha abaixo.",
+    "incompleteLinkText": "Link incompleto: falta indicar o item. Escolha abaixo."
   },
   "order": {
     "comandaLabel": "Passo a passo",

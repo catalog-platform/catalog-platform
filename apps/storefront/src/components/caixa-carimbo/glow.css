@@ -856,3 +856,17 @@
 .cc.glow .pilula {
   border-radius: 24px;
 }
+/* celular estreito (< 480 px): as fotos empilham, sem recorte, em vez de ficarem do tamanho de miniaturas */
+@media (max-width: 479px) {
+  .cc.glow .sachet-fotos {
+    flex-direction: column;
+  }
+  .cc.glow .sachet-fotos .foto {
+    flex: none !important;
+    width: 100%;
+  }
+  /* a segunda foto (muitas vezes em pé) não precisa da largura toda */
+  .cc.glow .sachet-fotos .foto:nth-child(n + 2) {
+    width: min(100%, 15rem);
+  }
+}

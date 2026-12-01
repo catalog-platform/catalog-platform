@@ -201,7 +201,7 @@ describe("páginas da família glow", () => {
   it("renderiza marca, preços e variantes com cor, sem vestígios das empadas", () => {
     expect(html).toContain("site cc glow");
     expect(html).toContain("Nicoleli Glow");
-    expect(html).toContain("Pincéis a R$ 9,00 cada");
+    expect(html.replace(/\u00a0/g, " ")).toContain("Pincéis a R$ 9,00 cada"); // o preço não parte: nbsp depois de "R$"
     expect(html).toMatch(/R\$\s9,00\spor\sunidade/);
     expect(html).toMatch(/R\$\s38,00/);
     for (const cor of ["Cinza e verde-claro", "Azul", "Coral", "Bege-rosado"]) expect(html).toContain(cor);

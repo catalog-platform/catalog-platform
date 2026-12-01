@@ -19,9 +19,7 @@ import {
   fieldLabel,
   MAX_QTY_TEXT,
   NOTES_CUT_TEXT,
-  UNKNOWN_FLAVOR_TEXT,
   UNKNOWN_VARIANT_TEXT,
-  INCOMPLETE_LINK_TEXT,
   isEmptyOrder,
   parseOrderState,
   serializeOrderState,
@@ -137,8 +135,11 @@ function writeStorage(config: SiteConfig, state: OrderState) {
 }
 function readBoot(config: SiteConfig): Boot {
   const params = new URLSearchParams(window.location.search);
-  const flavor = params.get("sabor");
-  const variant = params.get("variante");
+  // Esta entrada do histórico já somou o item da URL (marca gravada no estado do histórico): recarregar ou voltar
+  // (Back) com ?sabor= ainda na barra de endereço não soma de novo.
+  const applied = (window.history.state as { catalogOrderApplied?: boolean } | null)?.catalogOrderApplied === true;
+  const flavor = applied ? null : params.get("sabor");
+  const variant = applied ? null : params.get("variante");
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
   const candidates = allOrderLines(config).filter((l) => l.product.key === flavor);
   // Sem ?variante=, só soma sozinho se o produto tem uma apresentação só (nunca escolhe a primeira por conta própria).
@@ -232,21 +233,28 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const summary =
     totals.units === 0
       ? `Escolha os ${config.labels.itemPlural}.`
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals, config.labels.ownerName)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
     if (persist) writeStorage(config, state);
   }, [config, state, persist]);
   useEffect(() => {
-    if (!persist || !boot.hasParams) return;
+    if (!persist) return;
     const params = new URLSearchParams(window.location.search);
+    if (!params.has("sabor") && !params.has("variante")) return;
+    // 1) Marca JÁ esta entrada do histórico como aplicada (sem mexer na URL, então sem disputar com o roteador do Next):
+    // recarregar ou voltar (Back) enquanto ?sabor= ainda está na barra não soma o item de novo.
+    if (boot.hasParams) {
+      window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, "");
+    }
     params.delete("sabor");
     params.delete("variante");
     const qs = params.toString();
     const url = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    // O Next remenda history.replaceState e, se ele rodar no meio da navegação que acabou de abrir /encomendar, ou deixa
-    // o <title> ausente (estado nulo: 3 de 180 cargas) ou desfaz a limpeza da URL (estado preservado: 10 de 180).
-    // Esperar a navegação assentar (400 ms) evitou as duas falhas (0 de 180).
+    // 2) Limpa a URL um instante depois. O Next remenda history.replaceState: com a URL trocada no meio da navegação que
+    // acabou de abrir /encomendar, ou o <title> some (estado nulo: 3 de 180 cargas) ou a limpeza é desfeita (estado
+    // preservado: 10 de 180). Esperar a navegação assentar (400 ms) evitou as duas falhas (0 de 180); a marca do passo 1
+    // é o que garante que, nesse intervalo, nada some de novo.
     const id = setTimeout(() => window.history.replaceState(null, "", url), 400);
     return () => clearTimeout(id);
   }, [persist, boot.hasParams]);
@@ -477,7 +485,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     (allLines
       .map((l) => ({ ...l, quantity: state.quantities[l.key] ?? 0 }))
       .filter((l) => l.quantity > 0)
-      .map((l) => lineIssue(l) ?? lineNotice(l))
+      .map((l) => lineIssue(l) ?? lineNotice(l, config.labels.ownerName))
       .find((t) => !!t) ?? "");
 
   const copyBtn = (primary: boolean) => (
@@ -552,7 +560,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </p>
             ) : (
               <p className="ob-pre ob-pre-warn">
-                {boot.incomplete ? INCOMPLETE_LINK_TEXT : boot.badVariant ? UNKNOWN_VARIANT_TEXT : UNKNOWN_FLAVOR_TEXT}
+                {boot.incomplete ? config.labels.incompleteLinkText : boot.badVariant ? UNKNOWN_VARIANT_TEXT : config.labels.unknownItemText}
               </p>
             )
           ))}
@@ -760,7 +768,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                     const q = state.quantities[k] ?? 0;
                     const issue = q > 0 ? lineIssue({ ...line, quantity: q }) : null;
                     const consult = needsConsult(v, showExample);
-                    const notice = q > 0 ? lineNotice({ ...line, quantity: q }) : null;
+                    const notice = q > 0 ? lineNotice({ ...line, quantity: q }, config.labels.ownerName) : null;
                     const warnText = qtyWarnKey === k ? MAX_QTY_TEXT : negKey === k ? NEG_QTY_TEXT : (issue ?? notice ?? "");
                     const details = variantDetails(v, true); // restrição do Coquetel é dita no cabeçalho da seção
                     return (
@@ -913,7 +921,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           {totals.unpricedCount > 0 ? (
             <>
               {" · "}
-              <span data-testid="ob-unpriced">{unpricedNote(totals)}</span>
+              <span data-testid="ob-unpriced">{unpricedNote(totals, config.labels.ownerName)}</span>
             </>
           ) : (
             totals.needsConsult && (

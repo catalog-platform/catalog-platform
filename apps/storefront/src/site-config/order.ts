@@ -273,10 +273,10 @@ function withArticle(name: string): string {
  * Frase do resumo quando há item sem preço: pedido só com itens sem preço, ou misto ("Itens com preço: R$ 60,00 · Doces:
  * preço a confirmar"). Nunca parece um total completo. Nulo quando todos os itens têm preço (ou o pedido é vazio).
  */
-export function unpricedNote(t: Pick<OrderTotals, "partialCents" | "unpricedCount" | "unpricedCategories">): string | null {
+export function unpricedNote(t: Pick<OrderTotals, "partialCents" | "unpricedCount" | "unpricedCategories">, owner = "a Lena"): string | null {
   if (t.unpricedCount === 0) return null;
   const cats = t.unpricedCategories.join(" e ");
-  if (t.partialCents === null) return `${withArticle(cats)} ainda estão sem preço; a Lena informa o valor na conversa.`;
+  if (t.partialCents === null) return `${withArticle(cats)} ainda estão sem preço; ${owner} informa o valor na conversa.`;
   return `Itens com preço: ${formatPrice(t.partialCents).replace(/ /g, " ")} · ${cats}: preço a confirmar.`;
 }
 
@@ -325,8 +325,8 @@ export function lineName(line: Pick<OrderLine, "product" | "variant">): string {
 }
 
 /** Aviso não bloqueante da linha (ex.: Coquetel abaixo do "acima de 50"), ou nulo. */
-export function lineNotice(line: OrderLine): string | null {
-  return quantityNotice(line.variant, line.quantity);
+export function lineNotice(line: OrderLine, owner = "a Lena"): string | null {
+  return quantityNotice(line.variant, line.quantity, owner);
 }
 
 /** Problema de quantidade da linha (mínimo, caixa fechada, múltiplo), em pt-BR, ou nulo. */

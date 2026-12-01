@@ -300,6 +300,10 @@ export const siteConfigSchema = z.object({
       fulfillmentLabel: z.string().min(1).default("retirada ou entrega"),
       /** Texto curto sob o título de cada categoria no cardápio (ex.: entrega e pagamento). Nulo = sem texto. */
       categoryAside: optText,
+      /** Quem confirma/informa na conversa ("a Lena confirma na conversa"). */
+      ownerName: z.string().min(1).default("a Lena"),
+      unknownItemText: z.string().min(1).default("Não encontramos esse sabor. Escolha abaixo."),
+      incompleteLinkText: z.string().min(1).default("Link incompleto: falta indicar o sabor. Escolha abaixo."),
       /** Nota discreta nos itens sem foto real (ex.: "Ilustração; fotos reais em breve"). Nulo = sem nota. */
       illustrationNote: optText,
     })
