@@ -17,6 +17,7 @@ public sealed class TenantLifecycleTests(DatabaseFixture db)
 {
     private const string Platform = "/api/v1/platform";
     private const string OwnDomains = "/api/v1/tenant/domains";
+    private const string Errado = "valor-que-nao-bate-com-o-dns";
 
     private static string Slug() => PublicDb.Unique("loja");
 
@@ -201,7 +202,7 @@ public sealed class TenantLifecycleTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.NotFound, (await Http.SiteAsync(client, key, host)).StatusCode); // pending não resolve (T1)
 
         // Token errado: 422 e continua pending; sem token: 400.
-        var wrong = await browser.SendAsync(HttpMethod.Post, $"{Platform}/domains/{domainId}/verify", new { token = "token-errado" });
+        var wrong = await browser.SendAsync(HttpMethod.Post, $"{Platform}/domains/{domainId}/verify", new { token = Errado });
         Assert.Equal((HttpStatusCode)422, wrong.StatusCode);
         Assert.Equal("DOMAIN_VERIFICATION_FAILED", await Browser.ErrorCodeAsync(wrong));
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.SendAsync(HttpMethod.Post, $"{Platform}/domains/{domainId}/verify", new { token = "" })).StatusCode);
