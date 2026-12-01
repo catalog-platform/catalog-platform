@@ -118,10 +118,10 @@ interface Boot {
 const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false, resolved: null, badVariant: false, needVariant: null, incomplete: false, hasParams: false, nextQty: 0 };
 const storageKey = (config: SiteConfig) => `catalog-order:${config.tenantKey}`;
 const appliedKey = (config: SiteConfig) => `catalog-applied:${config.tenantKey}`;
-/** Id da entrada atual do histórico (Navigation API); igual ao recarregar e ao voltar (Back) à mesma entrada. Nulo sem suporte. */
+/** Chave da entrada atual do histórico (Navigation API): estável ao recarregar, ao voltar (Back) e ao trocar a URL com replaceState (o `id` muda a cada replaceState). Nulo sem suporte. */
 function entryId(): string | null {
   try {
-    return (window as unknown as { navigation?: { currentEntry?: { id?: string } } }).navigation?.currentEntry?.id ?? null;
+    return (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key ?? null;
   } catch {
     return null;
   }
