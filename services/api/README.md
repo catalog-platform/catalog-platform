@@ -91,6 +91,9 @@ Contrato em `docs/07` ("Contrato de redefinição de senha, 2º fator e reautent
   Cadastre a URI/segredo no aplicativo autenticador (o QR é do cliente) e guarde os códigos fora do computador; nada disso vai a argumento, log ou arquivo. Sem o código correto nada é ativado.
 - Migration 0005 (aditiva, reverso em `0005_down.sql` testado): `app_user.totp_last_step`, `auth_lockout.lock_level` e `mfa_recovery_code` (só `catalog_auth` acessa; `catalog_app` não lê nada novo de identidade).
 
+## Ciclo de vida do tenant e domínios (S5c)
+Contrato em `docs/07`; decisões em `docs/35` (emendas S5c). O operador cria, suspende e reativa tenant, convida o primeiro owner e registra/verifica/remove domínio (`/api/v1/platform/*`, 2º fator recente); o owner pede e cancela domínio do próprio tenant (`/api/v1/tenant/domains`) e nunca verifica. Toda escrita é por função `SECURITY DEFINER` (migration 0008); `catalog_app` segue sem escrita em `tenant` e `tenant_domain`. O token de verificação (TXT `_catalog-verify.<host>`) só aparece na resposta do registro; o banco guarda o SHA-256. O cadastro recusa rótulo único, IP, TLD reservado, escrita mista e os sufixos de `Auth:Platform:BlockedDomainSuffixes` (configure o domínio da plataforma).
+
 ## Operador, grants e auditoria de plataforma (S5b)
 Contrato em `docs/07` ("Contrato de operador, grants e auditoria de plataforma"); decisões em `docs/35` (emendas S5b).
 - Operador: criado pela CLI (`create-user --operator`) e com 2º fator cadastrado pela CLI (`enroll-mfa`); **nenhuma rota promove operador**. Ação de plataforma exige o 2º fator de até 10 min (`POST /api/v1/platform/mfa/verify` renova).
