@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Pasta de saída (padrão "out"); outro tenant usa a sua (ex.: out-nicoleli) para não pisar no export das empadas.
+const excluded = (process.env.STATIC_EXCLUDE ?? "").split(",").filter(Boolean);
+const outDir = process.env.STATIC_OUT_DIR ?? "out";
 const env = {
   ...process.env,
   STATIC_EXPORT: "1",
@@ -16,7 +19,7 @@ const env = {
   // Build separado para não pisar no .next do build normal.
   NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? ".next-static",
 };
-rmSync(path.join(root, "out"), { recursive: true, force: true });
+rmSync(path.join(root, outDir), { recursive: true, force: true });
 rmSync(path.join(root, env.NEXT_DIST_DIR), { recursive: true, force: true });
 
 // Em modo export o Next compila em .next e usa NEXT_DIST_DIR só como pasta da exportação. Sem cuidado, este build
@@ -46,12 +49,15 @@ function buildAndExport() {
     console.error("Exportação não encontrada em " + exported);
     return 1;
   }
-  cpSync(exported, path.join(root, "out"), {
+  cpSync(exported, path.join(root, outDir), {
     recursive: true,
-    filter: (src) => !/[\\/](cache|diagnostics)([\\/]|$)/.test(src),
+    filter: (src) =>
+      !/[\\/](cache|diagnostics)([\\/]|$)/.test(src) &&
+      // Arquivos de public/ de OUTRO cliente (ex.: brand/ com o selo das empadas) não vão para o export deste tenant.
+      !excluded.includes(path.relative(exported, src).split(path.sep)[0]),
   });
-  console.log("Arquivos de prefetch duplicados com o nome esperado: " + aliasPrefetchFiles(path.join(root, "out")));
-  console.log("Exportação estática pronta em apps/storefront/out (basePath " + (env.NEXT_PUBLIC_BASE_PATH || "/") + ").");
+  console.log("Arquivos de prefetch duplicados com o nome esperado: " + aliasPrefetchFiles(path.join(root, outDir)));
+  console.log("Exportação estática pronta em apps/storefront/" + outDir + " (basePath " + (env.NEXT_PUBLIC_BASE_PATH || "/") + ").");
   return 0;
 }
 
