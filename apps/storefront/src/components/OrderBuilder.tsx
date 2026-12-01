@@ -235,8 +235,13 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
       ? `Escolha os ${config.labels.itemPlural}.`
       : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals, config.labels.ownerName)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
+  // Com ?sabor= na URL o pedido só é guardado JUNTO com a marca de "aplicado" (abaixo, numa mesma chamada): assim um
+  // recarregamento nunca vê o item já guardado sem a marca (somaria de novo).
+  const appliedRef = useRef(!boot.hasParams);
+  const stateRef = useRef(state);
   useEffect(() => {
-    if (persist) writeStorage(config, state);
+    stateRef.current = state;
+    if (persist && appliedRef.current) writeStorage(config, state);
   }, [config, state, persist]);
   useEffect(() => {
     if (!persist) return;
@@ -247,7 +252,11 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     // O Next reescreve o estado do histórico (HistoryUpdater) no mesmo efeito de montagem, depois do nosso: a marca
     // vai num timeout 0, quando esses efeitos já rodaram, e parte do estado ATUAL (com o que o Next acabou de gravar).
     const mark = boot.hasParams
-      ? setTimeout(() => window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, ""), 0)
+      ? setTimeout(() => {
+          window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, "");
+          appliedRef.current = true;
+          writeStorage(config, stateRef.current);
+        }, 0)
       : undefined;
     params.delete("sabor");
     params.delete("variante");
@@ -262,7 +271,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
       clearTimeout(id);
       clearTimeout(mark);
     };
-  }, [persist, boot.hasParams]);
+  }, [persist, boot.hasParams, config]);
   // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
   useEffect(() => {
     if (!topShown || noticeOff || !boot.hasParams) return;
