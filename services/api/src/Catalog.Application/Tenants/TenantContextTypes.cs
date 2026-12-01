@@ -4,8 +4,11 @@ namespace Catalog.Application.Tenants;
 /// Contexto de tenant da requisição, montado SÓ pelo <c>TenantContextMiddleware</c>: tenant do claim <c>active_tenant</c> do ticket
 /// (gravado pelo servidor), usuário do ticket e papel da MEMBERSHIP no banco (nunca de claim, corpo, query, rota ou cabeçalho).
 /// </summary>
-public sealed record AuthenticatedTenant(Guid TenantId, Guid UserId, string Role)
+public sealed record AuthenticatedTenant(Guid TenantId, Guid UserId, string Role, Guid? GrantId = null, string? PlatformScope = null)
 {
+    /// <summary>Acesso de OPERADOR por grant (PlatformContext): o papel é sintético e o modo de banco segue o escopo do grant (read = transação READ ONLY).</summary>
+    public bool IsPlatform => GrantId is not null;
+
     public bool Can(string permission) => RolePermissions.Has(Role, permission);
 }
 

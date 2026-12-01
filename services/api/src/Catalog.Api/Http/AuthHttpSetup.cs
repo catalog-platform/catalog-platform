@@ -78,6 +78,10 @@ public static class AuthHttpSetup
             }
         });
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        // Plataforma: SÓ quem tem platform_role=operator no ticket (papel de membership, por si, nunca basta).
+        services.AddAuthorization(authorization => authorization.AddPolicy(
+            Catalog.Api.Endpoints.PlatformEndpoints.OperatorPolicy,
+            policy => policy.RequireAuthenticatedUser().RequireClaim(SessionClaims.PlatformRole, AppUser.PlatformRoleOperator)));
 
         // CORS: negado por padrão; só a allowlist exata, com credenciais; nunca '*' nem Origin refletido sem checagem.
         services.AddOptions<CorsOptions>().Configure<AllowedOrigins>((cors, allowed) =>

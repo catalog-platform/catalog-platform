@@ -90,3 +90,10 @@ Contrato em `docs/07` ("Contrato de redefinição de senha, 2º fator e reautent
   ```
   Cadastre a URI/segredo no aplicativo autenticador (o QR é do cliente) e guarde os códigos fora do computador; nada disso vai a argumento, log ou arquivo. Sem o código correto nada é ativado.
 - Migration 0005 (aditiva, reverso em `0005_down.sql` testado): `app_user.totp_last_step`, `auth_lockout.lock_level` e `mfa_recovery_code` (só `catalog_auth` acessa; `catalog_app` não lê nada novo de identidade).
+
+## Operador, grants e auditoria de plataforma (S5b)
+Contrato em `docs/07` ("Contrato de operador, grants e auditoria de plataforma"); decisões em `docs/35` (emendas S5b).
+- Operador: criado pela CLI (`create-user --operator`) e com 2º fator cadastrado pela CLI (`enroll-mfa`); **nenhuma rota promove operador**. Ação de plataforma exige o 2º fator de até 10 min (`POST /api/v1/platform/mfa/verify` renova).
+- Pedido de grant só por `app.request_grant` (via `POST /api/v1/platform/grants`); o **owner** aceita (`/api/v1/tenant/grants/{id}/approve`) ou revoga; emergência (só leitura, até 60 min) vale na hora e avisa o owner. O operador cancela o próprio pedido. Cada acesso do operador a um tenant grava `audit_log` antes do dado.
+- Ajustes: `Auth:Platform:MfaRecent` (10 min, máx. 10), `Auth:Mutations:PerUserPerMinute` (60). A guarda de configuração do lockout agora considera `Auth:Lockout:Window`: se aumentar a janela, aumente `MaxFailuresPerIdentifier` (a partida falha se a margem quebrar).
+- Migration 0006 (aditiva, reverso em `0006_down.sql` testado): `app.cancel_grant` e a política `d_grant_upd` do definer.

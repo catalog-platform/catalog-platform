@@ -114,6 +114,27 @@ POST /api/v1/mfa/recovery-codes      sessão; {"password","code"} -> 200 {"recov
 - **Operador:** sem 2º fator não recebe sessão **nem** cookie intermediário; o cadastro dele é só pela CLI (`catalog-cli enroll-mfa --email E [--replace]`, ver `services/api/README.md`).
 - **Avisos por e-mail** (porta `IEmailSender`, hoje FALSA): link de redefinição, senha alterada, 2º fator ativado/desativado, códigos regenerados, código de recuperação usado, conta bloqueada (no máx. 1/h por conta) e 2º fator bloqueado.
 
+## Contrato de operador, grants e auditoria de plataforma (F2-01 S5b)
+Tudo sob `/api/v1`; mutações exigem `Origin` permitida e `X-XSRF-TOKEN`; respostas com `Cache-Control: private, no-store`. **Operador** = ticket com `platform_role=operator`; ação de plataforma exige o 2º fator **recente** (`mfa_at_utc` ≤ 10 min, senão `401 AUTH_MFA_REQUIRED`).
+```
+POST /api/v1/platform/mfa/verify            operador; {"code"} -> 204 (renova mfa_at_utc) | 401 MFA_CODE_INVALID | 429
+POST /api/v1/platform/grants                operador + 2º fator recente; {"tenantSlug","scope":"read|write","reason","minutes","emergency"}
+                                            -> 201 {"id","tenantSlug","scope","status","emergency","reason","startsAt","expiresAt"}
+                                               normal: status=requested (owner avisado); emergência (só read, <= 60 min): status=approved, owner avisado + alerta
+                                            -> 400 VALIDATION_FAILED | 404 TENANT_NOT_FOUND | 403 (não é operador) | 429 RATE_LIMITED
+GET  /api/v1/platform/grants                os PRÓPRIOS grants -> 200 {"items":[...]}
+POST /api/v1/platform/grants/{id}/cancel    cancela o PRÓPRIO pedido ainda requested -> 204 | 404 (qualquer outro caso)
+POST /api/v1/platform/grants/{id}/activate  passa a operar no tenant do grant (aprovado, dentro da janela, do operador) -> 200 | 404 (o mesmo para todo caso)
+
+GET  /api/v1/tenant/grants                  owner (grants.manage) -> 200 {"items":[...]}
+POST /api/v1/tenant/grants/{id}/approve     owner + reautenticação recente -> 200 | 404 (outro tenant, emergência, vencido, não pedido)
+POST /api/v1/tenant/grants/{id}/revoke      owner + reautenticação recente -> 204 | 404
+```
+- **Sem grant vigente** o operador não alcança nada do tenant (`404 TENANT_NOT_FOUND` igual ao de inexistente), mesmo sendo owner de outro tenant. Com `activate`, as rotas de tenant que o papel `platform_read` permite (hoje só `GET /api/v1/tenant/members` e `/{userId}`) valem **enquanto o grant estiver `approved` e dentro da janela**: o grant é relido a cada requisição, sem cache (revogar/vencer vale na seguinte).
+- **Cada** requisição de operador a um tenant grava `audit_log` (`actor_kind='operator'`) em transação própria, confirmada **antes** do dado; falha da auditoria = `503 SERVICE_UNAVAILABLE` e nenhum dado.
+- Operador com grant **não** gerencia membros nem grants (`403 TENANT_ACCESS_DENIED`); grant `read` roda em transação `READ ONLY`.
+- Mutações administrativas (papel, remoção, aprovar/revogar, pedir/cancelar/ativar): `Auth:Mutations:PerUserPerMinute` (60) por usuário, excedente `429 RATE_LIMITED` + `Retry-After`.
+
 ## Contrato de tenant ativo e membros (F2-01 S4)
 Tudo sob `/api/v1`, com cookie de sessão; respostas com `Cache-Control: private, no-store`. O tenant **nunca** é parâmetro: vem do claim `active_tenant` do ticket (gravado pelo servidor) e da membership no banco. `tenantId` em rota, query ou corpo e `X-Tenant-Id` não existem no contrato e são ignorados.
 ```

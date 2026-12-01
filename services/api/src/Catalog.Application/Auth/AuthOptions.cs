@@ -26,6 +26,10 @@ public sealed class AuthOptions
 
     public EmailOptions Email { get; set; } = new();
 
+    public PlatformOptions Platform { get; set; } = new();
+
+    public MutationOptions Mutations { get; set; } = new();
+
     public LoginOptions Login { get; set; } = new();
 
     public SessionOptions Session { get; set; } = new();
@@ -115,6 +119,19 @@ public sealed class AuthOptions
         public TimeSpan Validity { get; set; } = TimeSpan.FromMinutes(5);
     }
 
+    /// <summary>Operador de plataforma (S5b): ação de plataforma exige o 2º fator RECENTE (claim <c>mfa_at_utc</c>).</summary>
+    public sealed class PlatformOptions
+    {
+        public TimeSpan MfaRecent { get; set; } = TimeSpan.FromMinutes(10);
+    }
+
+    /// <summary>Limite por USUÁRIO das mutações administrativas (papel, remoção, grants): excedente = 429 <c>RATE_LIMITED</c> com <c>Retry-After</c>.</summary>
+    public sealed class MutationOptions
+    {
+        [Range(1, 10_000)]
+        public int PerUserPerMinute { get; set; } = 60;
+    }
+
     public sealed class EmailOptions
     {
         /// <summary>No máximo um aviso de bloqueio por identificador por hora (o aviso não vira canal de spam contra o titular).</summary>
@@ -148,6 +165,30 @@ public sealed class AuthOptions
 
         /// <summary>Validade do cookie intermediário do 2º fator (5 min).</summary>
         public TimeSpan TwoFactorCookie { get; set; } = TimeSpan.FromMinutes(5);
+    }
+
+    /// <summary>
+    /// Quantos grupos de <c>MaxFailures</c> falhas UM só IP consegue completar dentro de <c>Window</c> esperando cada bloqueio acabar
+    /// (degraus 1, 5, 15, 15... min + 1 s). Com a janela padrão de 15 min são 3 (5+5+5 = 15 &lt; 20); com 1 h seriam 6 (30). A soma que um IP
+    /// consegue colocar na conta tem de ficar abaixo do teto da conta (achado A1/P22).
+    /// </summary>
+    public static int GroupsOneOriginCanFinish(LockoutOptions lockout)
+    {
+        ArgumentNullException.ThrowIfNull(lockout);
+        if (lockout.Backoff.Length == 0 || lockout.Window <= TimeSpan.Zero)
+        {
+            return 1;
+        }
+
+        var groups = 0;
+        var elapsed = TimeSpan.Zero;
+        while (elapsed < lockout.Window && groups < 1000)
+        {
+            groups++;
+            elapsed += lockout.Backoff[Math.Min(groups - 1, lockout.Backoff.Length - 1)] + TimeSpan.FromSeconds(1);
+        }
+
+        return groups;
     }
 
     /// <summary>Regras de consistência; devolve a mensagem do primeiro problema ou nulo.</summary>
@@ -186,9 +227,15 @@ public sealed class AuthOptions
 
         // Um único IP soma no identificador até MaxFailures por degrau do backoff dentro da janela (5 + 5 + 5 = 15 com os padrões): o teto da conta
         // precisa ficar ACIMA disso, senão um só IP derrubaria a conta inteira (achado A1 da re-revisão).
-        if (Lockout.MaxFailuresPerIdentifier <= Lockout.MaxFailures * Lockout.Backoff.Length)
+        var groups = GroupsOneOriginCanFinish(Lockout);
+        if (Lockout.MaxFailuresPerIdentifier <= Lockout.MaxFailures * groups)
         {
-            return "Auth:Lockout: o limite por identificador deve ser MAIOR que MaxFailures x degraus do backoff (senão um só IP bloqueia a conta).";
+            return $"Auth:Lockout: o limite por identificador ({Lockout.MaxFailuresPerIdentifier}) deve ser MAIOR que MaxFailures x grupos que UM IP completa na janela ({Lockout.MaxFailures} x {groups}); senão um só IP bloqueia a conta.";
+        }
+
+        if (Platform.MfaRecent <= TimeSpan.Zero || Platform.MfaRecent > TimeSpan.FromMinutes(10))
+        {
+            return "Auth:Platform:MfaRecent deve ficar entre 0 e 10 minutos (ADR b).";
         }
 
         if (TwoFactor.Window <= TimeSpan.Zero || TwoFactor.LockDuration <= TimeSpan.Zero || string.IsNullOrWhiteSpace(TwoFactor.Issuer))

@@ -199,14 +199,14 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
 
         var policies = await SetAsync("SELECT policyname::text FROM pg_policies WHERE 'catalog_definer' = ANY (roles)");
         Assert.Equal(
-            new SortedSet<string>(StringComparer.Ordinal) { "d_aud_ins", "d_grant", "d_grant_s", "d_inv_sel", "d_inv_upd", "d_mem_ins", "d_mem_sel", "d_paudit" },
+            new SortedSet<string>(StringComparer.Ordinal) { "d_aud_ins", "d_grant", "d_grant_s", "d_grant_upd", "d_inv_sel", "d_inv_upd", "d_mem_ins", "d_mem_sel", "d_paudit" },
             policies);
 
         // Donas: catalog_definer, SECURITY DEFINER, search_path fixo, dono sem BYPASSRLS/superuser/login.
         await using var functions = admin.CreateCommand("""
             SELECT p.proname::text, r.rolname::text, p.prosecdef, p.proconfig::text, r.rolbypassrls, r.rolsuper, r.rolcanlogin
               FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner JOIN pg_namespace n ON n.oid = p.pronamespace
-             WHERE n.nspname = 'app' AND p.proname IN ('accept_invitation', 'request_grant') ORDER BY 1
+             WHERE n.nspname = 'app' AND p.proname IN ('accept_invitation', 'request_grant', 'cancel_grant') ORDER BY 1
             """);
         await using var reader2 = await functions.ExecuteReaderAsync();
         var seen = 0;
@@ -221,7 +221,7 @@ public sealed class DefinerFunctionTests(DatabaseFixture db)
             Assert.False(reader2.GetBoolean(6));
         }
 
-        Assert.Equal(2, seen);
+        Assert.Equal(3, seen);
     }
 
     [Fact]
