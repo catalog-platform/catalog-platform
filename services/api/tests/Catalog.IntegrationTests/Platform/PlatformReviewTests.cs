@@ -91,6 +91,43 @@ public sealed class PlatformReviewTests(DatabaseFixture db)
         Assert.Equal(HttpStatusCode.Created, (await RequestAsync(browser, slugB, emergency: true, minutes: 5)).StatusCode);
     }
 
+    private static readonly Dictionary<string, string> NoMutationLimit = new() { ["Auth:Mutations:PerUserPerMinute"] = "500" };
+
+    [Fact]
+    public async Task Rajada_paralela_de_15_emergencias_de_um_operador_cria_exatamente_3_e_recusa_12_com_429()
+    {
+        await using var factory = NewFactory(db, new AuthApiOptions { Extra = NoMutationLimit });
+        var world = await TenantHarness.CreateWorldAsync(factory, db);
+        var op = await CreateOperatorAsync(factory);
+        var browser = await LoginOperatorAsync(factory, op);
+        var slug = await SlugAsync(db, world.TenantA);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 15).Select(_ => Task.Run(() => RequestAsync(browser, slug, emergency: true, minutes: 5))));
+
+        Assert.Equal(3, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(12, responses.Count(r => (int)r.StatusCode == 429));
+        Assert.Equal(3L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM platform_access_grant WHERE operator_user_id = @u AND emergency", ("u", op.Id)));
+    }
+
+    [Fact]
+    public async Task Rajada_paralela_de_4_operadores_x_3_no_mesmo_tenant_cria_exatamente_5_pelo_teto_do_tenant()
+    {
+        await using var factory = NewFactory(db, new AuthApiOptions { Extra = NoMutationLimit });
+        var world = await TenantHarness.CreateWorldAsync(factory, db);
+        var slug = await SlugAsync(db, world.TenantA);
+        var browsers = new List<Browser>();
+        for (var i = 0; i < 4; i++)
+        {
+            browsers.Add(await LoginOperatorAsync(factory, await CreateOperatorAsync(factory)));
+        }
+
+        var responses = await Task.WhenAll(browsers.SelectMany(b => Enumerable.Range(0, 3).Select(_ => Task.Run(() => RequestAsync(b, slug, emergency: true, minutes: 5)))));
+
+        Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(7, responses.Count(r => (int)r.StatusCode == 429));
+        Assert.Equal(5L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM platform_access_grant WHERE tenant_id = @t AND emergency", ("t", world.TenantA)));
+    }
+
     [Fact]
     public async Task Mutacoes_do_operador_e_do_owner_nas_rotas_de_grant_passam_pelo_limite_por_usuario_61a_devolve_429()
     {
