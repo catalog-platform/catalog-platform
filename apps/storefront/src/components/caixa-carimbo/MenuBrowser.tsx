@@ -42,7 +42,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function writeUrl(filter: MenuFilter) {
   const next = serializeMenuParams(filter, window.location.search);
   if (next === window.location.search) return;
-  window.history.replaceState(null, "", `${window.location.pathname}${next}${window.location.hash}`);
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}${window.location.hash}`);
   window.dispatchEvent(new Event(URL_EVENT));
 }
 

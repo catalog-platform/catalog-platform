@@ -58,13 +58,14 @@ for (const route of ROUTES) {
 
 test("título do documento: cada página tem o seu, também depois de navegar pelo menu", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Nicoleli Glow | Pincéis e kits de maquiagem em Blumenau/SC");
+  // em demonstração o título ganha o prefixo "[Demonstração]"
+  await expect(page).toHaveTitle(/^\[Demonstração\] Nicoleli Glow \| Pincéis e kits de maquiagem em Blumenau\/SC$/);
   if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Produtos", exact: true }).click();
-  await expect(page).toHaveTitle("Pincéis e kits | Nicoleli Glow");
+  await expect(page).toHaveTitle(/Pincéis e kits \| Nicoleli Glow$/);
   if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Contato", exact: true }).click();
-  await expect(page).toHaveTitle("Contato | Nicoleli Glow");
+  await expect(page).toHaveTitle(/Contato \| Nicoleli Glow$/);
 });
 
 test("navegação leva às quatro páginas, no menu do celular ou na barra do desktop", async ({ page, isMobile }) => {
@@ -101,7 +102,7 @@ test("produtos: pincéis a R$ 9,00 por cor, kit a R$ 38,00 e fotos reais com tex
 test("busca filtra por produto e a ficha de categoria isola o kit", async ({ page }) => {
   await page.goto("/cardapio");
   await page.locator(".mt[data-ready=true]").waitFor();
-  await page.getByLabel("Buscar produto").fill("kit");
+  await page.getByRole("searchbox", { name: "Buscar produto" }).fill("kit");
   await expect(page.locator("#prod-kit-completo-maquiagem")).toBeVisible();
   await expect(page.locator("#prod-pinceis-maquiagem")).toBeHidden();
   await page.getByRole("button", { name: "Limpar filtros" }).click();
@@ -186,7 +187,7 @@ test("cardápio: fotos lado a lado com a mesma altura e moldura uniforme", async
 test("busca por cor destaca a versão encontrada e a coloca em primeiro", async ({ page }) => {
   await page.goto("/cardapio");
   await page.locator(".mt[data-ready=true]").waitFor();
-  await page.getByLabel("Buscar produto").fill("coral");
+  await page.getByRole("searchbox", { name: "Buscar produto" }).fill("coral");
   const first = page.locator("#prod-pinceis-maquiagem .var").first();
   await expect(first).toContainText("Coral");
   await expect(first.locator("mark")).toHaveText("Coral");

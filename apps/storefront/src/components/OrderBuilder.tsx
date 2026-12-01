@@ -243,7 +243,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     params.delete("sabor");
     params.delete("variante");
     const qs = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
   }, [persist, boot.hasParams]);
   // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
   useEffect(() => {
