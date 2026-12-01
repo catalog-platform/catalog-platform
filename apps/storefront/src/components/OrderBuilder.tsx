@@ -243,7 +243,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     params.delete("sabor");
     params.delete("variante");
     const qs = params.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
+    const url = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    // O Next remenda history.replaceState e, se ele rodar no meio da navegação que acabou de abrir /encomendar, ou deixa
+    // o <title> ausente (estado nulo: 3 de 180 cargas) ou desfaz a limpeza da URL (estado preservado: 10 de 180).
+    // Esperar a navegação assentar (400 ms) evitou as duas falhas (0 de 180).
+    const id = setTimeout(() => window.history.replaceState(null, "", url), 400);
+    return () => clearTimeout(id);
   }, [persist, boot.hasParams]);
   // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
   useEffect(() => {
