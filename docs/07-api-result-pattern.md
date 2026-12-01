@@ -121,6 +121,7 @@ POST /api/v1/platform/mfa/verify            operador; {"code"} -> 204 (renova mf
 POST /api/v1/platform/grants                operador + 2º fator recente; {"tenantSlug","scope":"read|write","reason","minutes","emergency"}
                                             -> 201 {"id","tenantSlug","scope","status","emergency","reason","startsAt","expiresAt"}
                                                normal: status=requested (owner avisado); emergência (só read, <= 60 min): status=approved, owner avisado + alerta
+                                               emergência: 429 RATE_LIMITED também no cooldown após o owner revogar uma emergência do mesmo (operador, tenant) e no teto diário por operador/tenant
                                             -> 400 VALIDATION_FAILED | 404 TENANT_NOT_FOUND | 403 (não é operador) | 429 RATE_LIMITED
 GET  /api/v1/platform/grants                os PRÓPRIOS grants -> 200 {"items":[...]}
 POST /api/v1/platform/grants/{id}/cancel    cancela o PRÓPRIO pedido ainda requested -> 204 | 404 (qualquer outro caso)
