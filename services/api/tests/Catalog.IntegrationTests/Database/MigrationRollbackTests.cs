@@ -38,7 +38,7 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Scripts_reversos_da_0006_0005_0004_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
+    public async Task Scripts_reversos_da_0007_0006_0005_0004_0003_0002_e_0001_desfazem_em_ordem_e_a_migration_reaplica_limpa()
     {
         const string database = "catalog_rollback";
         await db.CreateDatabaseAsync(database);
@@ -103,6 +103,21 @@ public sealed class MigrationRollbackTests(DatabaseFixture db)
         await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0005ResetMfa.Id, CancellationToken.None);
         Assert.Equal(up5, await CountsAsync(admin)); // reverso da 0006 isolado: volta exatamente ao estado da S5a
         Assert.Equal(0L, await ScalarAsync(admin, "SELECT count(*) FROM pg_policies WHERE policyname = 'd_grant_upd'"));
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0006PlatformGrants.Id, CancellationToken.None);
+        Assert.Equal(up6, await CountsAsync(admin));
+        Assert.True(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE')"));
+
+        // 0007 (S5b, revisao #46): request_grant ganha 3 parametros com DEFAULT (mesmo numero de funcoes); o reverso restaura a assinatura da 0001.
+        await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
+        Assert.Equal(up6, await CountsAsync(admin));
+        Assert.True(await ExistsAsync(admin, "SELECT has_function_privilege('catalog_app', 'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE')"));
+        Assert.False(await ExistsAsync(admin, "SELECT has_function_privilege('public', 'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE')"));
+        Assert.False(await ExistsAsync(admin, "SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' AND p.proname = 'request_grant' AND p.pronargs = 5)"));
+        Assert.True(await ExistsAsync(admin, "SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner WHERE n.nspname = 'app' AND p.proname = 'request_grant' AND p.prosecdef AND r.rolname = 'catalog_definer')"));
+        await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0006PlatformGrants.Id, CancellationToken.None);
+        Assert.Equal(up6, await CountsAsync(admin));
+        Assert.False(await ExistsAsync(admin, "SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' AND p.proname = 'request_grant' AND p.pronargs = 8)"));
+        Assert.False(await ExistsAsync(admin, "SELECT has_function_privilege('public', 'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE')"));
         await DatabaseMigrator.MigrateAsync(migrator, null, CancellationToken.None);
         Assert.Equal(up6, await CountsAsync(admin));
         await DatabaseMigrator.MigrateAsync(migrator, Catalog.Infrastructure.Persistence.Migrations.M0004TenantContext.Id, CancellationToken.None);

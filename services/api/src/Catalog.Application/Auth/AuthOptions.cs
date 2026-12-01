@@ -123,6 +123,17 @@ public sealed class AuthOptions
     public sealed class PlatformOptions
     {
         public TimeSpan MfaRecent { get; set; } = TimeSpan.FromMinutes(10);
+
+        /// <summary>Depois que o owner REVOGA uma emergência do operador, nova emergência no MESMO tenant só após este prazo (padrão 60 min).</summary>
+        public TimeSpan EmergencyCooldown { get; set; } = TimeSpan.FromMinutes(60);
+
+        /// <summary>Emergências por operador nas últimas 24 h (padrão 3).</summary>
+        [Range(1, 100)]
+        public int EmergencyPerOperatorPerDay { get; set; } = 3;
+
+        /// <summary>Emergências contra o mesmo tenant nas últimas 24 h, somados todos os operadores (padrão 5).</summary>
+        [Range(1, 100)]
+        public int EmergencyPerTenantPerDay { get; set; } = 5;
     }
 
     /// <summary>Limite por USUÁRIO das mutações administrativas (papel, remoção, grants): excedente = 429 <c>RATE_LIMITED</c> com <c>Retry-After</c>.</summary>
@@ -169,7 +180,7 @@ public sealed class AuthOptions
 
     /// <summary>
     /// Quantos grupos de <c>MaxFailures</c> falhas UM só IP consegue completar dentro de <c>Window</c> esperando cada bloqueio acabar
-    /// (degraus 1, 5, 15, 15... min + 1 s). Com a janela padrão de 15 min são 3 (5+5+5 = 15 &lt; 20); com 1 h seriam 6 (30). A soma que um IP
+    /// (degraus 1, 5, 15, 15... min, duração EXATA: um novo grupo começa assim que o bloqueio acaba). Com a janela padrão de 15 min são 3 (5+5+5 = 15 &lt; 20); com 1 h seriam 6 (30). A soma que um IP
     /// consegue colocar na conta tem de ficar abaixo do teto da conta (achado A1/P22).
     /// </summary>
     public static int GroupsOneOriginCanFinish(LockoutOptions lockout)
@@ -185,7 +196,7 @@ public sealed class AuthOptions
         while (elapsed < lockout.Window && groups < 1000)
         {
             groups++;
-            elapsed += lockout.Backoff[Math.Min(groups - 1, lockout.Backoff.Length - 1)] + TimeSpan.FromSeconds(1);
+            elapsed += lockout.Backoff[Math.Min(groups - 1, lockout.Backoff.Length - 1)];
         }
 
         return groups;
@@ -236,6 +247,13 @@ public sealed class AuthOptions
         if (Platform.MfaRecent <= TimeSpan.Zero || Platform.MfaRecent > TimeSpan.FromMinutes(10))
         {
             return "Auth:Platform:MfaRecent deve ficar entre 0 e 10 minutos (ADR b).";
+        }
+
+        if (Platform.EmergencyCooldown < TimeSpan.FromMinutes(1) || Platform.EmergencyCooldown > TimeSpan.FromHours(24)
+            || Platform.EmergencyPerOperatorPerDay is < 1 or > 100 || Platform.EmergencyPerTenantPerDay is < 1 or > 100
+            || Platform.EmergencyPerTenantPerDay < Platform.EmergencyPerOperatorPerDay)
+        {
+            return "Auth:Platform: cooldown de emergência entre 1 min e 24 h; tetos diários entre 1 e 100, com o do tenant >= o do operador.";
         }
 
         if (TwoFactor.Window <= TimeSpan.Zero || TwoFactor.LockDuration <= TimeSpan.Zero || string.IsNullOrWhiteSpace(TwoFactor.Issuer))

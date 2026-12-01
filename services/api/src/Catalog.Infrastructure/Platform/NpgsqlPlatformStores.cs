@@ -49,7 +49,7 @@ public abstract class PlatformStoreBase(IServiceProvider services)
 /// <summary>Grants do ponto de vista do operador: contexto SÓ com o usuário (sem tenant), políticas <c>g_operator</c> e funções definer estreitas.</summary>
 public sealed class NpgsqlPlatformGrantStore(IServiceProvider services) : PlatformStoreBase(services), IPlatformGrantStore
 {
-    public Task<Result<GrantView>> RequestAsync(Guid operatorId, string tenantSlug, string scope, string reason, int minutes, bool emergency, CancellationToken cancellationToken) =>
+    public Task<Result<GrantView>> RequestAsync(Guid operatorId, string tenantSlug, string scope, string reason, int minutes, bool emergency, EmergencyLimits limits, CancellationToken cancellationToken) =>
         InContextAsync(
             new TenantContext(null, operatorId, AccessMode.Write),
             async (connection, transaction) =>
@@ -69,20 +69,24 @@ public sealed class NpgsqlPlatformGrantStore(IServiceProvider services) : Platfo
                 Guid grantId;
                 try
                 {
-                    await using var call = new NpgsqlCommand("SELECT app.request_grant(@t, @s, @r, @m, @e)", connection, transaction);
+                    await using var call = new NpgsqlCommand("SELECT app.request_grant(@t, @s, @r, @m, @e, @c, @po, @pt)", connection, transaction);
                     call.Parameters.Add(Uuid("t", tenantId));
                     call.Parameters.Add(new NpgsqlParameter("s", NpgsqlDbType.Text) { Value = scope });
                     call.Parameters.Add(new NpgsqlParameter("r", NpgsqlDbType.Text) { Value = reason });
                     call.Parameters.Add(new NpgsqlParameter("m", NpgsqlDbType.Integer) { Value = minutes });
                     call.Parameters.Add(new NpgsqlParameter("e", NpgsqlDbType.Boolean) { Value = emergency });
+                    call.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Integer) { Value = limits.CooldownMinutes });
+                    call.Parameters.Add(new NpgsqlParameter("po", NpgsqlDbType.Integer) { Value = limits.MaxPerOperatorPerDay });
+                    call.Parameters.Add(new NpgsqlParameter("pt", NpgsqlDbType.Integer) { Value = limits.MaxPerTenantPerDay });
                     grantId = (Guid)(await call.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
                 }
-                catch (PostgresException ex) when (ex.SqlState is "CT002" or "CT003" or "CT004")
+                catch (PostgresException ex) when (ex.SqlState is "CT002" or "CT003" or "CT004" or "CT005" or "CT006")
                 {
                     return Result<GrantView>.Fail(ErrorCatalog.Get(ex.SqlState switch
                     {
                         "CT002" => ErrorCodes.TenantAccessDenied,
                         "CT003" => ErrorCodes.ValidationFailed,
+                        "CT005" or "CT006" => ErrorCodes.RateLimited, // cooldown pós-revogação / teto diário de emergências
                         _ => ErrorCodes.TenantNotFound,
                     }));
                 }
@@ -90,6 +94,20 @@ public sealed class NpgsqlPlatformGrantStore(IServiceProvider services) : Platfo
                 await using var read = new NpgsqlCommand($"SELECT {GrantColumns} FROM platform_access_grant g JOIN tenant t ON t.id = g.tenant_id WHERE g.id = @id", connection, transaction);
                 read.Parameters.Add(Uuid("id", grantId));
                 return Result<GrantView>.Ok((await ReadGrantsAsync(read, cancellationToken).ConfigureAwait(false)).Single());
+            },
+            cancellationToken);
+
+    public Task<GrantView?> GetOwnAsync(Guid operatorId, Guid grantId, CancellationToken cancellationToken) =>
+        InContextAsync<GrantView?>(
+            new TenantContext(null, operatorId, AccessMode.Read),
+            async (connection, transaction) =>
+            {
+                await using var command = new NpgsqlCommand(
+                    $"SELECT {GrantColumns} FROM platform_access_grant g JOIN tenant t ON t.id = g.tenant_id WHERE g.id = @id AND g.operator_user_id = @u",
+                    connection, transaction);
+                command.Parameters.Add(Uuid("id", grantId));
+                command.Parameters.Add(Uuid("u", operatorId));
+                return (await ReadGrantsAsync(command, cancellationToken).ConfigureAwait(false)).SingleOrDefault();
             },
             cancellationToken);
 

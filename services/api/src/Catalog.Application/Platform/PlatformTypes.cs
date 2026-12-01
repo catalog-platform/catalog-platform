@@ -31,13 +31,26 @@ public sealed record GrantAccess(
     string Status,
     DateTimeOffset StartsAt,
     DateTimeOffset ExpiresAt,
-    bool TenantActive);
+    bool TenantActive)
+{
+    /// <summary>Defasagem tolerada entre o <c>now()</c> do banco (que grava <c>starts_at</c>) e o relógio da API.</summary>
+    public static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(5);
+
+    /// <summary>Vale agora: aprovado, tenant ativo, já iniciado (com a tolerância de relógio) e não vencido.</summary>
+    public bool IsUsable(DateTimeOffset now) => Status == "approved" && TenantActive && now + ClockSkew >= StartsAt && now < ExpiresAt;
+}
+
+/// <summary>Cooldown após revogação e tetos diários de emergência, passados a <c>app.request_grant</c> (que também tem padrões próprios).</summary>
+public sealed record EmergencyLimits(int CooldownMinutes, int MaxPerOperatorPerDay, int MaxPerTenantPerDay);
 
 /// <summary>Lado do OPERADOR (contexto de plataforma, sem tenant): pedir, listar, cancelar o próprio pedido e ler o grant para o acesso.</summary>
 public interface IPlatformGrantStore
 {
     /// <summary>Resolve o tenant pelo slug (público) e chama <c>app.request_grant</c>. Só um operador (a função confere no banco).</summary>
-    Task<Result<GrantView>> RequestAsync(Guid operatorId, string tenantSlug, string scope, string reason, int minutes, bool emergency, CancellationToken cancellationToken);
+    Task<Result<GrantView>> RequestAsync(Guid operatorId, string tenantSlug, string scope, string reason, int minutes, bool emergency, EmergencyLimits limits, CancellationToken cancellationToken);
+
+    /// <summary>Um grant PRÓPRIO por id (sem o teto de listagem). <c>null</c> = não existe ou não é dele.</summary>
+    Task<GrantView?> GetOwnAsync(Guid operatorId, Guid grantId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<GrantView>> ListOwnAsync(Guid operatorId, CancellationToken cancellationToken);
 

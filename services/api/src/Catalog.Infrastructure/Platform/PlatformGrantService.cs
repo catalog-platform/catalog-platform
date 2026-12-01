@@ -15,6 +15,7 @@ public sealed class PlatformGrantService(
     IPlatformGrantStore store,
     UserManager<AppUser> users,
     SecurityNotifier notifier,
+    Microsoft.Extensions.Options.IOptions<Catalog.Application.Auth.AuthOptions> options,
     ILogger<PlatformGrantService> logger)
 {
     public const int MaxReasonLength = 500;
@@ -53,7 +54,9 @@ public sealed class PlatformGrantService(
             return Result<GrantView>.Fail(ErrorCatalog.Get(ErrorCodes.ValidationFailed, fields));
         }
 
-        var result = await store.RequestAsync(operatorId, tenantSlug!.Trim(), scope!, reason!.Trim(), minutes!.Value, emergency, cancellationToken).ConfigureAwait(false);
+        var platform = options.Value.Platform;
+        var limits = new EmergencyLimits((int)platform.EmergencyCooldown.TotalMinutes, platform.EmergencyPerOperatorPerDay, platform.EmergencyPerTenantPerDay);
+        var result = await store.RequestAsync(operatorId, tenantSlug!.Trim(), scope!, reason!.Trim(), minutes!.Value, emergency, limits, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             return result;

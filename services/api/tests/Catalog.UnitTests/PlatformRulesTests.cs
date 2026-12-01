@@ -1,4 +1,5 @@
 using Catalog.Application.Auth;
+using Catalog.Application.Platform;
 using Catalog.Application.Tenants;
 using Catalog.Infrastructure.PublicSite;
 using Microsoft.Extensions.Time.Testing;
@@ -89,6 +90,73 @@ public class PlatformRulesTests
         var recent = AuthFakes.Options();
         recent.Platform.MfaRecent = TimeSpan.FromMinutes(11); // ADR b: no máximo 10 min
         Assert.NotNull(recent.Check());
+    }
+
+    [Theory]
+    [InlineData(20, 0, 3)]  // 1 + 5 + 15 = 21 min: com janela de 20 min o 4º grupo não começa
+    [InlineData(21, 0, 3)]  // janela == soma exata: o 4º grupo começaria só no instante 21:00 (não < janela)
+    [InlineData(21, 1, 4)]  // 21:01 (revisão #46): antes passava como 3 por causa do +1 s por degrau
+    [InlineData(21, 3, 4)]  // 21:03: idem
+    [InlineData(36, 0, 4)]
+    [InlineData(36, 1, 5)]
+    public void Grupos_que_um_IP_completa_usam_a_duracao_exata_dos_degraus(int minutes, int seconds, int expected)
+    {
+        var lockout = new AuthOptions.LockoutOptions { Window = new TimeSpan(0, minutes, seconds) };
+        Assert.Equal(expected, AuthOptions.GroupsOneOriginCanFinish(lockout));
+    }
+
+    [Theory]
+    [InlineData(21, 0, true)]
+    [InlineData(21, 1, false)] // 4 grupos x 5 = 20, e o teto da conta (20) não é maior
+    [InlineData(21, 3, false)]
+    public void Guarda_rejeita_janelas_de_21m01s_e_21m03s_que_permitem_4_grupos(int minutes, int seconds, bool valid)
+    {
+        var options = AuthFakes.Options();
+        options.Lockout.Window = new TimeSpan(0, minutes, seconds);
+        Assert.Equal(valid, options.Check() is null);
+    }
+
+    [Fact]
+    public void Guarda_valida_cooldown_e_tetos_de_emergencia()
+    {
+        var options = AuthFakes.Options();
+        Assert.Null(options.Check());
+        Assert.Equal(TimeSpan.FromMinutes(60), options.Platform.EmergencyCooldown);
+        Assert.Equal(3, options.Platform.EmergencyPerOperatorPerDay);
+        Assert.Equal(5, options.Platform.EmergencyPerTenantPerDay);
+
+        options.Platform.EmergencyCooldown = TimeSpan.Zero;
+        Assert.NotNull(options.Check());
+        options.Platform.EmergencyCooldown = TimeSpan.FromHours(25);
+        Assert.NotNull(options.Check());
+        options.Platform.EmergencyCooldown = TimeSpan.FromMinutes(1);
+        Assert.Null(options.Check());
+
+        options.Platform.EmergencyPerOperatorPerDay = 0;
+        Assert.NotNull(options.Check());
+        options.Platform.EmergencyPerOperatorPerDay = 6; // maior que o do tenant (5)
+        Assert.NotNull(options.Check());
+        options.Platform.EmergencyPerOperatorPerDay = 5;
+        options.Platform.EmergencyPerTenantPerDay = 101;
+        Assert.NotNull(options.Check());
+    }
+
+    [Fact]
+    public void Grant_so_vale_aprovado_ativo_dentro_da_janela_e_tolera_pequena_defasagem_do_relogio_da_API()
+    {
+        var start = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        GrantAccess Grant(string status = "approved", bool active = true) =>
+            new(Guid.NewGuid(), Guid.NewGuid(), "read", status, start, start.AddMinutes(30), active);
+
+        Assert.True(Grant().IsUsable(start));
+        Assert.True(Grant().IsUsable(start.AddSeconds(-4)));   // API ligeiramente ATRÁS do now() do banco: tolerado
+        Assert.True(Grant().IsUsable(start.AddSeconds(-5)));
+        Assert.False(Grant().IsUsable(start.AddSeconds(-6)));  // além da folga: ainda não começou
+        Assert.False(Grant().IsUsable(start.AddMinutes(30)));  // o fim continua exato (sem folga)
+        Assert.True(Grant().IsUsable(start.AddMinutes(30).AddTicks(-1)));
+        Assert.False(Grant("requested").IsUsable(start));
+        Assert.False(Grant("revoked").IsUsable(start));
+        Assert.False(Grant(active: false).IsUsable(start));
     }
 
     [Fact]

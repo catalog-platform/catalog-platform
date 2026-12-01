@@ -187,9 +187,9 @@ public sealed class SchemaAndRoleTests(DatabaseFixture db)
         await using var admin = db.AdminSource();
         await using var command = admin.CreateCommand("""
             SELECT has_function_privilege('catalog_auth', 'app.accept_invitation(bytea)', 'EXECUTE'),
-                   has_function_privilege('catalog_auth', 'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE'),
+                   has_function_privilege('catalog_auth', 'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE'),
                    has_function_privilege('catalog_app',  'app.accept_invitation(bytea)', 'EXECUTE'),
-                   has_function_privilege('catalog_app',  'app.request_grant(uuid,text,text,integer,boolean)', 'EXECUTE')
+                   has_function_privilege('catalog_app',  'app.request_grant(uuid,text,text,integer,boolean,integer,integer,integer)', 'EXECUTE')
             """);
         await using var reader = await command.ExecuteReaderAsync();
         Assert.True(await reader.ReadAsync());

@@ -65,7 +65,7 @@ public sealed class TenantContextMiddleware(RequestDelegate next)
         // 2) O grant é relido POR CHAVE PRIMÁRIA a cada requisição, SEM cache: revogação/expiração valem na próxima. Só vale `approved`,
         //    dentro da janela, do PRÓPRIO operador, do tenant do claim e com o tenant ativo. Qualquer outra coisa = o mesmo 404.
         var grant = await grants.LoadForAccessAsync(userId, grantId, context.RequestAborted).ConfigureAwait(false);
-        if (grant is null || grant.TenantId != tenantId || grant.Status != "approved" || !grant.TenantActive || now < grant.StartsAt || now >= grant.ExpiresAt)
+        if (grant is null || grant.TenantId != tenantId || !grant.IsUsable(now))
         {
             await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.TenantNotFound)).ConfigureAwait(false);
             return;

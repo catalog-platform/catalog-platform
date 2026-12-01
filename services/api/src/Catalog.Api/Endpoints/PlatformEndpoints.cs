@@ -191,7 +191,7 @@ public static class PlatformEndpoints
         var userId = UserId(http.User);
         var now = time.GetUtcNow();
         var access = await store.LoadForAccessAsync(userId, grantId, cancellationToken).ConfigureAwait(false);
-        if (access is null || access.Status != "approved" || !access.TenantActive || now < access.StartsAt || now >= access.ExpiresAt)
+        if (access is null || !access.IsUsable(now))
         {
             return new ProblemResult(ErrorCatalog.Get(ErrorCodes.TenantNotFound)); // inexistente, de outro, só pedido, revogado ou vencido: o MESMO 404
         }
@@ -202,8 +202,9 @@ public static class PlatformEndpoints
             return new ProblemResult(activated.Error!);
         }
 
-        var own = (await store.ListOwnAsync(userId, cancellationToken).ConfigureAwait(false)).First(g => g.Id == grantId);
-        return TypedResults.Ok(GrantResponse.From(own));
+        // Por id: o teto de 100 da listagem não pode virar 500 depois de o ticket já ter sido reemitido.
+        var own = await store.GetOwnAsync(userId, grantId, cancellationToken).ConfigureAwait(false);
+        return own is null ? new ProblemResult(ErrorCatalog.Get(ErrorCodes.TenantNotFound)) : TypedResults.Ok(GrantResponse.From(own));
     }
 
     private static async Task<IResult> ListTenantGrants(ITenantGrantStore store, CancellationToken cancellationToken) =>
