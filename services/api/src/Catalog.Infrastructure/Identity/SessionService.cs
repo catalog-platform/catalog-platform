@@ -12,6 +12,7 @@ namespace Catalog.Infrastructure.Identity;
 /// <summary>Casos de uso de sessão: login, logout e "sair de todos". Só este tipo toca no cookie de sessão.</summary>
 public sealed class SessionService(
     LoginService login,
+    MfaService mfa,
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     IAuthEventWriter events,
@@ -22,9 +23,11 @@ public sealed class SessionService(
     public const string SessionCookieName = "__Host-cat.sid";
     public const string TwoFactorCookieName = "__Host-cat.2fa";
 
+    private const string StampClaim = "catalog_stamp";
+
     /// <summary>
     /// Autentica e emite o ticket. Erro <c>AUTH_INVALID_CREDENTIALS</c> é idêntico para toda causa de recusa. Com 2º fator ativo
-    /// grava só o cookie intermediário <c>__Host-cat.2fa</c> (5 min) e devolve <c>AUTH_MFA_REQUIRED</c>; a verificação do código é da S5a.
+    /// grava só o cookie intermediário <c>__Host-cat.2fa</c> (5 min) e devolve <c>AUTH_MFA_REQUIRED</c>; o código é verificado em <see cref="CompleteTwoFactorAsync"/>.
     /// </summary>
     public async Task<Result<Guid>> LoginAsync(HttpContext http, string? email, string? password, string? ip, CancellationToken cancellationToken)
     {
@@ -42,11 +45,12 @@ public sealed class SessionService(
         if (user.TwoFactorEnabled || user.IsOperator)
         {
             // Operador NUNCA recebe sessão só com a senha (ADR a, MFA obrigatório): sem 2º fator ativo nem o cookie intermediário sai
-            // (o cadastro do MFA é da S5a); com 2º fator, só o cookie intermediário até a verificação do código (S5a).
+            // (o cadastro do operador é só pela CLI, enroll-mfa); com 2º fator, só o cookie intermediário até a verificação do código.
             if (user.TwoFactorEnabled)
             {
                 var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
                 identity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString()));
+                identity.AddClaim(new Claim(StampClaim, user.SecurityStamp ?? string.Empty)); // reset de senha entre o login e o código invalida o cookie
                 await http.SignInAsync(
                     IdentityConstants.TwoFactorUserIdScheme,
                     new ClaimsPrincipal(identity),
@@ -101,6 +105,85 @@ public sealed class SessionService(
     }
 
     /// <summary>
+    /// Completa o login com 2º fator: lê o cookie intermediário <c>__Host-cat.2fa</c> (5 min), verifica o código (TOTP ou recuperação) com o
+    /// lockout PRÓPRIO do 2º fator e só então emite a sessão COM <c>mfa_at_utc</c>. O cookie intermediário é apagado no sucesso.
+    /// </summary>
+    public async Task<Result<Guid>> CompleteTwoFactorAsync(HttpContext http, string? code, string? ip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var pending = await http.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme).ConfigureAwait(false);
+        var user = pending.Succeeded && Guid.TryParse(pending.Principal?.FindFirstValue(ClaimTypes.Name), out var id)
+            ? await users.FindByIdAsync(id.ToString()).ConfigureAwait(false)
+            : null;
+        var stampAtLogin = pending.Principal?.FindFirstValue(StampClaim);
+        if (user is not { IsActive: true, EmailConfirmed: true, TwoFactorEnabled: true }
+            || stampAtLogin is null
+            || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.UTF8.GetBytes(stampAtLogin), System.Text.Encoding.UTF8.GetBytes(user.SecurityStamp ?? string.Empty)))
+        {
+            return Result<Guid>.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var verified = await mfa.VerifySecondFactorAsync(user, code, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        if (!verified.IsSuccess)
+        {
+            return Result<Guid>.Fail(verified.Error!);
+        }
+
+        await http.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme).ConfigureAwait(false);
+        var memberships = await tenants.ListActiveAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        await SignInAsync(http, user, mfaAtUtc: time.GetUtcNow(), activeTenant: memberships.Count == 1 ? memberships[0].TenantId : null).ConfigureAwait(false);
+        await events.WriteAsync(AuthEventKinds.TwoFactorSucceeded, user.Id, null, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        return Result<Guid>.Ok(user.Id);
+    }
+
+    /// <summary>
+    /// Reautenticação por senha para ação sensível (ADR a): verifica a senha (mesmo lockout e semáforo do login) e reemite o ticket com
+    /// <c>reauth_at_utc</c> = agora. A expiração absoluta NÃO reinicia.
+    /// </summary>
+    public async Task<Result> ReauthenticateAsync(HttpContext http, string? password, string? ip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var user = await users.GetUserAsync(http.User).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var proof = await login.ReauthenticateAsync(user, password, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        if (!proof.IsSuccess)
+        {
+            return proof;
+        }
+
+        var now = time.GetUtcNow();
+        await ReissueAsync(http, user, identity => ReplaceTimestamp(identity, SessionClaims.ReauthAtUtc, now)).ConfigureAwait(false);
+        await events.WriteAsync(AuthEventKinds.Reauthenticated, user.Id, null, ip, http.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+        return Result.Ok();
+    }
+
+    /// <summary>Após mudança de segurança (2º fator, códigos): reemite o ticket com o stamp novo (a sessão atual segue valendo; as outras caem) e, se acabou de provar o 2º fator, com <c>mfa_at_utc</c> novo.</summary>
+    public async Task<Result> RefreshAfterSecurityChangeAsync(HttpContext http, bool mfaVerifiedNow)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var user = await users.GetUserAsync(http.User).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        var now = time.GetUtcNow();
+        await ReissueAsync(http, user, identity =>
+        {
+            if (mfaVerifiedNow)
+            {
+                ReplaceTimestamp(identity, SessionClaims.MfaAtUtc, now);
+            }
+        }).ConfigureAwait(false);
+        return Result.Ok();
+    }
+
+    /// <summary>
     /// Troca o tenant ativo: reemite o ticket com o claim novo e os claims imutáveis (<c>auth_start_utc</c>, <c>mfa_at_utc</c>) preservados,
     /// então a expiração absoluta NÃO reinicia. Chamar só depois de validar a membership (<see cref="IUserTenantDirectory"/>).
     /// </summary>
@@ -114,23 +197,43 @@ public sealed class SessionService(
             return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
         }
 
+        await ReissueAsync(http, user, identity =>
+        {
+            foreach (var old in identity.FindAll(SessionClaims.ActiveTenant).ToArray())
+            {
+                identity.RemoveClaim(old);
+            }
+
+            identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenantId.ToString()));
+        }).ConfigureAwait(false);
+        return Result.Ok();
+    }
+
+    /// <summary>Reemite o ticket a partir do usuário ATUAL (stamp e papel frescos) copiando os claims imutáveis do ticket vigente.</summary>
+    private async Task ReissueAsync(HttpContext http, AppUser user, Action<ClaimsIdentity> mutate)
+    {
+        var authenticated = await http.AuthenticateAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
         var now = time.GetUtcNow();
         var principal = await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false);
-        SessionClaims.CopyImmutable(authenticated.Principal!, principal);
+        SessionClaims.CopyImmutable(authenticated.Principal ?? http.User, principal);
         var identity = (ClaimsIdentity)principal.Identity!;
-        foreach (var old in identity.FindAll(SessionClaims.ActiveTenant).ToArray())
-        {
-            identity.RemoveClaim(old);
-        }
-
-        identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenantId.ToString()));
+        mutate(identity);
         var idle = user.IsOperator ? options.Value.Session.OperatorIdle : options.Value.Session.UserIdle;
         await http.SignInAsync(
             IdentityConstants.ApplicationScheme,
             principal,
             new AuthenticationProperties { IsPersistent = false, AllowRefresh = true, IssuedUtc = now, ExpiresUtc = now + idle }).ConfigureAwait(false);
         http.User = principal;
-        return Result.Ok();
+    }
+
+    private static void ReplaceTimestamp(ClaimsIdentity identity, string type, DateTimeOffset value)
+    {
+        foreach (var old in identity.FindAll(type).ToArray())
+        {
+            identity.RemoveClaim(old);
+        }
+
+        identity.AddClaim(SessionClaims.Timestamp(type, value));
     }
 
     /// <summary>

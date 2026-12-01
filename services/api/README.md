@@ -1,6 +1,6 @@
 # Catalog API (.NET 10)
 
-API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. S2: resolução de tenant. S3: sessão, login e proteções. S4: contexto de tenant, seleção de tenant e membros. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
+API do F2-01. S0: esqueleto. S1: banco PostgreSQL, papéis, migration 0001 e RLS. S2: resolução de tenant. S3: sessão, login e proteções. S4: contexto de tenant, seleção de tenant e membros. S5a: reset de senha, 2º fator TOTP, reautenticação e lockout com backoff. Decisões em `docs/35-adr-0003-auth-sessao-tenant-f2.md` (seção f) e plano em `docs/36-plano-f2-01.md`.
 
 Camadas: `Api -> Application -> Domain`; `Infrastructure -> Application/Domain`. Sem MediatR nem repositório genérico.
 
@@ -58,7 +58,7 @@ Contrato em `docs/07` (seção "Contrato de sessão"); decisões e emendas em `d
   - `Cors__AllowedOrigins__0`, `__1`...: origens exatas do admin (`https://admin.<domínio>`); sem `*`, sem barra final, https em produção. Vazia = nenhuma origem cruzada.
   - `Network__AssumeHttps=true` **no Fly** (o TLS termina no proxy; o antiforgery com cookie `Secure` exige https) e `Network__ClientIpHeader=Fly-Client-IP`.
 - **ICU obrigatório:** a política de senha usa NFKC e `InvariantGlobalization` está **desligado**; a imagem de execução precisa de ICU (a API recusa subir se o NFKC não funcionar).
-- Ajustes (padrões do ADR): `Auth:PasswordIterations` (220000), `Auth:Lockout:{MaxFailures,Window,Duration}` (5, 15 min, 15 min), `Auth:Login:PerOriginPerMinute` (10), `Auth:Session:{UserIdle,UserAbsolute,OperatorIdle,OperatorAbsolute,ValidationInterval}` (2 h, 12 h, 15 min, 4 h, 1 min).
+- Ajustes (padrões do ADR): `Auth:PasswordIterations` (220000), `Auth:Lockout:{MaxFailures,MaxFailuresPerIdentifier,Window,Backoff}` (5 por par, 20 por conta, 15 min, 1/5/15 min; S5a), `Auth:Login:PerOriginPerMinute` (10), `Auth:Session:{UserIdle,UserAbsolute,OperatorIdle,OperatorAbsolute,ValidationInterval}` (2 h, 12 h, 15 min, 4 h, 1 min).
 - **Primeiro usuário (CLI, fora da API):** a senha vem por stdin ou prompt sem eco, **nunca por argumento**.
   ```bash
   export ConnectionStrings__CatalogAuth='<catalog_auth, conexão do secret store>' Auth__IdentifierHmacKey='<o mesmo da API>'
@@ -66,7 +66,7 @@ Contrato em `docs/07` (seção "Contrato de sessão"); decisões e emendas em `d
   printf '%s\n' "$SENHA" | dotnet run --project src/Catalog.Cli -- create-user --email pessoa@exemplo.com; unset SENHA   # usuário de tenant
   dotnet run --project src/Catalog.Cli -- create-user --email operador@exemplo.com --operator                       # operador (prompt)
   ```
-  A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). Conta de operador criada aqui **não recebe sessão** só com a senha (`AUTH_MFA_REQUIRED`); o MFA entra com a S5a.
+  A conta nasce confirmada e com a política aplicada (12 a 256 caracteres, NFKC, sem senhas comuns nem o próprio e-mail). Conta de operador criada aqui **não recebe sessão** só com a senha (`AUTH_MFA_REQUIRED`); o MFA do operador é cadastrado pela CLI (`enroll-mfa`, S5a).
 - Migration 0003 (`auth_lockout.window_started_at` e CHECKs de `identifier_hash`): aditiva, reverso testado em `0003_down.sql`.
 - **Pendências de implantação** (não há Dockerfile nem `fly.toml` ainda): ICU na imagem e `Network__AssumeHttps=true`. **Rotação de `DataProtection__MasterKey`:** invalida o anel inteiro e derruba todas as sessões (a API cria um anel novo); planeje a troca como logout geral. Risco de CPU do PBKDF2 e DoS por lockout: ver emendas S3 (itens 20 e 21) do ADR-0003.
 
@@ -76,3 +76,17 @@ Contrato em `docs/07` ("Contrato de tenant ativo e membros"); decisões em `docs
 - `TenantContext:CacheTtl` (padrão e máximo 60 s): cache de membership por instância, purgado por NOTIFY `tenant_changed` (listener em `ConnectionStrings__CatalogAppDirect`, conexão direta) e por escrita local. Sem o listener vale o TTL.
 - Migration 0004 (aditiva, reverso em `0004_down.sql` testado): `catalog_app` sem nenhum privilégio em `app_user`, `m_own` só sem tenant no contexto, NOTIFY de `tenant_membership`, `accept_invitation` exige tenant ativo.
 - Autorização por **permissão** (`members.read|manage|invite`, `catalog.write`), nunca por nome de papel; novos endpoints de tenant usam `RequireTenantPermission(...)`.
+
+## Reset de senha, 2º fator, reautenticação e lockout (S5a)
+Contrato em `docs/07` ("Contrato de redefinição de senha, 2º fator e reautenticação"); decisões em `docs/35` (emendas S5a).
+- **Configuração nova** (padrões do ADR; segredos só por ambiente): `Auth__Reset__BaseUrl` (**obrigatória** com banco configurado: origem https do SPA que recebe o link, ex. `https://admin.<domínio>`; o link **nunca** usa o `Host` da requisição), `Auth:Reset:{TokenLifespan (30 min),RequestsPerIpPerHour (5),RequestsPerIdentifierPerHour (3),ConfirmPerIpPerHour (10)}`, `Auth:Lockout:{MaxFailures (5, por par conta+IP),MaxFailuresPerIdentifier (20, qualquer origem),Window (15 min),Backoff (1, 5, 15 min),BackoffReset (1 h)}`, `Auth:TwoFactor:{MaxFailures (5),LockDuration (15 min),PerOriginPerMinute (10),Tolerance (1),Issuer}`, `Auth:Hashing:{MaxConcurrency (núcleos, mín. 2),QueueTimeout (2 s)}`, `Auth:Reauth:Validity` (5 min). O antigo `Auth:Lockout:Duration` foi substituído por `Backoff`.
+- **E-mail:** só a implementação **falsa** (`FakeEmailSender`, caixa de saída em memória; o log registra apenas o tipo). Reset e avisos **não chegam a ninguém** até o provedor (Q5); produção segue bloqueada por processo. O envio é assíncrono (fila em memória, perdida se o processo cair).
+- **Operador: cadastro do 2º fator só pela CLI** (a API nunca dá sessão a operador sem 2º fator). Mesmas variáveis do `create-user` mais as do Data Protection, que **devem ser as da API do mesmo ambiente**:
+  ```bash
+  export ConnectionStrings__CatalogAuth='<catalog_auth, do secret store>' Auth__IdentifierHmacKey='<o da API>' \
+         DataProtection__Ring='<anel do ambiente>' DataProtection__MasterKey='<chave-mestra do ambiente>'
+  dotnet run --project src/Catalog.Cli -- enroll-mfa --email operador@exemplo.com            # imprime segredo base32 e URI otpauth UMA vez; pede o 1º código; imprime os 10 códigos de recuperação UMA vez
+  dotnet run --project src/Catalog.Cli -- enroll-mfa --email operador@exemplo.com --replace  # troca um 2º fator já ativo (derruba as sessões, invalida os códigos)
+  ```
+  Cadastre a URI/segredo no aplicativo autenticador (o QR é do cliente) e guarde os códigos fora do computador; nada disso vai a argumento, log ou arquivo. Sem o código correto nada é ativado.
+- Migration 0005 (aditiva, reverso em `0005_down.sql` testado): `app_user.totp_last_step`, `auth_lockout.lock_level` e `mfa_recovery_code` (só `catalog_auth` acessa; `catalog_app` não lê nada novo de identidade).

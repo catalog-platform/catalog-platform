@@ -193,6 +193,7 @@ public sealed class TenantContextApiTests(DatabaseFixture db)
 
         // escolhe A: 200, cookie reemitido, e só A aparece
         factory.Time.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal(HttpStatusCode.NoContent, (await browser.ReauthAsync()).StatusCode); // mudar papel e remover membro exigem senha recente (S5a)
         var selectA = await browser.SendAsync(HttpMethod.Post, "/api/v1/session/tenant", new { tenantId = w.TenantA });
         Assert.Equal(HttpStatusCode.OK, selectA.StatusCode);
         Assert.Contains(browser.LastSetCookies, c => c.StartsWith("__Host-cat.sid=", StringComparison.Ordinal));
@@ -401,6 +402,7 @@ public sealed class TenantContextApiTests(DatabaseFixture db)
         // operador é owner em A: o acesso a A vem da MEMBERSHIP, não do papel de plataforma
         Assert.Equal(HttpStatusCode.OK, (await op.SendAsync(HttpMethod.Post, "/api/v1/session/tenant", new { tenantId = w.TenantA })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await op.MembersAsync()).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await op.ReauthAsync()).StatusCode); // a escrita em B só chega ao 404 com senha recente (S5a)
 
         // B: seleção, leitura e escrita dão 404, idêntico ao inexistente
         var selectB = await op.SendAsync(HttpMethod.Post, "/api/v1/session/tenant", new { tenantId = w.TenantB });

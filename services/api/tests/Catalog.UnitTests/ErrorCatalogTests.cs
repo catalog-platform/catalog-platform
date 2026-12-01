@@ -31,6 +31,11 @@ public class ErrorCatalogTests
         { "PAYLOAD_TOO_LARGE", 413, "O conteúdo enviado é grande demais." },
         { "REQUEST_TIMEOUT", 408, "A solicitação demorou demais. Tente novamente." },
 
+        // Extras da S5a (redefinição de senha e 2º fator).
+        { "PASSWORD_RESET_INVALID", 422, "Link de redefinição inválido ou expirado. Peça um novo." },
+        { "MFA_CODE_INVALID", 401, "Código inválido ou expirado." },
+        { "MFA_STATE_INVALID", 422, "Operação indisponível para o estado atual do segundo fator." },
+
         // Extra da S2 (snapshot de resolução indisponível).
         { "SERVICE_UNAVAILABLE", 503, "Serviço temporariamente indisponível. Tente novamente." },
     };

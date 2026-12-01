@@ -16,6 +16,7 @@ public static class RlsExemptTables
         "app_user_token",
         "auth_lockout",
         "auth_event",
+        "mfa_recovery_code",
         "service_client",
         "platform_audit_log",
         "data_protection_key",

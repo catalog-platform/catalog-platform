@@ -35,6 +35,10 @@ internal sealed class TestEndpoints : IEndpointContributor
                 ? Results.Ok()
                 : new ProblemResult(Catalog.Application.Errors.ErrorCatalog.Get(Catalog.Application.Errors.ErrorCodes.AuthSessionExpired))).ExcludeFromDescription();
 
+        // Claims do ticket de sessão (S5a): prova mfa_at_utc, reauth_at_utc e demais claims próprios sem decodificar o cookie à mão.
+        endpoints.MapGet("/__test/claims", (HttpContext context) =>
+            Results.Ok(new { claims = context.User.Claims.Select(c => new { type = c.Type, value = c.Value }).ToArray() })).ExcludeFromDescription();
+
         // Lê o cookie do 2º fator (S3): prova a validade de 5 min sem depender do fluxo de verificação (S5a).
         endpoints.MapGet("/__test/2fa", async (HttpContext context) =>
         {

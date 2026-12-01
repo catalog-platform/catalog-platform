@@ -21,11 +21,14 @@ public static class SessionClaims
     public const string MfaAtUtc = "mfa_at_utc";
     public const string PlatformRole = "platform_role";
 
+    /// <summary>Instante da última reautenticação por senha (S5a): vale <c>Auth:Reauth:Validity</c> (5 min) para ação sensível; copiado nas reemissões.</summary>
+    public const string ReauthAtUtc = "reauth_at_utc";
+
     /// <summary>Tenant ativo da sessão (ADR b): gravado SÓ pelo servidor (login com uma membership, ou <c>POST /session/tenant</c>). Dica, não autoridade: o middleware revalida a membership a cada requisição.</summary>
     public const string ActiveTenant = "active_tenant";
 
     // Copiados em TODA reemissão do ticket (o validador do stamp cria um principal novo a partir do usuário).
-    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc, ActiveTenant];
+    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc, ActiveTenant, ReauthAtUtc];
 
     public static Claim Timestamp(string type, DateTimeOffset value) =>
         new(type, value.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);

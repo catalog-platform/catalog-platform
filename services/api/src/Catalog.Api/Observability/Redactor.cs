@@ -17,6 +17,8 @@ public static partial class Redactor
         "passwordhash", "newpassword", "currentpassword", "confirmpassword", "securitystamp", "xsrftoken", "xxsrftoken", "csrftoken",
         "requesttoken", "antiforgerytoken", "masterkey", "hmackey", "identifierhmackey", "identifier", "identifierhash",
         "identificador", "sessionid", "ticket", "sid", "tokenvalue", "recoverycode", "totp", "otp",
+        // S5a: redefinição de senha e 2º fator.
+        "recoverycodes", "otpauth", "otpauthuri", "totpsecret", "totpkey", "resetlink", "link", "resettoken", "twofactorcode", "protectedkey",
     };
 
     public static bool IsSensitiveName(string? name)
@@ -42,6 +44,8 @@ public static partial class Redactor
         var result = EmailRegex().Replace(value, Mask);
         result = CookieRegex().Replace(result, "$1" + Mask);
         result = BearerRegex().Replace(result, "Bearer " + Mask);
+        result = OtpAuthRegex().Replace(result, Mask);
+        result = ResetLinkRegex().Replace(result, "$1" + Mask);
         return PhoneRegex().Replace(result, Mask);
     }
 
@@ -51,6 +55,13 @@ public static partial class Redactor
     // Cookies de sessão/2º fator/CSRF do projeto e o cabeçalho de token, em texto livre (Set-Cookie e Cookie crus).
     [GeneratedRegex(@"((?:__Host-cat\.(?:sid|2fa|csrf)|X-XSRF-TOKEN)\s*[=:]\s*)[^;,\s""']+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex CookieRegex();
+
+    // URI otpauth:// (carrega o segredo TOTP) e fragmento do link de redefinição (uid + token), em texto livre.
+    [GeneratedRegex(@"otpauth://\S+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
+    private static partial Regex OtpAuthRegex();
+
+    [GeneratedRegex(@"(redefinir-senha\s*[#?]\s*)\S+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
+    private static partial Regex ResetLinkRegex();
 
     [GeneratedRegex(@"Bearer\s+[A-Za-z0-9._~+/=\-]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex BearerRegex();
