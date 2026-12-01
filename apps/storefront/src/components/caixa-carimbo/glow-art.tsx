@@ -129,7 +129,7 @@ export function GlowTray({ cells, fillings, ariaLabel, ribbon }: { cells: number
       <SachetFan colors={colors} />
       {ribbon && (
         <p className="pilula" aria-hidden="true">
-          {ribbon}
+          {ribbon.replace(/R\$ /g, "R$ ")}
         </p>
       )}
     </div>

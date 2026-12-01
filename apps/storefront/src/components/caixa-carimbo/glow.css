@@ -844,3 +844,15 @@
 .cc.glow .ob-box legend + * {
   clear: both;
 }
+/* audit 320 px / fonte 160% (rodada 4): botão com texto em duas linhas não corta; pílula da home não parte o preço */
+.cc.glow .etiqueta-btn {
+  border-radius: 28px;
+  min-height: 56px;
+  line-height: 1.15;
+}
+.cc.glow .etiqueta-btn span {
+  padding: 10px 30px;
+}
+.cc.glow .pilula {
+  border-radius: 24px;
+}
