@@ -110,13 +110,13 @@ public sealed class PlatformReviewTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Rajada_paralela_de_4_operadores_x_3_no_mesmo_tenant_cria_exatamente_5_pelo_teto_do_tenant()
+    public async Task Rajada_paralela_de_operadores_no_mesmo_tenant_cria_exatamente_5_pelo_teto_do_tenant()
     {
         await using var factory = NewFactory(db, new AuthApiOptions { Extra = NoMutationLimit });
         var world = await TenantHarness.CreateWorldAsync(factory, db);
         var slug = await SlugAsync(db, world.TenantA);
         var browsers = new List<Browser>();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 8; i++)
         {
             browsers.Add(await LoginOperatorAsync(factory, await CreateOperatorAsync(factory)));
         }
@@ -124,7 +124,7 @@ public sealed class PlatformReviewTests(DatabaseFixture db)
         var responses = await Task.WhenAll(browsers.SelectMany(b => Enumerable.Range(0, 3).Select(_ => Task.Run(() => RequestAsync(b, slug, emergency: true, minutes: 5)))));
 
         Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
-        Assert.Equal(7, responses.Count(r => (int)r.StatusCode == 429));
+        Assert.Equal(19, responses.Count(r => (int)r.StatusCode == 429)); // 8 operadores x 3 = 24 pedidos
         Assert.Equal(5L, await AuthHarness.ScalarAsync<long>(db, "SELECT count(*) FROM platform_access_grant WHERE tenant_id = @t AND emergency", ("t", world.TenantA)));
     }
 
