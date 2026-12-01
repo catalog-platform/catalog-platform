@@ -127,6 +127,12 @@ jobs:
           CATALOG_ENV: preview
           SITE_CONFIG_PATH: e2e/fixtures/loja-cardapio-busca.json
           NEXT_DIST_DIR: .next-busca
+      - name: Build do tenant Nicoleli Glow (E2E)
+        run: npm run build
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: ../../clients/nicoleli-glow/site-config.example.json
+          NEXT_DIST_DIR: .next-nicoleli
       - name: Garantir que o build normal não está contaminado (basePath/export)
         run: npm run check:normal-build -w apps/storefront
         env:
