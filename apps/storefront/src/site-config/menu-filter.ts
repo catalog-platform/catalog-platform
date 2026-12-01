@@ -104,19 +104,25 @@ export function filterMenu(config: SiteConfig, filter: Partial<MenuFilter> = EMP
   };
 }
 
-/** "17 sabores" / "1 sabor" / "Nenhum sabor". */
-export function saborCount(n: number): string {
-  return n === 0 ? "Nenhum sabor" : n === 1 ? "1 sabor" : `${n} sabores`;
+export interface ItemNoun {
+  singular: string;
+  plural: string;
+}
+export const DEFAULT_ITEM_NOUN: ItemNoun = { singular: "sabor", plural: "sabores" };
+
+/** "17 sabores" / "1 sabor" / "Nenhum sabor" (o substantivo vem de labels.itemSingular/itemPlural). */
+export function saborCount(n: number, noun: ItemNoun = DEFAULT_ITEM_NOUN): string {
+  return n === 0 ? `Nenhum ${noun.singular}` : n === 1 ? `1 ${noun.singular}` : `${n} ${noun.plural}`;
 }
 
 /** Resumo do resultado para a tela e para o leitor de tela. `categoryName` só quando há categoria escolhida. */
-export function resultSummary(count: number, q: string, categoryName: string | null): string {
+export function resultSummary(count: number, q: string, categoryName: string | null, noun: ItemNoun = DEFAULT_ITEM_NOUN): string {
   const query = cleanQuery(q);
   if (count === 0) {
-    if (query) return `Nenhum sabor encontrado para "${query}"${categoryName ? ` em ${categoryName}` : ""}`;
-    return categoryName ? `Nenhum sabor em ${categoryName}` : "Nenhum sabor no cardápio";
+    if (query) return `Nenhum ${noun.singular} encontrado para "${query}"${categoryName ? ` em ${categoryName}` : ""}`;
+    return categoryName ? `Nenhum ${noun.singular} em ${categoryName}` : `Nenhum ${noun.singular} no cardápio`;
   }
-  const parts = [saborCount(count)];
+  const parts = [saborCount(count, noun)];
   if (categoryName) parts.push(`em ${categoryName}`);
   if (query) parts.push(`para "${query}"`);
   return parts.join(" ");

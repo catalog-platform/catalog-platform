@@ -36,6 +36,7 @@ function implicitVariant(product: Product): EffectiveVariant {
     weightLabel: null,
     measureLabel: null,
     priceCents: product.priceCents,
+    swatch: null,
     examplePriceCents: null,
     unitLabel: product.unitLabel,
     saleMode: "unit",

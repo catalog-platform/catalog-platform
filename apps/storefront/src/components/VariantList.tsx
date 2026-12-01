@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { Product } from "@/site-config/schema";
 import {
   effectiveVariants,
@@ -33,7 +33,10 @@ function Row({ product, v, showExample }: { product: Product; v: EffectiveVarian
   const pending = price === "Consulte";
   return (
     <div className="var" role="listitem" data-variant={lineKey(product, v)}>
-      <span className="v-name">{v.label}</span>
+      <span className="v-name">
+        {v.swatch && <span className="v-sw" style={{ "--sw": v.swatch } as CSSProperties} aria-hidden="true" />}
+        {v.label}
+      </span>
       <span className="visually-hidden">, </span>
       <span className="v-pr" data-pending={pending ? "true" : undefined}>
         {price}

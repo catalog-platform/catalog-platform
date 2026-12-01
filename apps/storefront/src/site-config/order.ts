@@ -457,7 +457,7 @@ export function addressRequired(config: SiteConfig, state: OrderState): boolean 
 export type OrderField = "date" | "time" | "fulfillment" | "address" | "addressNote" | "items" | "name" | "notes";
 export type OrderErrors = Partial<Record<OrderField, string>>;
 
-/** Nome do campo na frase "Faltam: ...". */
+/** Nome do campo na frase "Faltam: ...". "sabores" é o padrão; `fieldLabel` usa o substantivo do tenant. */
 export const FIELD_LABEL: Record<OrderField, string> = {
   date: "data",
   time: "horário",
@@ -472,6 +472,10 @@ export const FIELD_LABEL: Record<OrderField, string> = {
 /** Ordem em que os campos aparecem na página: o foco vai ao primeiro com erro. */
 export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "address", "addressNote", "items", "name", "notes"];
 
+export function fieldLabel(config: SiteConfig, field: OrderField): string {
+  return field === "items" ? config.labels.itemPlural : FIELD_LABEL[field];
+}
+
 export function firstErrorField(errors: OrderErrors): OrderField | null {
   return FIELD_ORDER.find((f) => errors[f]) ?? null;
 }
@@ -482,7 +486,10 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   const { minLeadHours, blockedWeekdays, fulfillmentOptions, unitNoun } = config.order;
 
   const date = parseDateInput(state.date);
-  if (!state.date) errors.date = "Escolha a data.";
+  const scheduled = config.order.scheduling === "required";
+  if (!scheduled) {
+    // Sem data e horário no montador: nada a validar aqui.
+  } else if (!state.date) errors.date = "Escolha a data.";
   else if (!date) errors.date = "Essa data não existe. Escolha outra.";
   else if (state.date < minOrderDate(config, now)) {
     const min = formatOrderDate(minOrderDate(config, now));
@@ -496,20 +503,22 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
     errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
   }
 
-  const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;
-  if (noSlotsForDate && !errors.date) errors.date = NO_SLOTS_DATE_TEXT;
-  // Sem horário nenhum nessa data a orientação é a da data ("Sem horários disponíveis..."): não pede também o horário.
-  if (!state.time) {
-    if (!noSlotsForDate) errors.time = "Escolha o horário.";
-  }
-  else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
-  else if (date && !errors.date) {
-    const when = localInstant(state.date, state.time);
-    if (when && when.getTime() < now.getTime() + minLeadHours * 3_600_000) {
-      errors.time =
-        minLeadHours > 0
-          ? `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`
-          : "Esse horário já passou. Escolha outro horário.";
+  if (scheduled) {
+    const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;
+    if (noSlotsForDate && !errors.date) errors.date = NO_SLOTS_DATE_TEXT;
+    // Sem horário nenhum nessa data a orientação é a da data ("Sem horários disponíveis..."): não pede também o horário.
+    if (!state.time) {
+      if (!noSlotsForDate) errors.time = "Escolha o horário.";
+    }
+    else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
+    else if (date && !errors.date) {
+      const when = localInstant(state.date, state.time);
+      if (when && when.getTime() < now.getTime() + minLeadHours * 3_600_000) {
+        errors.time =
+          minLeadHours > 0
+            ? `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`
+            : "Esse horário já passou. Escolha outro horário.";
+      }
     }
   }
 

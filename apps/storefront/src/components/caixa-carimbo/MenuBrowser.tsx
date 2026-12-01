@@ -131,8 +131,9 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   };
 
   const activeName = result.activeCategory ? (all.find((s) => s.category.key === result.activeCategory)?.category.name ?? null) : null;
-  const summary = resultSummary(result.count, applied.q, activeName);
-  const partialNote = "Mostrando sabores que combinam com parte da busca";
+  const noun = { singular: config.labels.itemSingular, plural: config.labels.itemPlural };
+  const summary = resultSummary(result.count, applied.q, activeName, noun);
+  const partialNote = `Mostrando ${config.labels.itemPlural} que combinam com parte da busca`;
   const spoken = result.partial && result.count > 0 ? `${summary}. ${partialNote}` : summary;
   const filtering = cleanQuery(applied.q) !== "" || result.activeCategory !== null;
 
@@ -153,7 +154,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   const missing =
     ready && saborParam
       ? !saborProduct
-        ? "Não encontramos esse sabor."
+        ? `Não encontramos ${config.labels.itemSingular === "sabor" ? "esse sabor" : "esse item"}.`
         : varParam && !saborProduct.variants.some((v) => v.key === varParam)
           ? "Não encontramos essa apresentação."
           : null
@@ -192,7 +193,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
             {/* Sem JavaScript a barra não faria nada: fica oculta até hidratar (e some com scripting: none). */}
             <div className="mt" ref={toolsRef} data-ready={ready ? "true" : "false"}>
               <form className="mt-busca" role="search" aria-label="Buscar no cardápio" onSubmit={(e) => { e.preventDefault(); commit({ q: pendingQ(), category: applied.category }); }}>
-                <label htmlFor={`${uid}-q`}>Buscar sabor</label>
+                <label htmlFor={`${uid}-q`}>{config.labels.searchLabel}</label>
                 <div className="mt-campo">
                   <input
                     ref={inputRef}
@@ -205,7 +206,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="search"
-                    placeholder="Ex.: frango"
+                    placeholder={config.labels.searchPlaceholder}
                     aria-controls={resultsId}
                     onFocus={() => {
                       // Celular: traz a barra para o topo uma vez, para a lista que muda ficar à vista acima do teclado.
@@ -287,7 +288,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                 const show = visible.length > 0 && (!result.activeCategory || result.activeCategory === category.key);
                 const n = show ? ++visibleIndex : 0;
                 const layout = category.layout;
-                const variant: CaixaVariant = layout === "etiquetas" ? "etiqueta" : layout === "bandeja" ? "bandeja" : "talao";
+                const variant: CaixaVariant = layout === "etiquetas" ? "etiqueta" : layout === "bandeja" ? "bandeja" : layout === "saquinhos" ? "saquinho" : "talao";
                 const cards = products.map((p, j) => (
                   <ProductCardCaixa
                     key={p.key}
@@ -300,6 +301,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     terms={terms}
                     showExample={config.sections.menu.showExamplePrices}
                     art={category.illustration}
+                    artNote={config.labels.illustrationNote}
                   />
                 ));
                 return (
@@ -313,6 +315,8 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                     </div>
                     {layout === "etiquetas" ? (
                       <ul className="tags">{cards}</ul>
+                    ) : layout === "saquinhos" ? (
+                      <ul className="sachets">{cards}</ul>
                     ) : layout === "bandeja" ? (
                       <div className="mini">
                         <ul className="fila" style={{ "--n": Math.max(1, Math.min(show ? visible.length : products.length, 6)) } as CSSProperties}>
@@ -325,8 +329,8 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                       </div>
                     )}
                     <p className="cat-cta">
-                      <Link href="/encomendar" aria-label={`Encomendar estes sabores: ${category.name}`}>
-                        Encomendar estes sabores
+                      <Link href="/encomendar" aria-label={`${config.labels.categoryCta}: ${category.name}`}>
+                        {config.labels.categoryCta}
                       </Link>
                     </p>
                   </div>
@@ -341,7 +345,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
                   {result.activeCategory !== null && result.countAll > 0
                     ? "Tente outra palavra ou procure em todas as categorias."
                     : cleanQuery(applied.q) !== ""
-                      ? "Tente outra palavra ou limpe a busca para ver todos os sabores."
+                      ? `Tente outra palavra ou limpe a busca para ver ${config.labels.itemPlural === "sabores" ? "todos os sabores" : "tudo"}.`
                       : "Escolha outra categoria."}
                 </p>
                 <div className="mt-vazio-acoes">

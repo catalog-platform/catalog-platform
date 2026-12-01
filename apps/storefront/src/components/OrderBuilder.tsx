@@ -16,7 +16,7 @@ import {
 import {
   BIG_ORDER_TEXT,
   BIG_ORDER_UNITS,
-  FIELD_LABEL,
+  fieldLabel,
   MAX_QTY_TEXT,
   NOTES_CUT_TEXT,
   UNKNOWN_FLAVOR_TEXT,
@@ -226,12 +226,12 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   // Pedido vazio ou incompleto: o link não tem href (nada de abrir o WhatsApp por clique do meio ou toque longo); o clique mostra o que falta.
   const pendingErrors = now ? validateOrder(config, eff, now) : null;
   const orderValid = !!pendingErrors && Object.keys(pendingErrors).length === 0;
-  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => FIELD_LABEL[f]).join(", ")}.` : "Carregando o formulário.";
+  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => fieldLabel(config, f)).join(", ")}.` : "Carregando o formulário.";
 
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
     totals.units === 0
-      ? "Escolha os sabores."
+      ? `Escolha ${config.labels.itemPlural}.`
       : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
   useEffect(() => {
@@ -310,7 +310,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     setQtyWarnKey(null);
     setNotesCut(false);
     setUndo(previous);
-    setAnnounced("Escolha os sabores."); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
+    setAnnounced(`Escolha ${config.labels.itemPlural}.`); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
     requestAnimationFrame(() => undoBtnRef.current?.focus());
   }
   function undoClear() {
@@ -328,7 +328,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   useEffect(() => {
     if (!undo) return;
     const id = setTimeout(() => {
-      if (document.activeElement === undoBtnRef.current) refs.current.date?.focus({ preventScroll: true });
+      if (document.activeElement === undoBtnRef.current) (refs.current.date ?? refs.current.fulfillment ?? refs.current.items)?.focus({ preventScroll: true });
       setUndo(null);
     }, 10_000);
     return () => clearTimeout(id);
@@ -532,7 +532,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
-                Ver o sabor
+                {config.labels.itemSingular === "sabor" ? "Ver o sabor" : "Ver o item"}
               </a>
             </p>
           ) : (
@@ -567,67 +567,69 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         }}
         onBlurCapture={() => setEditing(false)}
       >
-        <fieldset className="ob-box">
-          <legend>Para quando</legend>
-          <div className="ob-row">
-            <div className="ob-field">
-              <label htmlFor="ob-date">Data</label>
-              <input
-                id="ob-date"
-                type="date"
-                ref={(el) => {
-                  refs.current.date = el;
-                }}
-                value={state.date}
-                min={minDate}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  const date = e.target.value;
-                  const stillOk = availableTimeSlots(config, date, now).includes(state.time);
-                  set({ date, time: stillOk ? state.time : "" });
-                }}
-                aria-invalid={err("date") ? true : undefined}
-                aria-describedby={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
-              />
-              {order.minLeadHours > 0 && (
-                <p className="ob-hint" id="hint-date">
-                  Antecedência mínima: {order.minLeadHours} h.
-                </p>
-              )}
-              {errEl("date")}
+        {order.scheduling === "required" && (
+          <fieldset className="ob-box">
+            <legend>Para quando</legend>
+            <div className="ob-row">
+              <div className="ob-field">
+                <label htmlFor="ob-date">Data</label>
+                <input
+                  id="ob-date"
+                  type="date"
+                  ref={(el) => {
+                    refs.current.date = el;
+                  }}
+                  value={state.date}
+                  min={minDate}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                    const date = e.target.value;
+                    const stillOk = availableTimeSlots(config, date, now).includes(state.time);
+                    set({ date, time: stillOk ? state.time : "" });
+                  }}
+                  aria-invalid={err("date") ? true : undefined}
+                  aria-describedby={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
+                />
+                {order.minLeadHours > 0 && (
+                  <p className="ob-hint" id="hint-date">
+                    Antecedência mínima: {order.minLeadHours} h.
+                  </p>
+                )}
+                {errEl("date")}
+              </div>
+              <div className="ob-field">
+                <label htmlFor="ob-time">Horário</label>
+                <select
+                  id="ob-time"
+                  ref={(el) => {
+                    refs.current.time = el;
+                  }}
+                  value={eff.time}
+                  onChange={(e) => set({ time: e.target.value })}
+                  aria-invalid={err("time") ? true : undefined}
+                  aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
+                >
+                  <option value="">Escolha</option>
+                  {slots.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                {noSlots && (
+                  <p className="ob-hint" id="hint-time-none">
+                    {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
+                  </p>
+                )}
+                {config.isDemo && order.timeSlots.length === 0 && (
+                  <p className="ob-hint" id="hint-time-demo">
+                    Horários de exemplo, a confirmar com o horário real.
+                  </p>
+                )}
+                {errEl("time")}
+              </div>
             </div>
-            <div className="ob-field">
-              <label htmlFor="ob-time">Horário</label>
-              <select
-                id="ob-time"
-                ref={(el) => {
-                  refs.current.time = el;
-                }}
-                value={eff.time}
-                onChange={(e) => set({ time: e.target.value })}
-                aria-invalid={err("time") ? true : undefined}
-                aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
-              >
-                <option value="">Escolha</option>
-                {slots.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              {noSlots && (
-                <p className="ob-hint" id="hint-time-none">
-                  {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
-                </p>
-              )}
-              {config.isDemo && order.timeSlots.length === 0 && (
-                <p className="ob-hint" id="hint-time-demo">
-                  Horários de exemplo, a confirmar com o horário real.
-                </p>
-              )}
-              {errEl("time")}
-            </div>
-          </div>
-        </fieldset>
+          </fieldset>
+        )}
 
         {order.fulfillmentOptions.length > 0 && (
           <fieldset className="ob-box" id="ob-fulfillment" aria-describedby={describe("fulfillment")}>
@@ -705,7 +707,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         )}
 
         <fieldset className="ob-box" aria-describedby={describe("items", "ob-total-note")}>
-          <legend>Quantidade por sabor</legend>
+          <legend>Quantidade por {config.labels.itemSingular}</legend>
           <p className="ob-hint" id="ob-total-note">
             Informe só os que quer. Os valores são estimados.
           </p>
@@ -894,7 +896,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           Sua mensagem
         </h2>
         <p className="ob-totals">
-          <strong>{totals.units === 0 ? "Escolha os sabores" : pluralUnits(config, totals.units)}</strong>
+          <strong>{totals.units === 0 ? `Escolha ${config.labels.itemPlural}` : pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && (
             <>
               {" · "}
@@ -941,7 +943,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
                 {/* o ponto final fica dentro do último link: nunca cai sozinho numa linha */}
                 <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
-                  {FIELD_LABEL[f]}
+                  {fieldLabel(config, f)}
                   {i === failed.length - 1 && "."}
                 </a>
               </Fragment>

@@ -51,6 +51,8 @@ export const productVariantSchema = z.object({
   measureLabel: optText,
   /** Preço em centavos; nulo = ainda não definido ("Consulte"). Bloqueia publicação se PUBLISHED. */
   priceCents: z.number().int().nonnegative().nullable().default(null),
+  /** Cor da variante (ex.: cor do pincel), só decorativa: vira uma bolinha ao lado do nome. O nome da cor sempre aparece em texto. */
+  swatch: hexColor.nullable().default(null),
   /** Valor de exemplo (SÓ demonstração): aparece apenas com sections.menu.showExamplePrices e sempre rotulado. */
   examplePriceCents: z.number().int().nonnegative().nullable().default(null),
   unitLabel: z.string().min(1).default("unidade"),
@@ -112,8 +114,8 @@ export const siteConfigSchema = z.object({
     tagline: z.string().nullable(),
   }),
   theme: z.object({
-    /** Família visual: "generic" (neutra) ou "caixa-carimbo" (direção A). */
-    family: z.enum(["generic", "caixa-carimbo"]).default("generic"),
+    /** Família visual: "generic" (neutra), "caixa-carimbo" (direção A, empadas) ou "glow" (mesma estrutura e componentes, linguagem de beleza/maquiagem). */
+    family: z.enum(["generic", "caixa-carimbo", "glow"]).default("generic"),
     colors: z.object({
       primary: hexColor,
       secondary: hexColor,
@@ -233,6 +235,8 @@ export const siteConfigSchema = z.object({
         .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM."))
         .max(48)
         .default([]),
+      /** "required" = data e horário obrigatórios (padrão); "none" = o montador não pergunta quando (combina-se na conversa). */
+      scheduling: z.enum(["required", "none"]).default("required"),
       /** Retirada/entrega. Vazio = o montador não pergunta. */
       fulfillmentOptions: z
         .array(
@@ -255,6 +259,28 @@ export const siteConfigSchema = z.object({
       messageTemplate: z.string().min(1).max(1200).nullable().default(null),
     })
     .prefault({}),
+  /**
+   * Vocabulário e rótulos que dependem do ramo (docs/25). Os padrões reproduzem o site das empadas; outro tenant
+   * troca o substantivo do item, os textos de busca e as etiquetas dos botões sem tocar no código.
+   */
+  labels: z
+    .object({
+      itemSingular: z.string().min(1).default("sabor"),
+      itemPlural: z.string().min(1).default("sabores"),
+      searchLabel: z.string().min(1).default("Buscar sabor"),
+      searchPlaceholder: z.string().min(1).default("Ex.: frango"),
+      categoryCta: z.string().min(1).default("Encomendar estes sabores"),
+      /** Selo do botão principal ("PEDIDO"); nulo = botão sem selo. */
+      orderTag: z.string().min(1).nullable().default("PEDIDO"),
+      /** Selo do botão de WhatsApp ("ZAP"); nulo = botão sem selo. */
+      whatsappTag: z.string().min(1).nullable().default("ZAP"),
+      /** Selo do botão da página 404. */
+      homeTag: z.string().min(1).nullable().default("INÍCIO"),
+      notFoundTitle: z.string().min(1).default("Essa caixa\nestá vazia."),
+      /** Nota discreta nos itens sem foto real (ex.: "Ilustração; fotos reais em breve"). Nulo = sem nota. */
+      illustrationNote: optText,
+    })
+    .prefault({}),
   boxSizes: z
     .array(z.object({ key, label: z.string().min(1), count: z.number().int().min(1).max(500) }))
     .max(6)
@@ -267,9 +293,9 @@ export const siteConfigSchema = z.object({
       active: z.boolean(),
       description: optText,
       /** Forma de exibição na família caixa-carimbo; "lista" cai no talão. */
-      layout: z.enum(["lista", "talao", "etiquetas", "bandeja", "prosa"]).default("lista"),
+      layout: z.enum(["lista", "talao", "etiquetas", "bandeja", "prosa", "saquinhos"]).default("lista"),
       /** Ilustração de reserva dos itens sem foto. "neutra" = forma discreta do tema. */
-      illustration: z.enum(["empada", "torta", "quiche", "neutra"]).default("empada"),
+      illustration: z.enum(["empada", "torta", "quiche", "neutra", "saquinho", "kit"]).default("empada"),
     }),
   ),
   products: z.array(
