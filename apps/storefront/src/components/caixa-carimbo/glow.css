@@ -744,3 +744,59 @@
   border-radius: 20px;
   line-height: 1.25;
 }
+/* fotos reais dos produtos (só recorte e redimensionamento): moldura fina, proporção original */
+.cc.glow .pm {
+  max-width: none;
+  margin: 0;
+}
+.cc.glow .pm img {
+  aspect-ratio: auto;
+  height: auto;
+  border: 1.5px solid var(--ouro);
+  border-radius: 16px;
+  background: var(--areia);
+}
+.cc.glow .sachet-art[data-photo] {
+  align-self: start;
+}
+.cc.glow .sachet-art[data-photo] .pm {
+  width: 100%;
+}
+.cc.glow .pm figcaption {
+  font-size: 0.875rem;
+  margin-top: 6px;
+}
+.cc.glow .fotos-extra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem));
+  gap: 12px;
+  margin-top: 14px;
+}
+@media (min-width: 640px) {
+  .cc.glow .sachet:has(.sachet-art[data-photo]) {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    align-items: start;
+  }
+}
+.cc.glow .sachet-art[data-photo] .fotos-extra {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+.cc.glow .sachet-art[data-photo] {
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .cc.glow .sachet:has(.sachet-art[data-photo]) {
+    grid-template-columns: minmax(0, 0.5fr) minmax(0, 0.5fr);
+  }
+}
+.cc.glow .sachet-art[data-photo] .fotos-extra .pm {
+  max-width: 12rem;
+}
+.cc.glow .sachet-art[data-photo] {
+  place-items: stretch;
+  justify-items: start;
+}
+.cc.glow .sachet-art[data-photo] > .pm {
+  justify-self: stretch;
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -38,14 +38,14 @@ describe("schema do tenant Nicoleli Glow", () => {
   it("só tem os produtos e dados do briefing, sem nome rejeitado nem dado pessoal", () => {
     expect(config.products.map((p) => p.name)).toEqual(["Pincéis de maquiagem", "Kit completo de maquiagem"]);
     const pinceis = config.products[0]!;
-    expect(pinceis.variants.map((v) => v.descriptor)).toEqual(["verde-sálvia", "azul", "coral", "bege-acinzentado"]);
+    expect(pinceis.variants.map((v) => v.descriptor)).toEqual(["cinza e verde-claro", "azul", "coral", "bege-rosado"]);
     expect(pinceis.variants.every((v) => v.priceCents === 900)).toBe(true);
     expect(pinceis.variants.every((v) => !!v.swatch)).toBe(true);
     expect(config.products[1]!.priceCents).toBe(3800);
     expect(config.contact.whatsappE164).toBe("5547989165299");
     expect(raw).not.toMatch(/cassia/i);
     expect(raw).not.toMatch(/\b\d{2} anos\b/i);
-    expect(raw).not.toMatch(/avalia|depoimento|selo de qualidade|garantia|frete gr[aá]tis|pix|cart[aã]o/i);
+    expect(raw).not.toMatch(/avalia|depoimento|selo de qualidade|garantia|frete gr[aá]tis/i);
     // sem contagem inventada de peças (o briefing diz que não foi informada)
     expect(config.products[1]!.description).not.toMatch(/\d/);
   });
@@ -117,7 +117,7 @@ describe("mensagem de WhatsApp do pedido", () => {
       "Olá! Quero encomendar na Nicoleli Glow:",
       "2 × Pincéis de maquiagem (coral)",
       "1 × Kit completo de maquiagem",
-      "Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal a combinar)",
+      "Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal e horário a combinar)",
       "Nome: Ana",
     ]);
     expect(msg).toMatch(/Total estimado: R\$\s56,00/);
@@ -138,6 +138,54 @@ describe("mensagem de WhatsApp do pedido", () => {
   });
 });
 
+describe("fotos reais, pagamento e SEO", () => {
+  const photos = config.products.flatMap((p) => p.images.map((i) => ({ p: p.key, i })));
+
+  it("usa só as fotos do cliente (pincéis e peças do kit), nunca a embalagem com marca de terceiro", () => {
+    expect(photos).toHaveLength(4);
+    for (const { i } of photos) {
+      expect(i.url.startsWith("/fotos/nicoleli/")).toBe(true);
+      expect(i.url).not.toMatch(/ana|embalagem/i);
+      expect(i.alt.length).toBeGreaterThan(40);
+      expect(i.alt).not.toMatch(/\d/); // sem contar peças nem pincéis
+      expect(i.represents).toBe("this");
+      expect(i.sources.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(raw).not.toMatch(/ANA ?1108/i);
+  });
+
+  it("todos os arquivos referenciados existem em public/ e são webp otimizados", () => {
+    for (const { i } of photos) {
+      for (const url of [i.url, ...i.sources.map((s) => s.url)]) {
+        const f = path.resolve(import.meta.dirname, "../public", url.slice(1));
+        expect(existsSync(f), url).toBe(true);
+        expect(statSync(f).size, url).toBeLessThan(200_000);
+        expect(f.endsWith(".webp")).toBe(true);
+      }
+    }
+  });
+
+  it("a foto das cores não diz que é de uma cor só e as cores não vêm do anúncio sem a foto", () => {
+    const pinceis = config.products[0]!;
+    expect(pinceis.images[0]!.caption).toMatch(/cores que aparecem na foto/i);
+    expect(pinceis.variants.every((v) => !/sálvia|acinzentado/i.test(v.label))).toBe(true);
+  });
+
+  it("pagamento em dinheiro ou PIX, sem chave nem cartão; entrega a combinar", () => {
+    expect(config.contact.deliveryInfo).toMatch(/dinheiro ou PIX/);
+    expect(config.contact.deliveryInfo).toMatch(/a combinar pelo WhatsApp/);
+    expect(raw).not.toMatch(/chave|cart[aã]o|cr[eé]dito|d[eé]bito/i);
+  });
+
+  it("SEO definido, sem preços, e canonical nulo enquanto for demo", () => {
+    expect(config.seo.title).toBe("Nicoleli Glow | Pincéis e kits de maquiagem em Blumenau/SC");
+    expect(config.seo.description).toBe("Pincéis e kit completo de maquiagem. Peça pelo WhatsApp e receba pelos terminais de ônibus de Blumenau/SC.");
+    const seoText = JSON.stringify(config.seo);
+    expect(seoText).not.toMatch(/R\$|\d+,\d{2}/);
+    expect(config.seo.canonicalUrl).toBeNull();
+  });
+});
+
 describe("páginas da família glow", () => {
   it("renderiza marca, preços e variantes com cor, sem vestígios das empadas", () => {
     expect(html).toContain("site cc glow");
@@ -145,12 +193,13 @@ describe("páginas da família glow", () => {
     expect(html).toContain("Pincéis a R$ 9,00 cada");
     expect(html).toMatch(/R\$\s9,00\spor\sunidade/);
     expect(html).toMatch(/R\$\s38,00/);
-    for (const cor of ["Verde-sálvia", "Azul", "Coral", "Bege-acinzentado"]) expect(html).toContain(cor);
+    for (const cor of ["Cinza e verde-claro", "Azul", "Coral", "Bege-rosado"]) expect(html).toContain(cor);
     expect(html).toContain("v-sw");
     expect(html).toContain("cat-saquinhos");
     expect(html).toContain("Buscar produto");
     expect(html).toContain("Quantidade por item");
-    expect(html).toContain("Ilustração própria");
+    expect(html).toContain("/fotos/nicoleli/pinceis-saquinhos-piso-960.webp");
+    expect(html).toMatch(/srcSet="[^"]*480w/);
     const text = html.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ");
     expect(text).not.toMatch(/empada|forminha|carimbo|bandeja|Cassia/i);
     expect(text).not.toMatch(/(ZAP|PEDIDO)/);

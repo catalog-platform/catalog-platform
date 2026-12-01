@@ -61,15 +61,25 @@ test("navegação leva às quatro páginas, no menu do celular ou na barra do de
   }
 });
 
-test("produtos: pincéis em quatro cores a R$ 9,00 e kit a R$ 38,00, ilustração rotulada", async ({ page }) => {
+test("produtos: pincéis a R$ 9,00 por cor, kit a R$ 38,00 e fotos reais com texto alternativo", async ({ page }) => {
   await page.goto("/cardapio");
   const pinceis = page.locator("#prod-pinceis-maquiagem");
-  for (const cor of ["Verde-sálvia", "Azul", "Coral", "Bege-acinzentado"]) {
+  for (const cor of ["Cinza e verde-claro", "Azul", "Coral", "Bege-rosado"]) {
     await expect(pinceis.locator(".var", { hasText: cor })).toContainText("9,00");
   }
   await expect(pinceis.locator(".v-sw")).toHaveCount(4);
   await expect(page.locator("#prod-kit-completo-maquiagem")).toContainText("38,00");
-  await expect(page.getByText("Ilustração própria. Fotos reais em breve.").first()).toBeVisible();
+  // fotos reais do cliente: carregam, têm alt e srcset; a ilustração só entra se a foto falhar
+  for (const id of ["#prod-pinceis-maquiagem", "#prod-kit-completo-maquiagem"]) {
+    const img = page.locator(`${id} img`).first();
+    await expect(img).toBeVisible();
+    await expect(img).toHaveAttribute("srcset", /480w.*\d+w/);
+    expect(((await img.getAttribute("alt")) ?? "").length).toBeGreaterThan(40);
+    expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
+  await expect(page.getByText("Cores que aparecem na foto")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/ANA ?1108/i);
+  expect(await noOverflow(page)).toBe(true);
   await expect(page.locator("main")).not.toContainText(/avalia|depoimento/i);
 });
 
@@ -106,7 +116,7 @@ test("fluxo de pedido: cor no cardápio, kit no montador, entrega e link do What
   const text = decodeURIComponent(href.slice(WA.length));
   expect(text).toContain("1 × Pincéis de maquiagem (coral)");
   expect(text).toContain("1 × Kit completo de maquiagem");
-  expect(text).toContain("Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal a combinar)");
+  expect(text).toContain("Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal e horário a combinar)");
   expect(text).toContain("Nome: Ana");
   expect(text).not.toMatch(/Para o dia/);
   await expect(page.locator(".ob-preview")).toContainText("Total estimado");

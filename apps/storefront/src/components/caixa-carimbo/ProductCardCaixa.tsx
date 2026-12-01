@@ -84,8 +84,23 @@ export function ProductCardCaixa({
     const hasPhoto = product.images.length > 0;
     return (
       <li className="product sachet" id={`prod-${product.key}`} hidden={hidden} style={{ "--c": fill } as CSSProperties}>
-        <div className="sachet-art">
-          {swatches.length > 1 ? <SachetFan colors={swatches} small /> : <ProductArt kind={art} color={swatches[0] ?? fill} />}
+        <div className="sachet-art" data-photo={hasPhoto ? "true" : undefined}>
+          {hasPhoto ? (
+            <>
+              <ProductMedia product={product} art={art} color={fill} index={0} />
+              {product.images.length > 1 && (
+                <div className="fotos-extra">
+                  {product.images.slice(1, 3).map((_, i) => (
+                    <ProductMedia key={i} product={product} art={art} color={fill} index={i + 1} />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : swatches.length > 1 ? (
+            <SachetFan colors={swatches} small />
+          ) : (
+            <ProductArt kind={art} color={swatches[0] ?? fill} />
+          )}
         </div>
         <div className="sachet-body">
           <h3 className={pend ? "pend-flavor" : undefined}>
@@ -96,7 +111,6 @@ export function ProductCardCaixa({
               <Highlight text={product.description} terms={terms} />
             </p>
           )}
-          {media}
           {vars}
           {price && <span className={prCls}>{price}</span>}
           {link && <span className="act">{link}</span>}

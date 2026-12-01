@@ -222,7 +222,7 @@ export function quantityNotice(variant: ProductVariant, q: number): string | nul
 }
 
 /** Aviso padrão de uma foto que representa outra versão (nulo = nenhum aviso). */
-export function imageNotice(image: ProductImage): string | null {
+export function imageNotice(image: Pick<ProductImage, "represents"> & Record<string, unknown>): string | null {
   switch (image.represents) {
     case "variant-mini":
       return "Foto da versão mini";

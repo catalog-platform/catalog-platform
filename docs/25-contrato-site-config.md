@@ -208,3 +208,4 @@ O segundo cliente (loja de maquiagem, `clients/nicoleli-glow/site-config.example
 - `order.scheduling: "required" | "none"` (padrão `required`): `none` remove "Para quando" (data e horário) do montador, da validação e da mensagem.
 
 Regras: contraste AA continua exigido (cada cor de `fillings` precisa passar com a tinta ou o papel; teste `tests/nicoleli-glow.test.tsx`). O tenant roda por `npm run build:nicoleli -w apps/storefront` / `start:nicoleli` (`scripts/tenant.mjs`: `SITE_CONFIG_PATH` + `NEXT_DIST_DIR=.next-nicoleli`, porta 3106 no E2E). Continua `isDemo: true` e `publishable: false`: `CATALOG_ENV=production` falha por `publishErrors`.
+- `products[].images[]` ganhou `sources` (`[{ url, width }]`, vira `srcset`) e `width`/`height` do arquivo principal. Tudo opcional. Fotos continuam sendo arquivos internos; a foto que falha ao carregar cai na ilustração da categoria. No cartão "saquinho" a primeira foto substitui a ilustração e as demais viram miniaturas.

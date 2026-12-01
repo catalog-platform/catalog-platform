@@ -88,6 +88,11 @@ export const productImageSchema = z.object({
   /** O que a foto representa: o próprio item, a versão mini, a grande ou só ilustração. */
   represents: z.enum(["this", "variant-mini", "variant-grande", "illustrative"]).default("this"),
   caption: optText,
+  /** Tamanhos responsivos da mesma foto (srcset): arquivos internos com a largura em pixels. Vazio = só `url`. */
+  sources: z.array(z.object({ url: internalPath, width: z.number().int().positive().max(8000) })).max(4).default([]),
+  /** Dimensões do arquivo `url` (evitam salto de layout); opcionais. */
+  width: z.number().int().positive().max(8000).nullable().default(null),
+  height: z.number().int().positive().max(8000).nullable().default(null),
 });
 
 /** Informações públicas AUTORIZADAS pela cliente. Nunca custos, receitas ou fichas internas completas. */

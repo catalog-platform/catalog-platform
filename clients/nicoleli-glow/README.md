@@ -4,6 +4,7 @@ Loja de maquiagem em Blumenau/SC, pedido por WhatsApp. Mesmo código das empadas
 
 - `site-config.example.json`: demonstração (`isDemo: true`, `publishable: false`). Dados reais só os dos anúncios da cliente (ver `BRIEFING.md`).
 - `BRIEFING.md`: dados, pendências, privacidade e direção visual. `CONTENT-APPROVAL.md`: checklist de aprovação.
+- `fotos-originais/`: fotos do próprio cliente (originais). O site usa cópias recortadas/redimensionadas em `apps/storefront/public/fotos/nicoleli/`. A embalagem "ANA 1108" não é usada.
 - `referencias/`: anúncios e prints enviados pela cliente (não são fotos de produto para o site).
 
 ## Rodar

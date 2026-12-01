@@ -12,7 +12,7 @@ import "./variants.css";
  * têm a sua marca visual). Se o arquivo falhar ao carregar, entra a ilustração de reserva (nunca imagem quebrada,
  * nunca foto de outro produto). O aviso de "foto da versão mini" vem de `represents`.
  */
-export function ProductMedia({ product, art, color, illustrations = true, quiet = false }: { product: Product; art: ArtKind; color: string; illustrations?: boolean; quiet?: boolean }) {
+export function ProductMedia({ product, art, color, illustrations = true, quiet = false, index = 0 }: { product: Product; art: ArtKind; color: string; illustrations?: boolean; quiet?: boolean; index?: number }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
   // O erro pode acontecer antes da hidratação (o onError não dispara de novo): confere ao montar.
@@ -20,7 +20,7 @@ export function ProductMedia({ product, art, color, illustrations = true, quiet 
     const el = ref.current;
     if (el && el.complete && el.naturalWidth === 0) setFailed(true);
   }, []);
-  const image = product.images[0];
+  const image = product.images[index];
   if (!image) return null;
   // Layout que já desenha a ilustração do item (bandeja): foto que falha não empilha uma segunda igual.
   if (failed && quiet) return null;
@@ -38,7 +38,18 @@ export function ProductMedia({ product, art, color, illustrations = true, quiet 
         )
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- arquivo interno de public/, também no export estático
-        <img ref={ref} src={publicUrl(image.url)} alt={image.alt} loading="lazy" decoding="async" width={320} height={240} onError={() => setFailed(true)} />
+        <img
+          ref={ref}
+          src={publicUrl(image.url)}
+          srcSet={image.sources.length ? image.sources.map((s) => `${publicUrl(s.url)} ${s.width}w`).join(", ") : undefined}
+          sizes={image.sources.length ? "(min-width: 640px) 18rem, 86vw" : undefined}
+          alt={image.alt}
+          loading="lazy"
+          decoding="async"
+          width={image.width ?? 320}
+          height={image.height ?? 240}
+          onError={() => setFailed(true)}
+        />
       )}
       {(legend || failed) && (
         <figcaption>{failed ? [legend, "ilustração, a foto não carregou"].filter(Boolean).join(" · ") : legend}</figcaption>
