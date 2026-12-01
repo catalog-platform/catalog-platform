@@ -559,7 +559,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         className="ob-form"
         noValidate
         onSubmit={(e) => e.preventDefault()}
-        aria-label="Montar encomenda"
+        aria-label={config.labels.builderAria}
         // Com o teclado aberto (campo de texto em foco) a barra fixa sai da frente.
         onFocusCapture={(e) => {
           setEditing(isTextField(e.target));
@@ -633,7 +633,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
 
         {order.fulfillmentOptions.length > 0 && (
           <fieldset className="ob-box" id="ob-fulfillment" aria-describedby={describe("fulfillment")}>
-            <legend>Retirada ou entrega</legend>
+            <legend>{config.labels.fulfillmentLabel.charAt(0).toUpperCase() + config.labels.fulfillmentLabel.slice(1)}</legend>
             <div className="ob-radios">
               {order.fulfillmentOptions.map((o, i) => (
                 <label key={o.key} className="ob-radio">

@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TENANTS = {
-  nicoleli: { config: "../../clients/nicoleli-glow/site-config.example.json", dist: ".next-nicoleli", port: 3106, out: "out-nicoleli", base: "/nicoleli-glow-previews", exclude: "brand" },
+  nicoleli: { config: "../../clients/nicoleli-glow/site-config.example.json", dist: ".next-nicoleli", port: 3106, out: "out-nicoleli", base: "/nicoleli-glow-previews" },
 };
 const [name, cmd = "build", portArg] = process.argv.slice(2);
 const t = TENANTS[name];
@@ -24,7 +24,7 @@ const env = { ...process.env, CATALOG_ENV: process.env.CATALOG_ENV ?? "preview",
 if (cmd === "static") {
   const r = spawnSync(process.execPath, [path.join(root, "scripts", "build-static.mjs")], {
     cwd: root,
-    env: { ...env, NEXT_DIST_DIR: ".next-static-" + name, STATIC_OUT_DIR: t.out, STATIC_EXCLUDE: t.exclude, NEXT_PUBLIC_BASE_PATH: process.env.NEXT_PUBLIC_BASE_PATH ?? t.base },
+    env: { ...env, NEXT_DIST_DIR: ".next-static-" + name, STATIC_OUT_DIR: t.out, STATIC_TENANT: name, NEXT_PUBLIC_BASE_PATH: process.env.NEXT_PUBLIC_BASE_PATH ?? t.base },
     stdio: "inherit",
   });
   process.exit(r.status ?? 1);

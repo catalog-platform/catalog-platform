@@ -744,59 +744,103 @@
   border-radius: 20px;
   line-height: 1.25;
 }
-/* fotos reais dos produtos (só recorte e redimensionamento): moldura fina, proporção original */
+/* ===== fotos reais (só enquadramento: sem filtro, sem recorte, sem remover fundo, sem mudar cor) ===== */
+/* passe-partout creme/rosa de 10 px, cantos arredondados, proporção original de cada arquivo */
 .cc.glow .pm {
   max-width: none;
   margin: 0;
+  height: 100%;
+  padding: 10px;
+  background: color-mix(in srgb, var(--areia) 55%, var(--papel));
+  border: 1px solid color-mix(in srgb, var(--ouro) 70%, transparent);
+  border-radius: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
 }
 .cc.glow .pm img {
   aspect-ratio: auto;
-  height: auto;
-  border: 1.5px solid var(--ouro);
-  border-radius: 16px;
-  background: var(--areia);
-}
-.cc.glow .sachet-art[data-photo] {
-  align-self: start;
-}
-.cc.glow .sachet-art[data-photo] .pm {
   width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--areia);
 }
 .cc.glow .pm figcaption {
   font-size: 0.875rem;
-  margin-top: 6px;
+  line-height: 1.3;
+  margin: 0;
+  padding: 0 2px 2px;
 }
-.cc.glow .fotos-extra {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem));
-  gap: 12px;
-  margin-top: 14px;
+/* duas fotos lado a lado com a mesma altura: a largura de cada uma é proporcional à sua proporção */
+.cc.glow .sachet-fotos {
+  display: flex;
+  gap: clamp(8px, 2vw, 16px);
+  align-items: stretch;
+  min-width: 0;
 }
-@media (min-width: 640px) {
-  .cc.glow .sachet:has(.sachet-art[data-photo]) {
-    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-    align-items: start;
-  }
+.cc.glow .sachet-fotos .foto {
+  min-width: 0;
+  display: flex;
 }
-.cc.glow .sachet-art[data-photo] .fotos-extra {
+.cc.glow .sachet-fotos .foto .pm {
+  width: 100%;
+}
+/* o cartão com foto empilha: fotos em cima, texto e versões embaixo (vale no celular, tablet e desktop) */
+.cc.glow .sachet:has(.sachet-fotos) {
   grid-template-columns: minmax(0, 1fr);
-  margin-top: 0;
+  align-items: start;
 }
-.cc.glow .sachet-art[data-photo] {
-  gap: 12px;
+.cc.glow .sachet:has(.sachet-fotos) .vars {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
-@media (min-width: 640px) {
-  .cc.glow .sachet:has(.sachet-art[data-photo]) {
-    grid-template-columns: minmax(0, 0.5fr) minmax(0, 0.5fr);
-  }
+/* foto real na home */
+.cc.glow .glow-foto {
+  margin: 0 auto 18px;
+  max-width: 34rem;
+  padding: 10px;
+  background: color-mix(in srgb, var(--areia) 55%, var(--papel));
+  border: 1px solid var(--ouro);
+  border-radius: 24px;
+  box-shadow: 0 22px 36px -26px var(--ink);
 }
-.cc.glow .sachet-art[data-photo] .fotos-extra .pm {
-  max-width: 12rem;
+.cc.glow .glow-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 15px;
 }
-.cc.glow .sachet-art[data-photo] {
-  place-items: stretch;
-  justify-items: start;
+.cc.glow .glow-foto figcaption {
+  font-size: 0.875rem;
+  padding: 8px 4px 0;
 }
-.cc.glow .sachet-art[data-photo] > .pm {
-  justify-self: stretch;
+.cc.glow .tampa .glow-arte {
+  max-width: 24rem;
+}
+/* texto curto sob o título da categoria (preenche a coluna esquerda no desktop) */
+.cc.glow .cat-aside {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  max-width: 22rem;
+  border-left: 3px solid var(--ouro);
+  background: color-mix(in srgb, var(--papel) 60%, transparent);
+  border-radius: 0 12px 12px 0;
+  font-size: 0.9375rem;
+}
+/* largura máxima: em telas muito largas o conteúdo para em ~1400 px e os fundos seguem de ponta a ponta */
+.cc.glow {
+  --gut: max(clamp(16px, 4.2vw, 64px), calc((100vw - 1400px) / 2));
+}
+/* legenda do fieldset dentro da caixa (sem o fundo "cortando" a borda arredondada, visível a 320 px e fonte 160%) */
+.cc.glow .ob-box legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 8px;
+  background: none;
+}
+.cc.glow .ob-box legend + * {
+  clear: both;
 }

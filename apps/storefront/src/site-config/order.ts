@@ -473,6 +473,7 @@ export const FIELD_LABEL: Record<OrderField, string> = {
 export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "address", "addressNote", "items", "name", "notes"];
 
 export function fieldLabel(config: SiteConfig, field: OrderField): string {
+  if (field === "fulfillment") return config.labels.fulfillmentLabel;
   return field === "items" ? config.labels.itemPlural : FIELD_LABEL[field];
 }
 
@@ -523,7 +524,7 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   }
 
   if (fulfillmentOptions.length > 0 && !fulfillmentOptions.some((o) => o.key === state.fulfillment)) {
-    errors.fulfillment = "Escolha retirada ou entrega.";
+    errors.fulfillment = `Escolha ${config.labels.fulfillmentLabel}.`;
   }
 
   if (addressRequired(config, state)) {

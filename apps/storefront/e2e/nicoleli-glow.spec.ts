@@ -7,10 +7,14 @@ test.use({ baseURL: "http://localhost:3106", timezoneId: "America/Sao_Paulo", lo
 const ROUTES = ["/", "/cardapio", "/encomendar", "/contato"];
 const WA = "https://wa.me/5547989165299?text=";
 
-const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
+// Depois de uma navegação no cliente (link do Next) o <title> é atualizado um instante depois da troca de página:
+// o axe (document-title) só roda com o título já preenchido, senão acusa um estado intermediário e o teste fica intermitente.
+const violations = async (page: Page) => {
+  await expect(page).toHaveTitle(/\S/);
+  return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map(
     (v) => `${v.id}: ${v.help}`,
   );
+};
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test("demo rotulada, noindex, família glow e sem vestígios das empadas", async ({ page }) => {
@@ -51,6 +55,17 @@ for (const route of ROUTES) {
     expect(await violations(page)).toEqual([]);
   });
 }
+
+test("título do documento: cada página tem o seu, também depois de navegar pelo menu", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("Nicoleli Glow | Pincéis e kits de maquiagem em Blumenau/SC");
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Produtos", exact: true }).click();
+  await expect(page).toHaveTitle("Pincéis e kits | Nicoleli Glow");
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Contato", exact: true }).click();
+  await expect(page).toHaveTitle("Contato | Nicoleli Glow");
+});
 
 test("navegação leva às quatro páginas, no menu do celular ou na barra do desktop", async ({ page, isMobile }) => {
   await page.goto("/");
@@ -107,7 +122,7 @@ test("fluxo de pedido: cor no cardápio, kit no montador, entrega e link do What
   const wa = page.getByRole("button", { name: "Enviar pelo WhatsApp" });
   await page.getByRole("button", { name: "Aumentar Kit completo de maquiagem" }).click();
   await wa.dispatchEvent("click"); // aria-disabled: o clique mostra o que falta (no celular a barra fixa pode cobrir o botão)
-  await expect(page.locator(".ob-errsum")).toContainText("retirada ou entrega");
+  await expect(page.locator(".ob-errsum")).toContainText("como receber");
 
   await page.getByRole("radio", { name: /terminal de ônibus/ }).check();
   await page.locator("#ob-name").fill("Ana");
@@ -139,4 +154,60 @@ test("404 dentro do tema e com o texto do tenant", async ({ page }) => {
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Esta página");
   await expect(page.locator(".site.cc.glow")).toBeVisible();
+});
+
+test("home: foto real do kit em moldura, ilustração só como complemento", async ({ page }) => {
+  await page.goto("/");
+  const foto = page.locator(".glow-foto img");
+  await expect(foto).toBeVisible();
+  expect(((await foto.getAttribute("alt")) ?? "").length).toBeGreaterThan(40);
+  expect(await foto.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  await expect(page.locator(".glow-arte")).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("cardápio: fotos lado a lado com a mesma altura e moldura uniforme", async ({ page }) => {
+  await page.goto("/cardapio");
+  for (const id of ["#prod-pinceis-maquiagem", "#prod-kit-completo-maquiagem"]) {
+    const imgs = page.locator(`${id} .pm img`);
+    await expect(imgs).toHaveCount(2);
+    await imgs.nth(1).scrollIntoViewIfNeeded();
+    await expect(imgs.nth(1)).toBeVisible();
+    await page.waitForFunction((sel) => Array.from(document.querySelectorAll<HTMLImageElement>(sel)).every((i) => i.complete && i.naturalWidth > 0), `${id} .pm img`);
+    const [a, b] = [await imgs.nth(0).boundingBox(), await imgs.nth(1).boundingBox()];
+    expect(Math.abs(a!.height - b!.height), id).toBeLessThanOrEqual(2);
+    expect(Math.abs(a!.y - b!.y), id).toBeLessThanOrEqual(2);
+    expect(b!.x).toBeGreaterThan(a!.x + a!.width); // lado a lado, não empilhadas
+  }
+  await expect(page.locator(".cat-aside").first()).toContainText("terminais de ônibus de Blumenau/SC");
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("busca por cor destaca a versão encontrada e a coloca em primeiro", async ({ page }) => {
+  await page.goto("/cardapio");
+  await page.locator(".mt[data-ready=true]").waitFor();
+  await page.getByLabel("Buscar produto").fill("coral");
+  const first = page.locator("#prod-pinceis-maquiagem .var").first();
+  await expect(first).toContainText("Coral");
+  await expect(first.locator("mark")).toHaveText("Coral");
+  await expect(page.locator("#prod-pinceis-maquiagem .var mark")).toHaveCount(1);
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page.locator("#prod-pinceis-maquiagem .var").first()).toContainText("Cinza e verde-claro");
+  await expect(page.locator("#prod-pinceis-maquiagem .var mark")).toHaveCount(0);
+});
+
+test("larguras extremas: sem overflow a 768 px (cartão do kit) e conteúdo contido em 1920 px", async ({ page, isMobile }) => {
+  test.skip(isMobile, "viewport próprio abaixo");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/cardapio");
+  expect(await noOverflow(page)).toBe(true);
+  const kit = page.locator("#prod-kit-completo-maquiagem");
+  const [photos, body] = [await kit.locator(".sachet-fotos").boundingBox(), await kit.locator(".sachet-body").boundingBox()];
+  expect(body!.y).toBeGreaterThan(photos!.y + photos!.height - 2); // texto abaixo das fotos, sem vazio ao lado
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/cardapio");
+  const cat = await page.locator("#cardapio .cat").first().boundingBox();
+  expect(cat!.x).toBeGreaterThanOrEqual(250);
+  expect(cat!.x + cat!.width).toBeLessThanOrEqual(1920 - 250);
+  expect(await noOverflow(page)).toBe(true);
 });

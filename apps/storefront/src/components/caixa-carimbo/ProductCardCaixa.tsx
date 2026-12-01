@@ -42,6 +42,8 @@ interface Props {
   showExample?: boolean;
   /** Ilustração de reserva da categoria (bandeja e foto que não carrega). */
   art?: ArtKind;
+  /** Termos da busca a destacar (e subir) nas versões do item; vazio = como sempre. */
+  variantTerms?: readonly string[];
   /** Nota discreta nos itens sem foto real (labels.illustrationNote). */
   artNote?: string | null;
 }
@@ -65,13 +67,14 @@ export function ProductCardCaixa({
   showExample = false,
   art = "empada",
   artNote = null,
+  variantTerms = [],
 }: Props) {
   const fill = product.fillingColor ?? DEFAULT_FILLINGS[index % DEFAULT_FILLINGS.length]!;
   const explicit = hasExplicitVariants(product);
   // Com variantes o preço mora em cada versão; sem elas, o preço único de sempre.
   const price = explicit ? null : priceText(product, pricePending);
   const prCls = product.priceCents === null ? "pr pend" : "pr";
-  const vars = <VariantList product={product} showExample={showExample} className={variant === "bandeja" ? "compact" : undefined} />;
+  const vars = <VariantList product={product} showExample={showExample} className={variant === "bandeja" ? "compact" : undefined} terms={variantTerms} />;
   const media = <ProductMedia product={product} art={art} color={fill} quiet={variant === "bandeja"} />;
   const pend = product.pendingFlavor;
   // Item sem variante pedível (ex.: vaga pendente) não tem link "Pedir".
@@ -84,24 +87,20 @@ export function ProductCardCaixa({
     const hasPhoto = product.images.length > 0;
     return (
       <li className="product sachet" id={`prod-${product.key}`} hidden={hidden} style={{ "--c": fill } as CSSProperties}>
-        <div className="sachet-art" data-photo={hasPhoto ? "true" : undefined}>
-          {hasPhoto ? (
-            <>
-              <ProductMedia product={product} art={art} color={fill} index={0} />
-              {product.images.length > 1 && (
-                <div className="fotos-extra">
-                  {product.images.slice(1, 3).map((_, i) => (
-                    <ProductMedia key={i} product={product} art={art} color={fill} index={i + 1} />
-                  ))}
-                </div>
-              )}
-            </>
-          ) : swatches.length > 1 ? (
-            <SachetFan colors={swatches} small />
-          ) : (
-            <ProductArt kind={art} color={swatches[0] ?? fill} />
-          )}
-        </div>
+        {hasPhoto ? (
+          // Fotos reais lado a lado com a MESMA altura (largura proporcional à proporção de cada arquivo), sem recorte.
+          <div className="sachet-fotos">
+            {product.images.slice(0, 2).map((im, i) => (
+              <div key={i} className="foto" style={{ flex: `${(im.width ?? 4) / (im.height ?? 3)} 1 22px` } as CSSProperties}>
+                <ProductMedia product={product} art={art} color={fill} index={i} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="sachet-art">
+            {swatches.length > 1 ? <SachetFan colors={swatches} small /> : <ProductArt kind={art} color={swatches[0] ?? fill} />}
+          </div>
+        )}
         <div className="sachet-body">
           <h3 className={pend ? "pend-flavor" : undefined}>
             <Highlight text={product.name} terms={terms} />

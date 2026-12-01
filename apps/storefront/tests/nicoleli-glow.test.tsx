@@ -64,7 +64,12 @@ describe("schema do tenant Nicoleli Glow", () => {
     const r = validateSiteConfig(base);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.config.labels).toMatchObject({ itemSingular: "sabor", itemPlural: "sabores", orderTag: "PEDIDO", whatsappTag: "ZAP", homeTag: "INÍCIO" });
+      expect(r.config.labels).toMatchObject({
+        itemSingular: "sabor", itemPlural: "sabores", orderTag: "PEDIDO", whatsappTag: "ZAP", homeTag: "INÍCIO",
+        menuNoun: "cardápio", searchAria: "Buscar no cardápio", builderLink: "Montar uma encomenda", builderAria: "Montar encomenda",
+        contactFromLabel: "De", contactDeliveryLabel: "Retirada / entrega / área", contactOrderLabel: "Pedido",
+        fulfillmentLabel: "retirada ou entrega", categoryAside: null,
+      });
       expect(r.config.order.scheduling).toBe("required");
     }
   });
@@ -114,7 +119,7 @@ describe("mensagem de WhatsApp do pedido", () => {
   it("monta itens por cor, entrega, nome e total estimado, sem data nem horário", () => {
     const msg = buildOrderMessage(config, { ...withQty({ "pinceis-maquiagem~coral": 2, "kit-completo-maquiagem": 1 }), name: "Ana" });
     expect(msg.split("\n").slice(0, 5)).toEqual([
-      "Olá! Quero encomendar na Nicoleli Glow:",
+      "Olá! Quero pedir na Nicoleli Glow:",
       "2 × Pincéis de maquiagem (coral)",
       "1 × Kit completo de maquiagem",
       "Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal e horário a combinar)",
@@ -122,6 +127,12 @@ describe("mensagem de WhatsApp do pedido", () => {
     ]);
     expect(msg).toMatch(/Total estimado: R\$\s56,00/);
     expect(msg).not.toMatch(/Para o dia|Para as/);
+  });
+
+  it("a mensagem do montador e o exemplo do contato começam com a mesma frase", () => {
+    const msg = buildOrderMessage(config, withQty({ "kit-completo-maquiagem": 1 }));
+    expect(msg.split("\n")[0]).toBe(config.order.messageLines[0]);
+    expect(msg).toMatch(/^Olá! Quero pedir na Nicoleli Glow:/);
   });
 
   it("gera o link wa.me para o número da cliente com a mensagem codificada", () => {
@@ -204,6 +215,16 @@ describe("páginas da família glow", () => {
     expect(text).not.toMatch(/empada|forminha|carimbo|bandeja|Cassia/i);
     expect(text).not.toMatch(/(ZAP|PEDIDO)/);
     expect(html).not.toContain('class="bandeja"')
+  });
+
+  it("vocabulário das empadas não vaza: sem 'encomend', 'cardápio', 'sabor', 'Retirada' nos textos nem nos aria-labels", () => {
+    const text = html.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ");
+    const aria = (html.match(/aria-label="[^"]*"/g) ?? []).join(" ");
+    for (const [where, s] of [["texto", text], ["aria", aria]] as const) {
+      expect(s, where).not.toMatch(/encomend|card[aá]pio|sabor|retirada/i);
+    }
+    expect(text).toContain("Montar meu pedido");
+    expect(text).toContain("Entrega e pagamento");
   });
 
   it("não inventa avaliações, selos nem contagens", () => {

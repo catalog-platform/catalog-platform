@@ -6,10 +6,13 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { foreignPaths } from "./tenant-assets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Pasta de saída (padrão "out"); outro tenant usa a sua (ex.: out-nicoleli) para não pisar no export das empadas.
-const excluded = (process.env.STATIC_EXCLUDE ?? "").split(",").filter(Boolean);
+// Tenant do export (padrão empadas): public/ dos outros tenants não entra (ver tenant-assets.mjs).
+const tenant = process.env.STATIC_TENANT ?? "empadas";
+const excluded = foreignPaths(tenant);
 const outDir = process.env.STATIC_OUT_DIR ?? "out";
 const env = {
   ...process.env,
@@ -54,8 +57,16 @@ function buildAndExport() {
     filter: (src) =>
       !/[\\/](cache|diagnostics)([\\/]|$)/.test(src) &&
       // Arquivos de public/ de OUTRO cliente (ex.: brand/ com o selo das empadas) não vão para o export deste tenant.
-      !excluded.includes(path.relative(exported, src).split(path.sep)[0]),
+      !excluded.some((e) => {
+        const rel = path.relative(exported, src).split(path.sep).join("/");
+        return rel === e || rel.startsWith(e + "/");
+      }),
   });
+  // Pastas-pai que ficaram vazias depois da exclusão (ex.: fotos/ no export das empadas).
+  for (const e of excluded) {
+    const parent = path.join(root, outDir, path.dirname(e));
+    if (path.dirname(e) !== "." && existsSync(parent) && readdirSync(parent).length === 0) rmSync(parent, { recursive: true });
+  }
   console.log("Arquivos de prefetch duplicados com o nome esperado: " + aliasPrefetchFiles(path.join(root, outDir)));
   console.log("Exportação estática pronta em apps/storefront/" + outDir + " (basePath " + (env.NEXT_PUBLIC_BASE_PATH || "/") + ").");
   return 0;

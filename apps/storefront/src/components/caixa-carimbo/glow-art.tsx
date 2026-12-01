@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { publicUrl } from "@/site-config/base-path";
+import type { ProductImage } from "@/site-config/schema";
 import { DEFAULT_FILLINGS } from "@/site-config/theme";
 
 /**
@@ -131,5 +133,25 @@ export function GlowTray({ cells, fillings, ariaLabel, ribbon }: { cells: number
         </p>
       )}
     </div>
+  );
+}
+
+/** Foto real da home em moldura (passe-partout), sem filtro nem recorte: o que o cliente enviou. */
+export function HeroPhoto({ image, caption }: { image: ProductImage; caption?: string | null }) {
+  return (
+    <figure className="glow-foto">
+      {/* eslint-disable-next-line @next/next/no-img-element -- arquivo interno de public/, também no export estático */}
+      <img
+        src={publicUrl(image.url)}
+        srcSet={image.sources.length ? image.sources.map((s) => `${publicUrl(s.url)} ${s.width}w`).join(", ") : undefined}
+        sizes={image.sources.length ? "(min-width: 1000px) 34rem, 92vw" : undefined}
+        alt={image.alt}
+        width={image.width ?? 960}
+        height={image.height ?? 720}
+        decoding="async"
+        fetchPriority="high"
+      />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
   );
 }

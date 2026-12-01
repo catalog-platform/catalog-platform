@@ -68,7 +68,7 @@
     "ctaLabel": "Montar meu pedido",
     "ctaDisabledNote": "ativa quando o número for aprovado",
     "secondaryLabel": "Ver os produtos",
-    "illustrationCaption": "Ilustração decorativa. As fotos reais dos produtos estão em Produtos.",
+    "illustrationCaption": "A ilustração é decorativa; a foto acima é do kit.",
     "ribbon": "Pincéis a R$ 9,00 cada",
     "stamp": null,
     "tray": {
@@ -80,6 +80,24 @@
       ],
       "emptyLabel": null,
       "ariaLabel": "Ilustração decorativa de saquinhos de pincéis nas cores cinza e verde-claro, azul, coral e bege-rosado"
+    },
+    "image": {
+      "url": "/fotos/nicoleli/kit-pecas-1-960.webp",
+      "alt": "Peças do kit de maquiagem sobre uma bancada de granito: faixa de felpa rosa com laço, pulseiras de felpa, esponjas, puffs, esponja de limpeza e pincéis rosa.",
+      "represents": "this",
+      "caption": "Foto do kit, tirada pela loja.",
+      "sources": [
+        {
+          "url": "/fotos/nicoleli/kit-pecas-1-480.webp",
+          "width": 480
+        },
+        {
+          "url": "/fotos/nicoleli/kit-pecas-1-960.webp",
+          "width": 960
+        }
+      ],
+      "width": 960,
+      "height": 720
     }
   },
   "sections": {
@@ -110,7 +128,17 @@
     "whatsappTag": null,
     "homeTag": null,
     "notFoundTitle": "Esta página\nnão está aqui.",
-    "illustrationNote": "Ilustração própria. Fotos reais em breve."
+    "illustrationNote": "Ilustração própria. Fotos reais em breve.",
+    "menuNoun": "catálogo",
+    "menuEmpty": "Os produtos ainda estão sendo preparados.",
+    "searchAria": "Buscar produtos",
+    "builderLink": "Montar meu pedido",
+    "builderAria": "Montar pedido",
+    "contactFromLabel": "Loja",
+    "contactDeliveryLabel": "Entrega e pagamento",
+    "contactOrderLabel": "Pedir",
+    "fulfillmentLabel": "como receber",
+    "categoryAside": "Entrega pelos terminais de ônibus de Blumenau/SC, combinada pelo WhatsApp. Pagamento em dinheiro ou PIX."
   },
   "order": {
     "comandaLabel": "Passo a passo",
@@ -133,7 +161,8 @@
       "Olá! Quero pedir na Nicoleli Glow:",
       "2 × Pincéis de maquiagem (coral)",
       "1 × Kit completo de maquiagem",
-      "Como receber: entrega em terminal de ônibus"
+      "Como receber: Entrega em terminal de ônibus de Blumenau/SC (terminal e horário a combinar)",
+      "Pode confirmar a disponibilidade?"
     ],
     "caption": null,
     "whatsappLabel": "Enviar pelo WhatsApp",
@@ -149,7 +178,8 @@
         "label": "Entrega em terminal de ônibus (terminal e horário a combinar pelo WhatsApp)",
         "messageLabel": "Entrega em terminal de ônibus de Blumenau/SC (terminal e horário a combinar)"
       }
-    ]
+    ],
+    "messageTemplate": "Olá! Quero pedir na {marca}:\n{itens}\nComo receber: {entrega}\nEndereço: {endereco}\nComplemento: {complemento}\nNome: {nome}\nObs.: {observacoes}\nTotal estimado: {total}\nPode confirmar a disponibilidade?"
   },
   "boxSizes": [],
   "categories": [

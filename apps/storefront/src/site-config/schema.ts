@@ -164,6 +164,8 @@ export const siteConfigSchema = z.object({
       ctaDisabledNote: z.string().min(1).default("ativa quando o número for aprovado"),
       secondaryLabel: optText,
       illustrationCaption: optText,
+      /** Foto real em moldura na home (família glow): arquivo interno, texto alternativo obrigatório. */
+      image: productImageSchema.nullable().default(null),
       ribbon: optText,
       stamp: z
         .object({ arcText: z.string().min(1), centerText: z.string().min(1), footText: optText })
@@ -282,6 +284,22 @@ export const siteConfigSchema = z.object({
       /** Selo do botão da página 404. */
       homeTag: z.string().min(1).nullable().default("INÍCIO"),
       notFoundTitle: z.string().min(1).default("Essa caixa\nestá vazia."),
+      /** Palavra para "cardápio" nas mensagens ("Nenhum item no cardápio"). */
+      menuNoun: z.string().min(1).default("cardápio"),
+      menuEmpty: z.string().min(1).default("O cardápio ainda está sendo preparado."),
+      searchAria: z.string().min(1).default("Buscar no cardápio"),
+      /** Link "Montar uma encomenda" do contato. */
+      builderLink: z.string().min(1).default("Montar uma encomenda"),
+      builderAria: z.string().min(1).default("Montar encomenda"),
+      /** Rótulos das linhas do contato e do campo de retirada/entrega do montador. */
+      contactFromLabel: z.string().min(1).default("De"),
+      contactHoursLabel: z.string().min(1).default("Horário de atendimento"),
+      contactDeliveryLabel: z.string().min(1).default("Retirada / entrega / área"),
+      contactOrderLabel: z.string().min(1).default("Pedido"),
+      /** Em minúsculas, entra em "Faltam: ..." e "Escolha ..."; a legenda do campo a põe em maiúscula. */
+      fulfillmentLabel: z.string().min(1).default("retirada ou entrega"),
+      /** Texto curto sob o título de cada categoria no cardápio (ex.: entrega e pagamento). Nulo = sem texto. */
+      categoryAside: optText,
       /** Nota discreta nos itens sem foto real (ex.: "Ilustração; fotos reais em breve"). Nulo = sem nota. */
       illustrationNote: optText,
     })

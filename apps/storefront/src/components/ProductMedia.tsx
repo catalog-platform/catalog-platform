@@ -42,7 +42,7 @@ export function ProductMedia({ product, art, color, illustrations = true, quiet 
           ref={ref}
           src={publicUrl(image.url)}
           srcSet={image.sources.length ? image.sources.map((s) => `${publicUrl(s.url)} ${s.width}w`).join(", ") : undefined}
-          sizes={image.sources.length ? "(min-width: 640px) 18rem, 86vw" : undefined}
+          sizes={image.sources.length ? "(min-width: 640px) 28rem, 60vw" : undefined}
           alt={image.alt}
           loading="lazy"
           decoding="async"

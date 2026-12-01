@@ -107,6 +107,8 @@ export function filterMenu(config: SiteConfig, filter: Partial<MenuFilter> = EMP
 export interface ItemNoun {
   singular: string;
   plural: string;
+  /** Palavra para "cardápio" ("Nenhum sabor no cardápio"); padrão "cardápio". */
+  menu?: string;
 }
 export const DEFAULT_ITEM_NOUN: ItemNoun = { singular: "sabor", plural: "sabores" };
 
@@ -120,7 +122,7 @@ export function resultSummary(count: number, q: string, categoryName: string | n
   const query = cleanQuery(q);
   if (count === 0) {
     if (query) return `Nenhum ${noun.singular} encontrado para "${query}"${categoryName ? ` em ${categoryName}` : ""}`;
-    return categoryName ? `Nenhum ${noun.singular} em ${categoryName}` : `Nenhum ${noun.singular} no cardápio`;
+    return categoryName ? `Nenhum ${noun.singular} em ${categoryName}` : `Nenhum ${noun.singular} no ${noun.menu ?? "cardápio"}`;
   }
   const parts = [saborCount(count, noun)];
   if (categoryName) parts.push(`em ${categoryName}`);

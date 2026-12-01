@@ -4,7 +4,7 @@ import type { SiteConfig } from "@/site-config/schema";
 import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
-import { GlowTray, Lotus } from "./glow-art";
+import { GlowTray, HeroPhoto, Lotus } from "./glow-art";
 import { WhatsAppButton } from "./WhatsAppButton";
 
 /** Título em várias linhas ("\n" no texto vira quebra). */
@@ -65,6 +65,7 @@ export function Hero({ config }: { config: SiteConfig }) {
       </div>
       {hero.tray && (
         <div className="bandeja-wrap">
+          {glow && hero.image && <HeroPhoto image={hero.image} caption={hero.image.caption} />}
           {glow ? (
             <GlowTray cells={hero.tray.cells} fillings={effectiveFillings(config)} ariaLabel={hero.tray.ariaLabel} ribbon={hero.ribbon} />
           ) : (
@@ -176,10 +177,10 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
   const { contact, identity, hero, sections } = config;
   const pending = config.isDemo ? "Pendente de aprovação" : null;
   const rows: { label: string; value: string | null; big?: boolean }[] = [
-    { label: "De", value: identity.displayName, big: true },
+    { label: config.labels.contactFromLabel, value: identity.displayName, big: true },
     { label: "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
-    { label: "Horário de atendimento", value: contact.hours ?? pending },
-    { label: "Retirada / entrega / área", value: contact.deliveryInfo ?? pending },
+    { label: config.labels.contactHoursLabel, value: contact.hours ?? pending },
+    { label: config.labels.contactDeliveryLabel, value: contact.deliveryInfo ?? pending },
     { label: "Endereço", value: contact.publicAddress },
   ];
   return (
@@ -197,7 +198,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
             </div>
           ))}
         <div className="w">
-          <dt>Pedido</dt>
+          <dt>{config.labels.contactOrderLabel}</dt>
           <dd className="go">
             <WhatsAppButton
               e164={contact.whatsappE164}
@@ -207,7 +208,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
               tag={config.labels.whatsappTag}
             />
             <Link className="link-sub" href="/encomendar">
-              Montar uma encomenda
+              {config.labels.builderLink}
             </Link>
             <span>O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</span>
             <div className="barras" aria-hidden="true" />
