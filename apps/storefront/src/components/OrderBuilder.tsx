@@ -117,6 +117,33 @@ interface Boot {
 }
 const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false, resolved: null, badVariant: false, needVariant: null, incomplete: false, hasParams: false, nextQty: 0 };
 const storageKey = (config: SiteConfig) => `catalog-order:${config.tenantKey}`;
+const appliedKey = (config: SiteConfig) => `catalog-applied:${config.tenantKey}`;
+/** Id da entrada atual do histórico (Navigation API); igual ao recarregar e ao voltar (Back) à mesma entrada. Nulo sem suporte. */
+function entryId(): string | null {
+  try {
+    return (window as unknown as { navigation?: { currentEntry?: { id?: string } } }).navigation?.currentEntry?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+function readApplied(config: SiteConfig): string[] {
+  try {
+    const raw = window.sessionStorage.getItem(appliedKey(config));
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function markApplied(config: SiteConfig) {
+  const id = entryId();
+  if (!id) return;
+  try {
+    window.sessionStorage.setItem(appliedKey(config), JSON.stringify([...readApplied(config).filter((x) => x !== id), id].slice(-30)));
+  } catch {
+    // sem armazenamento: vale só a marca no estado do histórico
+  }
+}
 
 function readStorage(config: SiteConfig): string | null {
   try {
@@ -137,7 +164,8 @@ function readBoot(config: SiteConfig): Boot {
   const params = new URLSearchParams(window.location.search);
   // Esta entrada do histórico já somou o item da URL (marca gravada no estado do histórico): recarregar ou voltar
   // (Back) com ?sabor= ainda na barra de endereço não soma de novo.
-  const applied = (window.history.state as { catalogOrderApplied?: boolean } | null)?.catalogOrderApplied === true;
+  const id = entryId();
+  const applied = (window.history.state as { catalogOrderApplied?: boolean } | null)?.catalogOrderApplied === true || (id !== null && readApplied(config).includes(id));
   const flavor = applied ? null : params.get("sabor");
   const variant = applied ? null : params.get("variante");
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
@@ -247,14 +275,16 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     if (!persist) return;
     const params = new URLSearchParams(window.location.search);
     if (!params.has("sabor") && !params.has("variante")) return;
-    // 1) Marca JÁ esta entrada do histórico como aplicada (sem mexer na URL, então sem disputar com o roteador do Next):
-    // recarregar ou voltar (Back) enquanto ?sabor= ainda está na barra não soma o item de novo.
+    // 1) Marca esta entrada do histórico como aplicada (id da entrada em sessionStorage + estado do histórico, sem mexer
+    // na URL, então sem disputar com o roteador do Next): recarregar ou voltar (Back) enquanto ?sabor= ainda está na
+    // barra não soma o item de novo. O id é o que o Next não reescreve; o estado do histórico cobre navegadores sem a API.
     // O Next reescreve o estado do histórico (HistoryUpdater) no mesmo efeito de montagem, depois do nosso: a marca
     // vai num timeout 0, quando esses efeitos já rodaram, e parte do estado ATUAL (com o que o Next acabou de gravar).
     const mark = boot.hasParams
       ? setTimeout(() => {
           window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, "");
           appliedRef.current = true;
+          markApplied(config);
           writeStorage(config, stateRef.current);
         }, 0)
       : undefined;
