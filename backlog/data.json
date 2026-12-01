@@ -805,6 +805,38 @@
       "completedAt": null,
       "evidence": [],
       "blockedReason": null
+    },
+    {
+      "id": "F4-05",
+      "phase": "F4",
+      "title": "Site Nicoleli Glow (demo)",
+      "description": "Segundo tenant da plataforma: loja de maquiagem em Blumenau/SC, mesmas rotas e componentes das empadas, so config e tokens (familia visual glow). Demonstracao: isDemo=true e publishable=false.",
+      "status": "in_progress",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [],
+      "acceptance": [
+        "mesmas rotas (/, /cardapio, /encomendar, /contato) e montador por WhatsApp, sem fork de codigo",
+        "paleta, fontes e textos proprios, contraste AA validado em teste",
+        "so dados reais do briefing e das fotos do cliente; nada inventado",
+        "empadas e fixtures existentes continuam verdes",
+        "gate de UI mobile/desktop com imagens lidas",
+        "aprovacao comercial da cliente (pendente)"
+      ],
+      "branch": "feat/nicoleli-glow-site",
+      "commit": "75a242c",
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [
+        "30/11/2026, branch feat/nicoleli-glow-site (push feito, sem PR): familia visual glow, labels/order.scheduling/variants.swatch/images.sources configuraveis com padrao das empadas, site-config.example.json, fotos reais do cliente em webp (sem retoque; embalagem com marca de terceiro nao usada), pagamento dinheiro ou PIX, SEO definido, script tenant.mjs (build, start, dev, static), servidor e2e 3106.",
+        "Executado: tsc e eslint sem erros; vitest 245/245 (13 arquivos, 19 testes novos do tenant: schema, tema/contraste, mensagem de WhatsApp, fotos, SEO); build preview das empadas e do tenant ok; CATALOG_ENV=production no tenant falha como esperado (isDemo, publishable=false, placeholders, canonicalUrl).",
+        "Playwright (desktop 1440 + mobile 390, axe): suite completa 780 passed, 1 skipped, 5 falhas das empadas causadas por regressao minha ('Escolha os sabores' sem o artigo, corrigida em 75a242c); rodada seguinte de montador-refinos, pedido e nicoleli-glow: 126 passed. A suite completa nao foi reexecutada inteira depois da correcao.",
+        "node scripts/mobile-audit.mjs (320, 360, 390, 412 e 768 px, fonte 100% e 160%, 4 rotas): 0 achados bloqueantes/altos; imagens lidas em lotes de 4. Achados reais corrigidos: leque da home vazando 4 px a 390 px, marca sobre o botao Menu a 320 px com fonte 160%, fichas e pilulas com texto em varias linhas. Nao feito: revisao independente (mobile-qa, a11y-qa, visual-critic) e aceite da cliente.",
+        "Export estatico gerado (nao publicado): apps/storefront/out-nicoleli, basePath /nicoleli-glow-previews, sem o brand/ das empadas; servido localmente sob o subcaminho: 4 paginas e 4 fotos com 200, 0 erros de console.",
+        "Pendente: quantidades (pecas do kit, pincéis por saquinho), terminais e horarios de entrega, confirmacao das cores dos pincéis (foto mostra cinza/verde-claro, azul, coral e bege-rosado; anuncio listava 4), logo (opcional), dominio nicoleliglow.com.br (nao registrado), aprovacao comercial."
+      ],
+      "blockedReason": null
     }
   ]
 }
