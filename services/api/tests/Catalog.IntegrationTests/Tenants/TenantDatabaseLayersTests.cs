@@ -236,6 +236,7 @@ public sealed class TenantDatabaseLayersTests(DatabaseFixture db)
         "FUNCTION|catalog_app|can_write|EXECUTE",
         "FUNCTION|catalog_app|current_tenant_id|EXECUTE",
         "FUNCTION|catalog_app|current_user_id|EXECUTE",
+        "FUNCTION|catalog_app|cancel_grant|EXECUTE",
         "FUNCTION|catalog_app|is_platform_operator|EXECUTE",
         "FUNCTION|catalog_app|request_grant|EXECUTE",
         "POLICY|audit_log|a_ins",

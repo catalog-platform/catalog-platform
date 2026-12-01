@@ -128,6 +128,7 @@ app.MapV1Endpoints();
 app.MapPublicSiteEndpoints();
 app.MapSessionEndpoints();
 app.MapPasswordAndMfaEndpoints();
+app.MapPlatformEndpoints();
 app.MapTenantMemberEndpoints();
 
 foreach (var contributor in app.Services.GetServices<IEndpointContributor>())

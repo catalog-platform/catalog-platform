@@ -49,6 +49,7 @@ public sealed class AuthAbuseLimiter(TimeProvider time, AuthOptions options)
     private readonly FixedWindowRateLimiter _resetConfirm = new(time, 100_000);
     private readonly FixedWindowRateLimiter _twoFactor = new(time, 100_000);
     private readonly FixedWindowRateLimiter _lockNotice = new(time, 100_000);
+    private readonly FixedWindowRateLimiter _mutations = new(time, 100_000);
 
     public bool TryAcquireResetRequest(string origin, out TimeSpan retryAfter) =>
         _resetIp.TryAcquire(origin, options.Reset.RequestsPerIpPerHour, Hour, out retryAfter);
@@ -62,6 +63,10 @@ public sealed class AuthAbuseLimiter(TimeProvider time, AuthOptions options)
 
     public bool TryAcquireTwoFactor(string origin, out TimeSpan retryAfter) =>
         _twoFactor.TryAcquire(origin, options.TwoFactor.PerOriginPerMinute, Minute, out retryAfter);
+
+    /// <summary>Mutação administrativa de um usuário (papel, remoção, grants): janela de 1 min por usuário.</summary>
+    public bool TryAcquireMutation(Guid userId, out TimeSpan retryAfter) =>
+        _mutations.TryAcquire(userId.ToString("N"), options.Mutations.PerUserPerMinute, Minute, out retryAfter);
 
     public bool TryAcquireLockNotice(string identifierKey) =>
         _lockNotice.TryAcquire(identifierKey, options.Email.LockNoticesPerIdentifierPerHour, Hour, out _);

@@ -56,6 +56,29 @@ internal sealed class TestEndpoints : IEndpointContributor
             return Results.Ok();
         }).ExcludeFromDescription();
 
+        // Sonda de modo de banco (S5b): pede escrita ao ITenantUnitOfWork e devolve o transaction_read_only que o BANCO viu.
+        endpoints.MapGet("/api/v1/tenant/__mode-probe", async (Catalog.Application.Persistence.ITenantUnitOfWork uow, Catalog.Infrastructure.Persistence.TenantDbContext db, CancellationToken ct) =>
+            Results.Ok(new
+            {
+                readOnly = await uow.ExecuteAsync(
+                    Catalog.Application.Persistence.AccessMode.Write,
+                    async token => (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                        Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.SqlQueryRaw<string>(db.Database, "SELECT current_setting('transaction_read_only') AS \"Value\""), token))[0],
+                    ct),
+            }))
+            .RequireTenantPermission(Catalog.Application.Tenants.Permissions.MembersRead).ExcludeFromDescription();
+
+        // Operador COM mfa_at_utc e com um grant_id ARBITRÁRIO no ticket (S5b): o middleware tem de reler o grant e recusar o que não vale.
+        endpoints.MapGet("/__test/grant-session/{id:guid}/{tenantId:guid}/{grantId:guid}", async (Guid id, Guid tenantId, Guid grantId, HttpContext context) =>
+        {
+            var users = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Catalog.Infrastructure.Identity.AppUser>>();
+            var user = (await users.FindByIdAsync(id.ToString()))!;
+            var sessions = context.RequestServices.GetRequiredService<Catalog.Infrastructure.Identity.SessionService>();
+            await sessions.SignInAsync(context, user, context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
+            await sessions.ActivateGrantAsync(context, tenantId, grantId);
+            return Results.Ok();
+        }).ExcludeFromDescription();
+
         // Ticket FORJADO de operador sem mfa_at_utc: o validador precisa recusá-lo (defesa em profundidade).
         endpoints.MapGet("/__test/operator-session-nomfa/{id:guid}", async (Guid id, HttpContext context) =>
         {

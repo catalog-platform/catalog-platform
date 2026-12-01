@@ -87,6 +87,7 @@ public static class AuthRegistration
         services.TryAddScoped<SecurityNotifier>();
         services.TryAddScoped<MfaService>();
         services.TryAddScoped<PasswordResetService>();
+        services.TryAddScoped<Catalog.Infrastructure.Platform.PlatformGrantService>();
         services.TryAddScoped<IAuthEventWriter, NpgsqlAuthEventWriter>();
         services.TryAddScoped<LoginService>();
         services.TryAddScoped<SessionService>();

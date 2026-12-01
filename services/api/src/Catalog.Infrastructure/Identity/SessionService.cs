@@ -205,6 +205,38 @@ public sealed class SessionService(
             }
 
             identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenantId.ToString()));
+
+            // Escolher um tenant por MEMBERSHIP sai do acesso por grant: o claim do grant não sobrevive (S5b).
+            foreach (var grant in identity.FindAll(SessionClaims.GrantId).ToArray())
+            {
+                identity.RemoveClaim(grant);
+            }
+        }).ConfigureAwait(false);
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Ativa o acesso do operador por grant: grava <c>active_tenant</c> e <c>grant_id</c> no ticket (reemitido; a expiração absoluta e o
+    /// <c>mfa_at_utc</c> NÃO reiniciam). Chamar só depois de validar o grant (aprovado, dentro da janela, do próprio operador).
+    /// </summary>
+    public async Task<Result> ActivateGrantAsync(HttpContext http, Guid tenantId, Guid grantId)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var user = await users.GetUserAsync(http.User).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Result.Fail(ErrorCatalog.Get(ErrorCodes.AuthSessionExpired));
+        }
+
+        await ReissueAsync(http, user, identity =>
+        {
+            foreach (var old in identity.FindAll(SessionClaims.ActiveTenant).Concat(identity.FindAll(SessionClaims.GrantId)).ToArray())
+            {
+                identity.RemoveClaim(old);
+            }
+
+            identity.AddClaim(new Claim(SessionClaims.ActiveTenant, tenantId.ToString()));
+            identity.AddClaim(new Claim(SessionClaims.GrantId, grantId.ToString()));
         }).ConfigureAwait(false);
         return Result.Ok();
     }
