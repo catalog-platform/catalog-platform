@@ -176,9 +176,16 @@ test("cardápio: fotos lado a lado com a mesma altura e moldura uniforme", async
     await expect(imgs.nth(1)).toBeVisible();
     await page.waitForFunction((sel) => Array.from(document.querySelectorAll<HTMLImageElement>(sel)).every((i) => i.complete && i.naturalWidth > 0), `${id} .pm img`);
     const [a, b] = [await imgs.nth(0).boundingBox(), await imgs.nth(1).boundingBox()];
-    expect(Math.abs(a!.height - b!.height), id).toBeLessThanOrEqual(2);
-    expect(Math.abs(a!.y - b!.y), id).toBeLessThanOrEqual(2);
-    expect(b!.x).toBeGreaterThan(a!.x + a!.width); // lado a lado, não empilhadas
+    const narrow = (page.viewportSize()?.width ?? 1440) < 480;
+    if (narrow) {
+      // celular estreito: empilham, a primeira com a largura da coluna (nada de miniaturas de ~160 px)
+      expect(b!.y, id).toBeGreaterThan(a!.y + a!.height);
+      expect(a!.width, id).toBeGreaterThan(250);
+    } else {
+      expect(Math.abs(a!.height - b!.height), id).toBeLessThanOrEqual(2);
+      expect(Math.abs(a!.y - b!.y), id).toBeLessThanOrEqual(2);
+      expect(b!.x, id).toBeGreaterThan(a!.x + a!.width); // lado a lado, não empilhadas
+    }
   }
   await expect(page.locator(".cat-aside").first()).toContainText("terminais de ônibus de Blumenau/SC");
   expect(await noOverflow(page)).toBe(true);

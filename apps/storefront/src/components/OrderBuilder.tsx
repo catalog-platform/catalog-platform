@@ -244,9 +244,11 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     if (!params.has("sabor") && !params.has("variante")) return;
     // 1) Marca JÁ esta entrada do histórico como aplicada (sem mexer na URL, então sem disputar com o roteador do Next):
     // recarregar ou voltar (Back) enquanto ?sabor= ainda está na barra não soma o item de novo.
-    if (boot.hasParams) {
-      window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, "");
-    }
+    // O Next reescreve o estado do histórico (HistoryUpdater) no mesmo efeito de montagem, depois do nosso: a marca
+    // vai num timeout 0, quando esses efeitos já rodaram, e parte do estado ATUAL (com o que o Next acabou de gravar).
+    const mark = boot.hasParams
+      ? setTimeout(() => window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, ""), 0)
+      : undefined;
     params.delete("sabor");
     params.delete("variante");
     const qs = params.toString();
@@ -256,7 +258,10 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     // preservado: 10 de 180). Esperar a navegação assentar (400 ms) evitou as duas falhas (0 de 180); a marca do passo 1
     // é o que garante que, nesse intervalo, nada some de novo.
     const id = setTimeout(() => window.history.replaceState(null, "", url), 400);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      clearTimeout(mark);
+    };
   }, [persist, boot.hasParams]);
   // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
   useEffect(() => {
