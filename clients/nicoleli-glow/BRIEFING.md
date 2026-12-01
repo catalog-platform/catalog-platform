@@ -12,7 +12,7 @@ Fonte: `referencias/anuncio-pinceis.webp`, `referencias/anuncio-kit-completo.web
 
 | Item | Dado | Observação |
 |---|---|---|
-| Marca | Nicoleli Glow | Perfil do Instagram usa `nicoleli.glow`, mas a bio diz "Loja/ Cassia Glow" e o avatar traz "Cassia Glow". **Confirmar qual é o nome oficial.** |
+| Marca | Nicoleli Glow | **Nome oficial decidido pela proprietária do projeto (30/11/2026): "Nicoleli Glow".** O perfil do Instagram (`nicoleli.glow`) ainda mostra "Cassia Glow" na bio e no avatar; a cliente pode querer alinhar. "Cassia Glow" não aparece no site |
 | Pincéis de maquiagem | R$ 9,00 cada | 4 cores no anúncio: verde-sálvia, azul, coral/pêssego, bege-acinzentado. Cada kit vem em saquinho com tira. Quantidade de pincéis por kit **não informada** |
 | Kit completo de maquiagem | R$ 38,00 | Visível no anúncio: faixa/tiara de felpa com laço, 2 pulseiras de felpa, esponjinhas gota, esponjinhas pequenas, puffs triangulares, esponja de limpeza, pincéis rosa. **Contagem de cada peça não informada, não inventar** |
 | WhatsApp | (47) 98916-5299 | Nos dois anúncios |
@@ -21,7 +21,7 @@ Fonte: `referencias/anuncio-pinceis.webp`, `referencias/anuncio-kit-completo.web
 | Instagram | @nicoleli.glow | |
 
 ## Pendências para a cliente (bloqueiam produção, F1-11 equivalente)
-1. Nome oficial: Nicoleli Glow ou Cassia Glow (ou os dois, e como).
+1. ~~Nome oficial~~ Resolvida: Nicoleli Glow (30/11/2026). Pendente só avisar a cliente de que o Instagram ainda mostra "Cassia Glow".
 2. Logo/marca em arquivo (o logotipo do anúncio é uma folha de lótus dourada com "Nicoleli Glow" em serifada; precisa do original autorizado).
 3. **Fotos reais dos produtos.** As imagens dos anúncios parecem ilustrações geradas; não usar como foto de produto no site sem confirmar. Hoje o site usa ilustração própria com fallback.
 4. Catálogo completo: outros itens além de pincéis e kit? Preços de cada um; se o kit tem variações; estoque (disponível ou sob encomenda).

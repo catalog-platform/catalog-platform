@@ -1,0 +1,180 @@
+{
+  "$comment": "Demonstracao do segundo tenant (Nicoleli Glow). Dados reais so os dos anuncios da cliente (BRIEFING.md): precos, WhatsApp, cidade e entrega pelos terminais. isDemo=true e publishable=false ate a aprovacao da cliente; pendentes: logo autorizado, fotos reais, terminais/dias/horarios, pagamento, minimo, SEO final e dominio.",
+  "schemaVersion": 1,
+  "isDemo": true,
+  "publishable": false,
+  "tenantKey": "nicoleli-glow-exemplo",
+  "identity": {
+    "displayName": "Nicoleli Glow",
+    "tagline": "[TEXTO APROVADO — PENDENTE]"
+  },
+  "theme": {
+    "family": "glow",
+    "colors": {
+      "primary": "#4F1128",
+      "secondary": "#8A1F44",
+      "background": "#FBEEEA",
+      "text": "#4F1128",
+      "accent": "#A3274F",
+      "surfaceDark": "#6B1736",
+      "paper": "#FFFAF6",
+      "highlight": "#D3AE69",
+      "sand": "#F5DCD8",
+      "fillings": ["#8FA58A", "#5BA3BE", "#EE8A6B", "#B3A99C"]
+    },
+    "logoUrl": null,
+    "heroImageUrl": null,
+    "fontHeading": "Playfair Display",
+    "fontBody": "Nunito Sans"
+  },
+  "navigation": [
+    { "label": "Início", "href": "/" },
+    { "label": "Produtos", "href": "/cardapio" },
+    { "label": "Pedir", "href": "/encomendar" },
+    { "label": "Contato", "href": "/contato" }
+  ],
+  "contact": {
+    "whatsappE164": "5547989165299",
+    "instagramUrl": "https://www.instagram.com/nicoleli.glow/",
+    "publicAddress": null,
+    "hours": null,
+    "orderMethod": "WHATSAPP_CONTACT_ONLY",
+    "deliveryInfo": "Entrega facilitada pelos terminais de ônibus de Blumenau/SC. Quais terminais, dias e horários: a confirmar."
+  },
+  "hero": {
+    "kicker": "Maquiagem em Blumenau/SC",
+    "titleLines": ["Pincéis e kits", "para a sua make"],
+    "lede": "Pincéis em quatro cores e um kit completo para a rotina de beleza. Escolha, monte o pedido aqui e envie pelo WhatsApp.",
+    "ctaLabel": "Montar meu pedido",
+    "ctaDisabledNote": "ativa quando o número for aprovado",
+    "secondaryLabel": "Ver os produtos",
+    "illustrationCaption": "Ilustração própria, não é foto do produto. Fotos reais em breve.",
+    "ribbon": "Pincéis a R$ 9,00 cada",
+    "stamp": null,
+    "tray": {
+      "cells": [0, 1, 2, 3],
+      "emptyLabel": null,
+      "ariaLabel": "Ilustração de quatro saquinhos de pincéis, nas cores verde-sálvia, azul, coral e bege-acinzentado"
+    }
+  },
+  "sections": {
+    "menu": {
+      "heading": "Pincéis\ne kits",
+      "intro": "Escolha o item e a cor. O pedido sai pelo WhatsApp.",
+      "note": "Demonstração: preços e itens vieram dos anúncios da cliente e ainda serão confirmados.",
+      "showExamplePrices": false
+    },
+    "order": { "heading": "Como pedir" },
+    "builder": { "heading": "Monte seu\npedido", "intro": "Escolha os itens e as cores, diga como quer receber e envie pelo WhatsApp." },
+    "contact": { "heading": "Contato e\npedidos" }
+  },
+  "labels": {
+    "itemSingular": "item",
+    "itemPlural": "itens",
+    "searchLabel": "Buscar produto",
+    "searchPlaceholder": "Ex.: pincel",
+    "categoryCta": "Pedir estes itens",
+    "orderTag": null,
+    "whatsappTag": null,
+    "homeTag": null,
+    "notFoundTitle": "Esta página\nnão está aqui.",
+    "illustrationNote": "Ilustração própria. Fotos reais em breve."
+  },
+  "order": {
+    "comandaLabel": "Passo a passo",
+    "steps": [
+      { "title": "Escolha", "text": "Veja os pincéis e o kit e decida o que levar." },
+      { "title": "Monte o pedido", "text": "Informe as quantidades e, nos pincéis, a cor." },
+      { "title": "Envie pelo WhatsApp", "text": "A mensagem já sai pronta. Disponibilidade e entrega se combinam na conversa." }
+    ],
+    "messageHeading": "Mensagem de exemplo",
+    "messageLines": [
+      "Olá! Quero pedir na Nicoleli Glow:",
+      "2 × Pincéis de maquiagem (coral)",
+      "1 × Kit completo de maquiagem",
+      "Como receber: entrega em terminal de ônibus"
+    ],
+    "caption": null,
+    "whatsappLabel": "Enviar pelo WhatsApp",
+    "unitNoun": { "singular": "item", "plural": "itens", "oneText": "um item" },
+    "scheduling": "none",
+    "fulfillmentOptions": [
+      {
+        "key": "terminal-onibus",
+        "label": "Entrega em terminal de ônibus (terminal a combinar)",
+        "messageLabel": "Entrega em terminal de ônibus de Blumenau/SC (terminal a combinar)"
+      }
+    ]
+  },
+  "boxSizes": [],
+  "categories": [
+    {
+      "key": "pinceis",
+      "name": "Pincéis",
+      "sortOrder": 10,
+      "active": true,
+      "description": "Quatro cores para combinar com a sua rotina.",
+      "layout": "saquinhos",
+      "illustration": "saquinho"
+    },
+    {
+      "key": "kits",
+      "name": "Kit completo",
+      "sortOrder": 20,
+      "active": true,
+      "description": "Tudo para a rotina de beleza em um só kit.",
+      "layout": "saquinhos",
+      "illustration": "kit"
+    }
+  ],
+  "products": [
+    {
+      "key": "pinceis-maquiagem",
+      "name": "Pincéis de maquiagem",
+      "slug": "pinceis-maquiagem",
+      "description": "Vêm em saquinho, em quatro cores para escolher.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#8FA58A",
+      "categoryKeys": ["pinceis"],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Pincéis de maquiagem",
+      "variants": [
+        { "key": "verde-salvia", "label": "Verde-sálvia", "descriptor": "verde-sálvia", "priceCents": 900, "swatch": "#8FA58A", "unitLabel": "unidade" },
+        { "key": "azul", "label": "Azul", "descriptor": "azul", "priceCents": 900, "swatch": "#5BA3BE", "unitLabel": "unidade" },
+        { "key": "coral", "label": "Coral", "descriptor": "coral", "priceCents": 900, "swatch": "#EE8A6B", "unitLabel": "unidade" },
+        { "key": "bege-acinzentado", "label": "Bege-acinzentado", "descriptor": "bege-acinzentado", "priceCents": 900, "swatch": "#B3A99C", "unitLabel": "unidade" }
+      ]
+    },
+    {
+      "key": "kit-completo-maquiagem",
+      "name": "Kit completo de maquiagem",
+      "slug": "kit-completo-maquiagem",
+      "description": "Faixa de felpa com laço, pulseiras de felpa, esponjinhas, puffs triangulares, esponja de limpeza e pincéis rosa.",
+      "priceCents": 3800,
+      "unitLabel": "kit",
+      "imageUrl": null,
+      "fillingColor": "#F2A7BB",
+      "categoryKeys": ["kits"],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Kit completo de maquiagem",
+      "variants": []
+    }
+  ],
+  "seo": {
+    "title": "Nicoleli Glow · Pincéis e kits de maquiagem em Blumenau/SC",
+    "description": "Pincéis de maquiagem em quatro cores e kit completo, com pedido pelo WhatsApp e entrega pelos terminais de ônibus de Blumenau/SC.",
+    "pages": {
+      "cardapio": { "title": "Pincéis e kits · Nicoleli Glow", "description": "Pincéis de maquiagem a R$ 9,00 e kit completo a R$ 38,00, em Blumenau/SC." },
+      "encomendar": { "title": "Montar pedido · Nicoleli Glow", "description": "Escolha os itens e envie o pedido pelo WhatsApp." },
+      "contato": { "title": "Contato · Nicoleli Glow", "description": "WhatsApp e entrega pelos terminais de ônibus de Blumenau/SC." }
+    },
+    "shareImageUrl": null,
+    "canonicalUrl": null
+  }
+}

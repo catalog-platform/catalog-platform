@@ -4,6 +4,7 @@ import type { SiteConfig } from "@/site-config/schema";
 import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
+import { GlowTray, Lotus } from "./glow-art";
 import { WhatsAppButton } from "./WhatsAppButton";
 
 /** Título em várias linhas ("\n" no texto vira quebra). */
@@ -28,9 +29,11 @@ function ExampleBadge({ config }: { config: SiteConfig }) {
 export function Hero({ config }: { config: SiteConfig }) {
   const { hero } = config;
   const lines = heroTitleLines(config);
+  const glow = config.theme.family === "glow";
   return (
     <section className="tampa" aria-labelledby="hero-title">
       <div className="txt-h">
+        {glow && <Lotus className="lotus" />}
         {hero.kicker && (
           <p className="kicker">
             {hero.kicker} <ExampleBadge config={config} />
@@ -49,7 +52,7 @@ export function Hero({ config }: { config: SiteConfig }) {
         {hero.lede && <p className="lede">{hero.lede}</p>}
         <div className="cta-row">
           <Link className="etiqueta-btn" href="/encomendar">
-            <i aria-hidden="true">PEDIDO</i>
+            {config.labels.orderTag && <i aria-hidden="true">{config.labels.orderTag}</i>}
             <span>{hero.ctaLabel}</span>
           </Link>
           <Link className="link-sub" href="/cardapio">
@@ -62,14 +65,18 @@ export function Hero({ config }: { config: SiteConfig }) {
       </div>
       {hero.tray && (
         <div className="bandeja-wrap">
-          <Tray
-            cells={hero.tray.cells}
-            fillings={effectiveFillings(config)}
-            ariaLabel={hero.tray.ariaLabel}
-            emptyLabel={hero.tray.emptyLabel}
-            ribbon={hero.ribbon}
-            stamp={hero.stamp}
-          />
+          {glow ? (
+            <GlowTray cells={hero.tray.cells} fillings={effectiveFillings(config)} ariaLabel={hero.tray.ariaLabel} ribbon={hero.ribbon} />
+          ) : (
+            <Tray
+              cells={hero.tray.cells}
+              fillings={effectiveFillings(config)}
+              ariaLabel={hero.tray.ariaLabel}
+              emptyLabel={hero.tray.emptyLabel}
+              ribbon={hero.ribbon}
+              stamp={hero.stamp}
+            />
+          )}
           {hero.illustrationCaption && <p className="legenda">{hero.illustrationCaption}</p>}
         </div>
       )}
@@ -153,7 +160,7 @@ export function Order({ config, as: H = "h2" }: { config: SiteConfig; as?: Eleme
               <p key={i}>{l}</p>
             ))}
           </div>
-          {order.caption && trayCells.length > 0 && (
+          {order.caption && trayCells.length > 0 && config.theme.family !== "glow" && (
             <div className="caixa-fechada">
               <Tray cells={trayCells} fillings={effectiveFillings(config)} ariaLabel="" small />
               <p>{order.caption}</p>
@@ -197,6 +204,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
               message={orderMessageText(config)}
               label="Chamar no WhatsApp"
               disabledNote={hero.ctaDisabledNote}
+              tag={config.labels.whatsappTag}
             />
             <Link className="link-sub" href="/encomendar">
               Montar uma encomenda

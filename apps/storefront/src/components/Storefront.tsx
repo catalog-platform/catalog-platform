@@ -9,9 +9,11 @@ import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
+import { GlowDefs } from "./caixa-carimbo/glow-art";
 import { BuilderHeading, ContactLabel, Hero, Order } from "./caixa-carimbo/sections";
 import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
+import "./caixa-carimbo/glow.css";
 
 /** Páginas do site. Rotas estáveis: / , /cardapio , /encomendar , /contato (docs/25). */
 export type StorefrontPage = "home" | "menu" | "order" | "contact";
@@ -21,7 +23,7 @@ export type StorefrontPage = "home" | "menu" | "order" | "contact";
  * theme.family e a página de `page`. Casca (skip-link, banner, cabeçalho, rodapé) é comum a todas.
  */
 export function Storefront({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
-  const cc = config.theme.family === "caixa-carimbo";
+  const cc = config.theme.family !== "generic";
   return (
     <SiteShell config={config}>
       {cc ? <CaixaCarimboPage config={config} page={page} /> : <GenericPage config={config} page={page} />}
@@ -31,11 +33,12 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
 
 /** Casca do site (skip-link, faixa de demonstração, cabeçalho com menu, rodapé): usada pelas páginas e pela 404 (não há loading.tsx: ele deixava o conteúdo do HTML estático em fallback de Suspense, visível só com JavaScript). */
 export function SiteShell({ config, children }: { config: SiteConfig; children: ReactNode }) {
-  const cc = config.theme.family === "caixa-carimbo";
+  const glow = config.theme.family === "glow";
+  const cc = config.theme.family !== "generic";
   const { identity, navigation } = config;
   return (
-    <div className={cc ? "site cc" : "site"} style={themeVars(config)}>
-      {cc && <IllustrationDefs />}
+    <div className={glow ? "site cc glow" : cc ? "site cc" : "site"} style={themeVars(config)}>
+      {glow ? <GlowDefs /> : cc && <IllustrationDefs />}
       <a className="skip-link" href="#conteudo">
         Ir para o conteúdo
       </a>

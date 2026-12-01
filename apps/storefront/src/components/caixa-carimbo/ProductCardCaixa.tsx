@@ -6,6 +6,7 @@ import { OrderLink } from "../ProductCard";
 import { highlightParts } from "@/site-config/menu-filter";
 import { hasExplicitVariants, isOrderable, effectiveVariants } from "@/site-config/product-variants";
 import { ProductArt, type ArtKind } from "./illustration";
+import { SachetFan } from "./glow-art";
 import { ProductMedia } from "../ProductMedia";
 import { nb } from "../nobreak";
 import { VariantList } from "../VariantList";
@@ -20,7 +21,7 @@ export function Highlight({ text, terms }: { text: string; terms: readonly strin
   );
 }
 
-export type CaixaVariant = "talao" | "etiqueta" | "bandeja";
+export type CaixaVariant = "talao" | "etiqueta" | "bandeja" | "saquinho";
 
 interface Props {
   product: Product;
@@ -41,6 +42,8 @@ interface Props {
   showExample?: boolean;
   /** Ilustração de reserva da categoria (bandeja e foto que não carrega). */
   art?: ArtKind;
+  /** Nota discreta nos itens sem foto real (labels.illustrationNote). */
+  artNote?: string | null;
 }
 
 const TAG_DEFAULTS = ["#D9A441", "#8A9A4F", "#C9B07A"] as const;
@@ -61,6 +64,7 @@ export function ProductCardCaixa({
   terms = [],
   showExample = false,
   art = "empada",
+  artNote = null,
 }: Props) {
   const fill = product.fillingColor ?? DEFAULT_FILLINGS[index % DEFAULT_FILLINGS.length]!;
   const explicit = hasExplicitVariants(product);
@@ -73,6 +77,34 @@ export function ProductCardCaixa({
   // Item sem variante pedível (ex.: vaga pendente) não tem link "Pedir".
   const canOrder = !pend && effectiveVariants(product).some((v) => isOrderable(product, v));
   const link = !explicit && canOrder ? <OrderLink product={product} /> : null;
+
+  if (variant === "saquinho") {
+    // Cartão "saquinho": arte (um saquinho por cor de variante, ou a ilustração da categoria), nome, descrição, versões com preço em pílula.
+    const swatches = product.variants.filter((v) => v.status === "PUBLISHED" && v.swatch).map((v) => v.swatch as string);
+    const hasPhoto = product.images.length > 0;
+    return (
+      <li className="product sachet" id={`prod-${product.key}`} hidden={hidden} style={{ "--c": fill } as CSSProperties}>
+        <div className="sachet-art">
+          {swatches.length > 1 ? <SachetFan colors={swatches} small /> : <ProductArt kind={art} color={swatches[0] ?? fill} />}
+        </div>
+        <div className="sachet-body">
+          <h3 className={pend ? "pend-flavor" : undefined}>
+            <Highlight text={product.name} terms={terms} />
+          </h3>
+          {product.description && (
+            <p className="d">
+              <Highlight text={product.description} terms={terms} />
+            </p>
+          )}
+          {media}
+          {vars}
+          {price && <span className={prCls}>{price}</span>}
+          {link && <span className="act">{link}</span>}
+          {!hasPhoto && artNote && <p className="art-note">{artNote}</p>}
+        </div>
+      </li>
+    );
+  }
 
   if (variant === "talao") {
     return (

@@ -78,12 +78,12 @@ export function IllustrationDefs() {
   );
 }
 
-export type ArtKind = "empada" | "torta" | "quiche" | "neutra";
+export type ArtKind = "empada" | "torta" | "quiche" | "neutra" | "saquinho" | "kit";
 
 /** Ilustração de reserva de um item (empada, torta, quiche ou forma neutra) na cor do sabor. Decorativa. */
 export function ProductArt({ kind, color, className }: { kind: ArtKind; color: string; className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} style={{ "--m": color } as CSSProperties} aria-hidden="true" focusable="false" data-art={kind}>
+    <svg viewBox={kind === "saquinho" ? "0 0 100 140" : "0 0 100 100"} className={className} style={{ "--m": color } as CSSProperties} aria-hidden="true" focusable="false" data-art={kind}>
       <use href={`#cc-${kind}`} />
     </svg>
   );
