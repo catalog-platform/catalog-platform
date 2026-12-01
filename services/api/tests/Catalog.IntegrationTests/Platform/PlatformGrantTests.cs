@@ -210,6 +210,25 @@ public sealed class PlatformGrantTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Acesso_por_grant_read_roda_em_transacao_READ_ONLY_mesmo_que_o_codigo_peca_escrita()
+    {
+        await using var factory = NewFactory(db);
+        var world = await TenantHarness.CreateWorldAsync(factory, db);
+        var op = await CreateOperatorAsync(factory);
+        var browser = await LoginOperatorAsync(factory, op);
+        var grantId = await GrantIdAsync(await RequestAsync(browser, await SlugAsync(db, world.TenantA), emergency: true, minutes: 30));
+        SettleClock(factory);
+        await browser.SendAsync(HttpMethod.Post, $"/api/v1/platform/grants/{grantId}/activate");
+
+        var viaGrant = await Browser.Json(await browser.SendAsync(HttpMethod.Get, "/api/v1/tenant/__mode-probe"));
+        Assert.Equal("on", (string)viaGrant["readOnly"]!); // o código pediu Write; o banco viu READ ONLY
+
+        var owner = await TenantHarness.LoginAsync(factory, world.OwnerA);
+        var viaMembership = await Browser.Json(await owner.SendAsync(HttpMethod.Get, "/api/v1/tenant/__mode-probe"));
+        Assert.Equal("off", (string)viaMembership["readOnly"]!); // por membership a escrita segue valendo
+    }
+
+    [Fact]
     public async Task Falha_da_auditoria_nega_o_acesso_e_nenhum_dado_sai()
     {
         await using var factory = NewFactory(db, new AuthApiOptions
