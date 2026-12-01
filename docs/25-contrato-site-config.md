@@ -196,3 +196,15 @@ Só valores: nenhum campo do contrato mudou, exceto o opcional `theme.colors.san
 | `fillings[]` | `#8A9A4F` `#D9A441` `#8B5E34` `#5F6B35` | marcas das ilustrações e etiquetas | `primary` ou `paper` (o melhor) | 5,3 / 7,3 / 5,2 / 5,4 |
 
 Regras: o oliva não é usado como texto sobre o marrom escuro (2,0:1); lá o destaque é o mel. O selo da cliente (`logoUrl`, marrom sobre transparente) não é alterado; no cabeçalho escuro ele fica sobre um disco de `paper` com aro de `sand`. O demo também ajusta as cores de sabor dos produtos (`products[].fillingColor`) para tons da paleta que passam na validação de contraste.
+
+## Segundo tenant e família "glow" (Nicoleli Glow, nov/2026)
+
+O segundo cliente (loja de maquiagem, `clients/nicoleli-glow/site-config.example.json`) usa as mesmas rotas, o mesmo montador e os mesmos componentes das empadas, só com configuração e tokens próprios. Campos novos, todos opcionais e com padrão que reproduz as empadas (`schemaVersion` segue 1):
+
+- `theme.family: "glow"`: raiz `.site.cc.glow`; estilos em `src/components/caixa-carimbo/glow.css` (escopo `.cc.glow`), arte em `glow-art.tsx` (saquinho de pincéis, kit, folha de lótus, filete com coração). Na home, `hero.tray.cells` vira leque de saquinhos (cores de `theme.colors.fillings`) e `hero.ribbon` vira a pílula de preço; `hero.stamp` e `order.caption` não se aplicam.
+- `categories[].layout: "saquinhos"` e `categories[].illustration: "saquinho" | "kit"`: cartão "saquinho" com arte, versões e preço em pílula.
+- `products[].variants[].swatch` (`#RRGGBB`, opcional): bolinha de cor ao lado do nome da variante (decorativa; o nome da cor sempre aparece em texto).
+- `labels`: `itemSingular`/`itemPlural` (padrão "sabor"/"sabores"), `searchLabel`, `searchPlaceholder`, `categoryCta`, `orderTag`/`whatsappTag`/`homeTag` (selos dos botões, `null` = sem selo), `notFoundTitle`, `illustrationNote` (nota discreta nos itens sem foto real).
+- `order.scheduling: "required" | "none"` (padrão `required`): `none` remove "Para quando" (data e horário) do montador, da validação e da mensagem.
+
+Regras: contraste AA continua exigido (cada cor de `fillings` precisa passar com a tinta ou o papel; teste `tests/nicoleli-glow.test.tsx`). O tenant roda por `npm run build:nicoleli -w apps/storefront` / `start:nicoleli` (`scripts/tenant.mjs`: `SITE_CONFIG_PATH` + `NEXT_DIST_DIR=.next-nicoleli`, porta 3106 no E2E). Continua `isDemo: true` e `publishable: false`: `CATALOG_ENV=production` falha por `publishErrors`.

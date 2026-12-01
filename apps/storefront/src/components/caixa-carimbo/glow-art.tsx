@@ -37,19 +37,20 @@ export function GlowDefs() {
         </symbol>
         {/* Kit: faixa com laço, esponjas gota, puffs triangulares, disco de limpeza e pincéis rosa. */}
         <symbol id="cc-kit" viewBox="0 0 100 100">
-          <rect x="8" y="8" width="84" height="22" rx="11" fill="#F6B9CA" stroke="#D98CA3" strokeWidth="1.4" />
-          <path d="M50 19 36 10v18ZM50 19l14-9v18Z" fill="#F29BB5" stroke="#D98CA3" strokeWidth="1.2" strokeLinejoin="round" />
-          <rect x="45" y="13" width="10" height="12" rx="4" fill="#EE86A5" stroke="#D98CA3" strokeWidth="1.2" />
-          <circle cx="20" cy="50" r="10" fill="#FBE3EA" stroke="#5A1230" strokeWidth="2" />
-          <circle cx="20" cy="50" r="6" fill="#FFF7F3" opacity=".6" />
-          <path d="M40 38c5-9 13-5 13 3 0 7-6 13-12 13s-8-9-1-16Z" fill="#F7A9BE" stroke="#E58FA8" strokeWidth="1" />
-          <path d="M58 40c5-9 13-5 13 3 0 7-6 13-12 13s-8-9-1-16Z" fill="#F4B6C6" stroke="#E58FA8" strokeWidth="1" />
-          <path d="M33 66 45 58l12 9-2 10H34Z" fill="#F29BB5" stroke="#E58FA8" strokeWidth="1" strokeLinejoin="round" />
-          <path d="M60 66 72 58l12 9-2 10H61Z" fill="#F7A9BE" stroke="#E58FA8" strokeWidth="1" strokeLinejoin="round" />
-          {[38, 46, 54, 62, 70, 78].map((x, i) => (
+          <rect x="8" y="6" width="84" height="20" rx="10" fill="#F6B9CA" stroke="#D98CA3" strokeWidth="1.4" />
+          <path d="M50 16 36 8v16ZM50 16l14-8v16Z" fill="#F29BB5" stroke="#D98CA3" strokeWidth="1.2" strokeLinejoin="round" />
+          <rect x="45" y="10" width="10" height="12" rx="4" fill="#EE86A5" stroke="#D98CA3" strokeWidth="1.2" />
+          <circle cx="18" cy="44" r="9" fill="#FBE3EA" stroke="#5A1230" strokeWidth="2" />
+          <circle cx="18" cy="44" r="5" fill="#FFF7F3" opacity=".6" />
+          <path d="M36 34c5-9 13-5 13 3 0 7-6 13-12 13s-8-9-1-16Z" fill="#F7A9BE" stroke="#E58FA8" strokeWidth="1" />
+          <path d="M54 34c5-9 13-5 13 3 0 7-6 13-12 13s-8-9-1-16Z" fill="#F4B6C6" stroke="#E58FA8" strokeWidth="1" />
+          <circle cx="82" cy="42" r="6.5" fill="#F29BB5" stroke="#E58FA8" strokeWidth="1" />
+          <path d="M22 72Q30 51 38 51 46 51 54 72Q38 78 22 72Z" fill="#F29BB5" stroke="#E58FA8" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M56 72Q64 51 72 51 80 51 88 72Q72 78 56 72Z" fill="#F7A9BE" stroke="#E58FA8" strokeWidth="1" strokeLinejoin="round" />
+          {[24, 34, 44, 54, 64, 74].map((x, i) => (
             <g key={x}>
-              <rect x={x} y={82 + (i % 2)} width="2.6" height="14" rx="1.3" fill="#E8A3B6" />
-              <ellipse cx={x + 1.3} cy={80 + (i % 2)} rx="3.6" ry="5.2" fill="#F4C2CD" stroke="#D98CA3" strokeWidth=".7" />
+              <rect x={x} y={84 + (i % 2)} width="2.6" height="13" rx="1.3" fill="#E8A3B6" />
+              <ellipse cx={x + 1.3} cy={82 + (i % 2)} rx="3.6" ry="5.2" fill="#F4C2CD" stroke="#D98CA3" strokeWidth=".7" />
             </g>
           ))}
         </symbol>

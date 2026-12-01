@@ -695,3 +695,52 @@
   display: block;
   margin-top: 2px;
 }
+/* a rotação do leque não pode vazar da tela (390 px: scrollWidth 394 no audit) */
+.cc.glow .glow-arte {
+  padding: 0 12px;
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+.cc.glow .leque .saq {
+  flex-basis: 27%;
+}
+/* audit 320 px / fonte 160%: o nome da marca quebrava por cima do botão Menu */
+.cc.glow .nav {
+  flex: none;
+}
+.cc.glow .brand {
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: clamp(1.2rem, 6vw, 1.55rem);
+  line-height: 1.1;
+}
+.cc.glow .brand::before {
+  width: 1.4rem;
+}
+/* ficha com texto em duas ou três linhas (fonte grande): cantos largos, não pílula, para o texto não vazar da borda */
+.cc.glow .mt-ficha {
+  border-radius: 22px;
+  text-align: center;
+  justify-content: center;
+}
+.cc.glow .glow-arte {
+  padding: 0 16px 6px;
+}
+.cc.glow .leque .saq {
+  flex-basis: 25.5%;
+}
+
+/* audit 320 px / fonte 160%: marca menor e sem lótus; pílulas com texto em duas linhas ganham cantos largos */
+@media (max-width: 360px) {
+  .cc.glow .brand {
+    font-size: 1.1rem;
+  }
+  .cc.glow .brand::before {
+    display: none;
+  }
+}
+.cc.glow .sachet .var .v-pr,
+.cc.glow .sachet .pr {
+  border-radius: 20px;
+  line-height: 1.25;
+}
