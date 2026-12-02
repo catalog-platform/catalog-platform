@@ -88,7 +88,7 @@ test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da 
   }
   await expect(page.locator("#cardapio #cat-quiches li.product")).toHaveCount(4);
   await expect(page.locator("#cardapio #cat-salgados li.product")).toHaveCount(4);
-  await expect(page.locator("#cardapio .intro, #cardapio")).toContainText("Cardápio de fim de ano.");
+  await expect(page.locator("#cardapio .intro, #cardapio")).toContainText("Cardápio de fim de ano");
   await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
   await expect(page.locator(".nota-menu")).toHaveCount(0); // sem nota de "valores de exemplo": os preços são da cliente
   await expect(page.locator("#cardapio")).not.toContainText("exemplo");

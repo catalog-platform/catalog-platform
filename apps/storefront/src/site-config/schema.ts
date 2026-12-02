@@ -193,6 +193,33 @@ export const siteConfigSchema = z.object({
         .object({ heading: z.string().min(1).default("Monte sua\nencomenda"), intro: optText })
         .prefault({}),
       contact: z.object({ heading: z.string().min(1).default("Contato e encomendas") }).prefault({}),
+      /**
+       * Destaque sazonal (ex.: "Cardápio de fim de ano"), opcional e retrocompatível: sem o campo (null, padrão) ou com
+       * `enabled: false` nada aparece. Quando ligado, mostra um carimbo/etiqueta com o rótulo + CTA no hero da home,
+       * acima do título do cardápio e no topo de /encomendar. Os textos são sempre do cliente (nunca fixos em componente).
+       */
+      seasonal: z
+        .object({
+          /** Liga/desliga sem apagar os textos. */
+          enabled: z.boolean().default(true),
+          /** Rótulo do carimbo, curto (ex.: "Cardápio de fim de ano"). */
+          label: z.string().min(1).max(40),
+          /** Frase curta sob o rótulo na home (sem datas nem promessas que o cliente não confirmou). */
+          subtitle: optText,
+          /** Texto do botão do destaque na home. */
+          ctaLabel: z.string().min(1).max(40).default("Ver o cardápio"),
+          /** Rota interna do botão (nunca link externo). */
+          ctaHref: z
+            .string()
+            .regex(/^\/(?!\/)[^\s\\]*$/, "O link do destaque deve ser interno (/...).")
+            .default("/cardapio"),
+          /** Etiqueta pequena no item do menu que leva a `ctaHref` (ex.: "fim de ano"). Sem ele, o menu não muda. */
+          navBadge: z.string().min(1).max(24).nullable().default(null),
+          /** Linha curta no topo de /encomendar, junto do carimbo (ex.: "Escolha entre os sabores do cardápio de fim de ano."). */
+          builderNote: optText,
+        })
+        .nullable()
+        .default(null),
     })
     .prefault({}),
   order: z

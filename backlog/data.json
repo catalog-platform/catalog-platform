@@ -1,7 +1,7 @@
 {
   "project": "Plataforma de Sites e Catálogos",
   "subtitle": "Primeiro projeto · Loja de empadas",
-  "lastReview": "2026-11-23",
+  "lastReview": "2026-12-02",
   "phases": [
     {
       "id": "F0",
@@ -453,6 +453,31 @@
       ],
       "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas. | Atualizacao 23/11: o item (7) foi respondido pelo proprietario: a categoria Doces existe (empadas doces de forminha, fechadas: Morango, Maracuja e Limao). Seguem pendentes para os Doces: (11) preco, (12) descricao, (13) peso/medida e variantes (individual/coquetel?), (14) foto, (15) se ha outros doces. O demo mostra 'Preco a confirmar' sem valor inventado e o pedido segue sem total estimado; a decisao final de apresentacao vai a cliente para aprovacao. Cardapio de fim de ano (dez/2026): (a) confirmar que Torta de Bolacha e a antiga Torta Bolada; (b) tamanho, peso, porcoes, descricao e foto dos Salgados; (c) descricao e peso do Banoffe e da Bolacha; (d) confirmar que Tamanho Coquetel R$ 3,50 e das empadas e a regra de minimo 50; (e) validade do cardapio de fim de ano."
     },    {
+      "id": "F1-13",
+      "phase": "F1",
+      "title": "Destaque do Cardapio de Fim de Ano no site da Lena",
+      "description": "Pedido do proprietario (02/12/2026): o cardapio de fim de ano nao estava destacado. Campo opcional sections.seasonal no SiteConfig (carimbo + CTA na home, titulo do cardapio, introducao de /encomendar, etiqueta no menu, SEO), sem texto da Lena em componente e sem efeito em tenants sem o campo.",
+      "status": "in_review",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F1-11"
+      ],
+      "acceptance": [
+        "home mostra o carimbo 'Cardapio de fim de ano' e o CTA na primeira dobra, sem estourar 320 px com fonte 160%",
+        "cardapio, encomendar e metadados citam o cardapio de fim de ano, sem datas, Natal, promocoes ou prazos inventados",
+        "tenant sem o campo nao muda; enabled:false desliga",
+        "gate de interface (mobile-audit) lido e axe limpo"
+      ],
+      "branch": "feat/lena-destaque-fim-de-ano",
+      "commit": null,
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [],
+      "blockedReason": null
+    },
+    {
       "id": "F2-01",
       "phase": "F2",
       "title": "Tenant, membership, auth e middleware de autorização",

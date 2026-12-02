@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
-import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
+import { activeSeasonal, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
@@ -33,6 +33,8 @@ export function Storefront({ config, page }: { config: SiteConfig; page: Storefr
 export function SiteShell({ config, children }: { config: SiteConfig; children: ReactNode }) {
   const cc = config.theme.family === "caixa-carimbo";
   const { identity, navigation } = config;
+  const seasonal = activeSeasonal(config);
+  const navBadge = seasonal?.navBadge ? { href: seasonal.ctaHref, text: seasonal.navBadge } : null;
   return (
     <div className={cc ? "site cc" : "site"} style={themeVars(config)}>
       {cc && <IllustrationDefs />}
@@ -48,7 +50,7 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
       )}
       <header className="header">
         <BrandLink config={config} />
-        <NavMenu items={navigation} />
+        <NavMenu items={navigation} badge={navBadge} />
       </header>
       <main id="conteudo" tabIndex={-1}>
         {children}

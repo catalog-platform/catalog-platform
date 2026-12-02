@@ -99,7 +99,7 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     const r = validateSiteConfig(example());
     if (!r.ok) throw new Error(r.errors.join("; "));
     expect(r.config.identity.displayName).toBe("Lena Empadas");
-    expect(r.config.seo.title).toBe("Lena Empadas");
+    expect(r.config.seo.title).toBe("Lena Empadas · Cardápio de fim de ano");
     const tortas = r.config.products.filter((p) => p.categoryKeys.includes("tortas-doces") && p.status === "PUBLISHED");
     // Cardápio de fim de ano (dez/2026): a Torta de Morango saiu do site (ARCHIVED) e entrou o Banoffe.
     expect(tortas.map((p) => p.name)).toEqual(["Torta de Maracujá", "Torta de Limão", "Torta de Bolacha", "Banoffe"]);

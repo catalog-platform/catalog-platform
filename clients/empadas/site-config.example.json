@@ -676,8 +676,14 @@
     }
   ],
   "seo": {
-    "title": "Lena Empadas",
-    "description": "Demonstração do site da Lena Empadas. Conteúdo em validação.",
+    "title": "Lena Empadas · Cardápio de fim de ano",
+    "description": "Demonstração do site da Lena Empadas, com o cardápio de fim de ano. Conteúdo em validação.",
+    "pages": {
+      "cardapio": {
+        "title": "Cardápio de fim de ano · Lena Empadas",
+        "description": "Veja o cardápio de fim de ano da Lena Empadas: quiches, tortas doces, empadas, salgados e doces."
+      }
+    },
     "canonicalUrl": null
   },
   "hero": {
@@ -718,8 +724,8 @@
   },
   "sections": {
     "menu": {
-      "heading": "O que sai\ndo forno",
-      "intro": "Cardápio de fim de ano.",
+      "heading": "Cardápio de\nfim de ano",
+      "intro": "O que sai do forno, sabor por sabor.",
       "note": null,
       "showExamplePrices": false
     },
@@ -736,7 +742,16 @@
     },
     "builder": {
       "heading": "Monte sua\nencomenda",
-      "intro": "Escolha os sabores, o dia e o horário. A mensagem fica pronta para você enviar pelo WhatsApp."
+      "intro": "Escolha os sabores do cardápio de fim de ano, o dia e o horário. A mensagem fica pronta para você enviar pelo WhatsApp."
+    },
+    "seasonal": {
+      "enabled": true,
+      "label": "Cardápio de fim de ano",
+      "subtitle": "Conheça os sabores e monte a sua encomenda.",
+      "ctaLabel": "Ver o cardápio",
+      "ctaHref": "/cardapio",
+      "navBadge": "fim de ano",
+      "builderNote": null
     }
   },
   "order": {
