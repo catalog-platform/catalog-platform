@@ -471,10 +471,15 @@
       ],
       "branch": "feat/lena-destaque-fim-de-ano",
       "commit": null,
-      "prUrl": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/52",
       "previewUrl": null,
       "completedAt": null,
-      "evidence": [],
+      "evidence": [
+        "02/12/2026, commit ede53ad: tsc e eslint limpos; vitest 243 passed (13 arquivos, 9 novos em tests/seasonal.test.tsx); Playwright completo 823 passed, 1 skipped, 0 falhas (desktop e mobile, inclui e2e/destaque-fim-de-ano.spec.ts e axe da home); build:static com basePath /empadas-previews/lena e check:static ok; validate_backlog ok",
+        "mobile-audit (/, /cardapio, /encomendar; 320/360/390/412/768; fonte 100/130/160%): 0 achados bloqueantes/altos; imagens lidas: home 320 f100 e f160, 390 f100 e f160, 768 f100 e f160; cardapio 320 f160 e 390 f100; encomendar 390 f100 e 320 f160; home sem legenda 390 f100 (correcao do carimbo sobre o lede)",
+        "Nao verificado: Safari/iOS real, leitor de tela real, teclado virtual real; revisores independentes (mobile-qa, a11y-qa, visual-critic) ainda nao rodaram",
+        "Pendencias da cliente (nao inventadas): validade/datas do cardapio de fim de ano, prazo de encomenda, aprovacao da frase de apoio da home"
+      ],
       "blockedReason": null
     },
     {
