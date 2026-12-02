@@ -27,6 +27,8 @@ Tudo novo é opcional com default. Produto antigo sem `variants` continua válid
 
 Helpers puros em `src/site-config/product-variants.ts` (variantes efetivas, linha de preço "R$ 5,00 por unidade", rótulos de venda e mínimo, `quantityIssue` bloqueante, `quantityNotice` não bloqueante, passos do `+`/`−`, `tightUnits`).
 
+> **Dez/2026:** o demo da Lena passou a seguir o Cardápio de Fim de Ano (preços, Salgados, tortas só Grande; Doces e Torta de Morango ARCHIVED). A tabela abaixo é o histórico de nov/2026; o vigente está em `clients/empadas/BRIEFING-AJUSTES-2026-11.md`.
+
 ## 4. Dados reais (informados pela cliente, demo `isDemo=true`, `publishable=false`)
 Marca pública: **Lena Empadas**. Categorias, nesta ordem: Doces, Tortas doces, Empadas, Quiches (ordem do briefing da cliente; decisão do proprietário em 23/11/2026). Sem fotos (fallback ilustrado). Todos os preços são `priceCents` reais; formatação pt-BR (R$ 145,00).
 
