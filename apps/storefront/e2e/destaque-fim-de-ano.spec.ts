@@ -26,10 +26,11 @@ test.describe("Lena: destaque ligado", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await cta.click();
     await expect(page).toHaveURL(/\/cardapio\/?$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Cardápio de fim de ano");
+    await expect.poll(() => page.getByRole("heading", { level: 1 }).innerText()).toMatch(/Cardápio de\s+fim de ano/); // a quebra de linha (<br>) vira espaço no texto renderizado
   });
 
   test("home: o carimbo do destaque não cobre kicker nem título, e o carimbo da fornada não cobre o texto de apoio", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // sem a animação de "batida" do carimbo (ela começa maior)
     await page.goto("/");
     const r = (sel: string) => page.locator(sel).first().boundingBox();
     const selo = (await r(".sazonal-home"))!;
@@ -45,7 +46,7 @@ test.describe("Lena: destaque ligado", () => {
 
   test("cardápio: título com 'Cardápio de fim de ano' e sem carimbo repetido", async ({ page }) => {
     await page.goto("/cardapio");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Cardápio de\s*fim de ano/);
+    await expect.poll(() => page.getByRole("heading", { level: 1 }).innerText()).toMatch(/Cardápio de\s+fim de ano/);
     await expect(page.locator("#cardapio .intro, #cardapio .cab-sec p")).toContainText("sabor por sabor");
     await expect(page.locator("[data-seasonal]")).toHaveCount(0);
     await expect(page).toHaveTitle(/Cardápio de fim de ano/);
