@@ -167,9 +167,10 @@ page.on("request", (r) => !r.url().startsWith(origin) && external.push(r.url()))
 await page.goto(`${origin}${base}/`, { waitUntil: "networkidle" });
 for (const name of ["Cardápio", "Encomendar", "Contato", "Início"]) {
   await page.locator('nav[aria-label="Principal"]').getByRole("link", { name }).click();
-  await page.waitForFunction((n) => document.querySelector('nav [aria-current="page"]')?.textContent === n, name, { timeout: 5000 }).catch(() => {});
+  // nome acessível: texto sem os trechos decorativos aria-hidden (ex.: etiqueta "fim de ano" do destaque sazonal)
+  await page.waitForFunction((n) => { const el = document.querySelector('nav [aria-current="page"]'); if (!el) return false; const c = el.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove()); return c.textContent.trim() === n; }, name, { timeout: 5000 }).catch(() => {});
   await page.waitForLoadState("networkidle");
-  const current = await page.locator('nav [aria-current="page"]').textContent();
+  const current = await page.locator('nav [aria-current="page"]').evaluate((el) => { const c = el.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove()); return c.textContent.trim(); });
   if (current !== name) bad.push(`aria-current esperado ${name}, veio ${current}`);
 }
 // Busca e filtro no export: ?q= sem resultado esconde tudo, limpar volta ao cardápio inteiro e a URL fica sob o basePath.
