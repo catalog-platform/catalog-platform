@@ -1209,6 +1209,13 @@
   flex: none;
   margin-left: auto;
   white-space: nowrap;
+  max-width: 100%;
+}
+/* preço simples ("R$ 110,00 / unidade") em tela estreita com fonte grande: quebra no "/" em vez de sair do talão */
+@media (max-width: 420px) {
+  .cc .talao .pr:not(.pend) {
+    white-space: normal;
+  }
 }
 .cc .talao .pr.pend {
   white-space: normal;

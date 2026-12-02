@@ -1,5 +1,5 @@
 {
-  "$comment": "Demonstracao com os dados do catalogo informados pela cliente (nov/2026). isDemo=true e publishable=false ate o aceite do casal; ainda pendentes para producao: horario, entrega, pagamento, fotos, SEO, texto aprovado. Regras do coquetel (limite exato, caixa fixa ou variavel) a confirmar.",
+  "$comment": "Demonstracao com o Cardapio de Fim de Ano (dez/2026) enviado pela cliente: quiches, tortas, empadas e salgados, com os precos da imagem. Doces (empadas doces) e Torta de Morango ficam ARCHIVED, fora do site, sem perder o dado. isDemo=true e publishable=false ate o aceite do casal; ainda pendentes para producao: horario, entrega, pagamento, fotos, SEO, texto aprovado, validade do cardapio, regra do coquetel (limite exato, caixa fixa ou variavel) e tamanho/peso/descricao dos Salgados.",
   "schemaVersion": 1,
   "isDemo": true,
   "publishable": false,
@@ -60,20 +60,20 @@
   },
   "categories": [
     {
-      "key": "doces",
-      "name": "Doces",
+      "key": "quiches",
+      "name": "Quiches",
       "sortOrder": 10,
       "active": true,
-      "description": "Empadas doces de forminha. Preços a confirmar.",
+      "description": "Só no tamanho grande, cerca de 1,5 kg.",
       "layout": "talao",
-      "illustration": "empada"
+      "illustration": "quiche"
     },
     {
       "key": "tortas-doces",
       "name": "Tortas doces",
       "sortOrder": 20,
       "active": true,
-      "description": "Cada sabor em três apresentações: individual, coquetel e grande. Coquetel: pedidos acima de 50 unidades.",
+      "description": "Só no tamanho grande, cerca de 1,5 kg nos sabores Maracujá e Limão.",
       "layout": "etiquetas",
       "illustration": "torta"
     },
@@ -82,74 +82,249 @@
       "name": "Empadas",
       "sortOrder": 30,
       "active": true,
-      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
+      "description": "Cada sabor em duas apresentações: individual e coquetel. Coquetel: só em caixa fechada, pedidos acima de 50 unidades; tamanho reduzido em relação à individual.",
       "layout": "talao",
       "illustration": "empada"
     },
     {
-      "key": "quiches",
-      "name": "Quiches",
+      "key": "salgados",
+      "name": "Salgados",
       "sortOrder": 40,
       "active": true,
-      "description": "Só no tamanho grande, cerca de 1,5 kg.",
+      "description": "Tortas frias, pães e empadões.",
       "layout": "talao",
-      "illustration": "quiche"
+      "illustration": "neutra"
+    },
+    {
+      "key": "doces",
+      "name": "Doces",
+      "sortOrder": 90,
+      "active": false,
+      "description": "Empadas doces de forminha. Fora do cardápio de fim de ano.",
+      "layout": "talao",
+      "illustration": "empada"
     }
   ],
   "products": [
     {
-      "key": "empada-doce-morango",
-      "name": "Morango",
-      "slug": "empada-doce-morango",
-      "description": null,
+      "key": "quiche-lorraine",
+      "name": "Lorraine (Alho-poró e Bacon)",
+      "slug": "quiche-lorraine",
+      "description": "A delicadeza e o sabor suave do alho-poró combinados com o toque marcante do bacon, em um recheio cremoso e cheio de personalidade.",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "doces"
+        "quiches"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Empada de Morango",
-      "variants": []
+      "orderName": "Quiche Lorraine (Alho-poró e Bacon)",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 15500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
     },
     {
-      "key": "empada-doce-maracuja",
-      "name": "Maracujá",
-      "slug": "empada-doce-maracuja",
-      "description": null,
+      "key": "quiche-brocolis-bacon",
+      "name": "Brócolis com Bacon",
+      "slug": "quiche-brocolis-bacon",
+      "description": "Uma combinação deliciosa de brócolis envolvido em um recheio cremoso e saboroso, que une a leveza do vegetal ao toque crocante do bacon.",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "doces"
+        "quiches"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Empada de Maracujá",
-      "variants": []
+      "orderName": "Quiche de Brócolis com Bacon",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 15500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
     },
     {
-      "key": "empada-doce-limao",
-      "name": "Limão",
-      "slug": "empada-doce-limao",
-      "description": null,
+      "key": "quiche-caprese",
+      "name": "Caprese",
+      "slug": "quiche-caprese",
+      "description": "Uma combinação inspirada nos sabores italianos, com queijo, tomate e manjericão. Uma mistura leve, aromática e cheia de frescor.",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "doces"
+        "quiches"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Empada de Limão",
-      "variants": []
+      "orderName": "Quiche Caprese",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 15500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "quiche-quatro-queijos",
+      "name": "Quatro Queijos",
+      "slug": "quiche-quatro-queijos",
+      "description": "Combinação especial de queijos que proporciona uma experiência de sabor marcante, resultando em um recheio extremamente cremoso.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "quiches"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Quiche Quatro Queijos",
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 15500,
+          "unitLabel": "quiche",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "torta-maracuja",
+      "name": "Torta de Maracujá",
+      "slug": "torta-maracuja",
+      "description": "Massa delicada com recheio cremoso de maracujá, trazendo o equilíbrio perfeito entre o doce e o azedo da fruta.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#E3B64A",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
+    },
+    {
+      "key": "torta-limao",
+      "name": "Torta de Limão",
+      "slug": "torta-limao",
+      "description": "Massa delicada com recheio cremoso de limão, proporcionando uma combinação refrescante do doce com o cítrico da fruta.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#A9B46A",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "weightLabel": "≈ 1,5 kg",
+          "priceCents": 11500,
+          "unitLabel": "torta",
+          "saleMode": "whole",
+          "note": "Rende ≈ 10 a 12 fatias."
+        }
+      ]
+    },
+    {
+      "key": "torta-bolacha",
+      "name": "Torta de Bolacha",
+      "slug": "torta-bolacha",
+      "description": "Uma combinação de camadas de bolacha crocante com creme e um delicado toque de cacau. Uma sobremesa leve e cremosa.",
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#BF9566",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "priceCents": 14500,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
+    },
+    {
+      "key": "torta-banoffe",
+      "name": "Banoffe",
+      "slug": "torta-banoffe",
+      "description": null,
+      "priceCents": null,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": "#D9B98A",
+      "categoryKeys": [
+        "tortas-doces"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "variants": [
+        {
+          "key": "grande",
+          "label": "Grande",
+          "descriptor": "Grande",
+          "priceCents": 14500,
+          "unitLabel": "torta",
+          "saleMode": "whole"
+        }
+      ]
     },
     {
       "key": "empada-frango-cremoso",
@@ -173,7 +348,7 @@
           "label": "Individual",
           "descriptor": "Individual",
           "measureLabel": "forminha de 45 ml",
-          "priceCents": 500,
+          "priceCents": 800,
           "unitLabel": "unidade",
           "saleMode": "unit"
         },
@@ -181,50 +356,7 @@
           "key": "coquetel",
           "label": "Coquetel",
           "descriptor": "Coquetel",
-          "priceCents": 230,
-          "unitLabel": "unidade",
-          "saleMode": "box",
-          "boxOnly": true,
-          "minQuantity": 50,
-          "minExclusive": true,
-          "minAdvisory": true,
-          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
-          "note": "Tamanho reduzido em relação à individual.",
-          "restrictionOnCategory": true
-        }
-      ]
-    },
-    {
-      "key": "empada-presunto-queijo",
-      "name": "Presunto com Queijo",
-      "slug": "empada-presunto-queijo",
-      "description": "Combinação clássica e irresistível de presunto, queijo e requeijão cremoso, finalizada com um toque de orégano.",
-      "priceCents": null,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "empadas"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false,
-      "orderName": "Empada de Presunto com Queijo",
-      "variants": [
-        {
-          "key": "individual",
-          "label": "Individual",
-          "descriptor": "Individual",
-          "measureLabel": "forminha de 45 ml",
-          "priceCents": 500,
-          "unitLabel": "unidade",
-          "saleMode": "unit"
-        },
-        {
-          "key": "coquetel",
-          "label": "Coquetel",
-          "descriptor": "Coquetel",
-          "priceCents": 230,
+          "priceCents": 350,
           "unitLabel": "unidade",
           "saleMode": "box",
           "boxOnly": true,
@@ -259,7 +391,7 @@
           "label": "Individual",
           "descriptor": "Individual",
           "measureLabel": "forminha de 45 ml",
-          "priceCents": 500,
+          "priceCents": 800,
           "unitLabel": "unidade",
           "saleMode": "unit"
         },
@@ -267,7 +399,7 @@
           "key": "coquetel",
           "label": "Coquetel",
           "descriptor": "Coquetel",
-          "priceCents": 230,
+          "priceCents": 350,
           "unitLabel": "unidade",
           "saleMode": "box",
           "boxOnly": true,
@@ -302,7 +434,7 @@
           "label": "Individual",
           "descriptor": "Individual",
           "measureLabel": "forminha de 45 ml",
-          "priceCents": 500,
+          "priceCents": 800,
           "unitLabel": "unidade",
           "saleMode": "unit"
         },
@@ -310,7 +442,7 @@
           "key": "coquetel",
           "label": "Coquetel",
           "descriptor": "Coquetel",
-          "priceCents": 230,
+          "priceCents": 350,
           "unitLabel": "unidade",
           "saleMode": "box",
           "boxOnly": true,
@@ -324,27 +456,28 @@
       ]
     },
     {
-      "key": "torta-bolada",
-      "name": "Torta Bolada",
-      "slug": "torta-bolada",
-      "description": "Uma combinação de camadas de bolacha crocante com creme e um delicado toque de cacau. Uma sobremesa leve e cremosa.",
+      "key": "empada-presunto-queijo",
+      "name": "Presunto com Queijo",
+      "slug": "empada-presunto-queijo",
+      "description": "Combinação clássica e irresistível de presunto, queijo e requeijão cremoso, finalizada com um toque de orégano.",
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
-      "fillingColor": "#BF9566",
+      "fillingColor": null,
       "categoryKeys": [
-        "tortas-doces"
+        "empadas"
       ],
       "status": "PUBLISHED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
+      "orderName": "Empada de Presunto com Queijo",
       "variants": [
         {
           "key": "individual",
           "label": "Individual",
           "descriptor": "Individual",
-          "weightLabel": "≈ 50 g",
-          "priceCents": 1000,
+          "measureLabel": "forminha de 45 ml",
+          "priceCents": 800,
           "unitLabel": "unidade",
           "saleMode": "unit"
         },
@@ -354,24 +487,88 @@
           "descriptor": "Coquetel",
           "priceCents": 350,
           "unitLabel": "unidade",
-          "saleMode": "unit",
+          "saleMode": "box",
+          "boxOnly": true,
           "minQuantity": 50,
           "minExclusive": true,
           "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades",
+          "restrictionLabel": "Só em caixa fechada, acima de 50 unidades",
+          "note": "Tamanho reduzido em relação à individual.",
           "restrictionOnCategory": true
-        },
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 11500,
-          "unitLabel": "torta",
-          "saleMode": "whole",
-          "note": "Rende ≈ 10 a 12 fatias."
         }
       ]
+    },
+    {
+      "key": "torta-fria-frango",
+      "name": "Torta fria de frango",
+      "slug": "torta-fria-frango",
+      "description": null,
+      "priceCents": 11000,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "salgados"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Torta fria de frango",
+      "variants": []
+    },
+    {
+      "key": "pao-picante",
+      "name": "Pão picante",
+      "slug": "pao-picante",
+      "description": null,
+      "priceCents": 15000,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "salgados"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Pão picante",
+      "variants": []
+    },
+    {
+      "key": "empadao-frango-palmito",
+      "name": "Empadão Frango com palmito",
+      "slug": "empadao-frango-palmito",
+      "description": null,
+      "priceCents": 18000,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "salgados"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Empadão Frango com palmito",
+      "variants": []
+    },
+    {
+      "key": "empadao-alho-poro-cebola",
+      "name": "Empadão Alho poró e Cebola",
+      "slug": "empadao-alho-poro-cebola",
+      "description": null,
+      "priceCents": 15000,
+      "unitLabel": "unidade",
+      "imageUrl": null,
+      "fillingColor": null,
+      "categoryKeys": [
+        "salgados"
+      ],
+      "status": "PUBLISHED",
+      "availabilityMode": "MadeToOrder",
+      "trackStock": false,
+      "orderName": "Empadão Alho poró e Cebola",
+      "variants": []
     },
     {
       "key": "torta-morango",
@@ -385,7 +582,7 @@
       "categoryKeys": [
         "tortas-doces"
       ],
-      "status": "PUBLISHED",
+      "status": "ARCHIVED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
       "variants": [
@@ -424,216 +621,58 @@
       ]
     },
     {
-      "key": "torta-maracuja",
-      "name": "Torta de Maracujá",
-      "slug": "torta-maracuja",
-      "description": "Massa delicada com recheio cremoso de maracujá, trazendo o equilíbrio perfeito entre o doce e o azedo da fruta.",
-      "priceCents": null,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": "#E3B64A",
-      "categoryKeys": [
-        "tortas-doces"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false,
-      "variants": [
-        {
-          "key": "individual",
-          "label": "Individual",
-          "descriptor": "Individual",
-          "weightLabel": "≈ 50 g",
-          "priceCents": 1000,
-          "unitLabel": "unidade",
-          "saleMode": "unit"
-        },
-        {
-          "key": "coquetel",
-          "label": "Coquetel",
-          "descriptor": "Coquetel",
-          "priceCents": 350,
-          "unitLabel": "unidade",
-          "saleMode": "unit",
-          "minQuantity": 50,
-          "minExclusive": true,
-          "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades",
-          "restrictionOnCategory": true
-        },
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 11500,
-          "unitLabel": "torta",
-          "saleMode": "whole",
-          "note": "Rende ≈ 10 a 12 fatias."
-        }
-      ]
-    },
-    {
-      "key": "torta-limao",
-      "name": "Torta de Limão",
-      "slug": "torta-limao",
-      "description": "Massa delicada com recheio cremoso de limão, proporcionando uma combinação refrescante do doce com o cítrico da fruta.",
-      "priceCents": null,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": "#A9B46A",
-      "categoryKeys": [
-        "tortas-doces"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false,
-      "variants": [
-        {
-          "key": "individual",
-          "label": "Individual",
-          "descriptor": "Individual",
-          "weightLabel": "≈ 50 g",
-          "priceCents": 1000,
-          "unitLabel": "unidade",
-          "saleMode": "unit"
-        },
-        {
-          "key": "coquetel",
-          "label": "Coquetel",
-          "descriptor": "Coquetel",
-          "priceCents": 350,
-          "unitLabel": "unidade",
-          "saleMode": "unit",
-          "minQuantity": 50,
-          "minExclusive": true,
-          "minAdvisory": true,
-          "restrictionLabel": "Pedidos acima de 50 unidades",
-          "restrictionOnCategory": true
-        },
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 11500,
-          "unitLabel": "torta",
-          "saleMode": "whole",
-          "note": "Rende ≈ 10 a 12 fatias."
-        }
-      ]
-    },
-    {
-      "key": "quiche-brocolis-bacon",
-      "name": "Brócolis com Bacon",
-      "slug": "quiche-brocolis-bacon",
-      "description": "Uma combinação deliciosa de brócolis envolvido em um recheio cremoso e saboroso, que une a leveza do vegetal ao toque crocante do bacon.",
+      "key": "empada-doce-morango",
+      "name": "Morango",
+      "slug": "empada-doce-morango",
+      "description": null,
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "quiches"
+        "doces"
       ],
-      "status": "PUBLISHED",
+      "status": "ARCHIVED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Quiche de Brócolis com Bacon",
-      "variants": [
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 14500,
-          "unitLabel": "quiche",
-          "saleMode": "whole"
-        }
-      ]
+      "orderName": "Empada de Morango",
+      "variants": []
     },
     {
-      "key": "quiche-lorraine",
-      "name": "Lorraine (Alho-poró e Bacon)",
-      "slug": "quiche-lorraine",
-      "description": "A delicadeza e o sabor suave do alho-poró combinados com o toque marcante do bacon, em um recheio cremoso e cheio de personalidade.",
+      "key": "empada-doce-maracuja",
+      "name": "Maracujá",
+      "slug": "empada-doce-maracuja",
+      "description": null,
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "quiches"
+        "doces"
       ],
-      "status": "PUBLISHED",
+      "status": "ARCHIVED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Quiche Lorraine (Alho-poró e Bacon)",
-      "variants": [
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 14500,
-          "unitLabel": "quiche",
-          "saleMode": "whole"
-        }
-      ]
+      "orderName": "Empada de Maracujá",
+      "variants": []
     },
     {
-      "key": "quiche-caprese",
-      "name": "Caprese",
-      "slug": "quiche-caprese",
-      "description": "Uma combinação inspirada nos sabores italianos, com queijo, tomate e manjericão. Uma mistura leve, aromática e cheia de frescor.",
+      "key": "empada-doce-limao",
+      "name": "Limão",
+      "slug": "empada-doce-limao",
+      "description": null,
       "priceCents": null,
       "unitLabel": "unidade",
       "imageUrl": null,
       "fillingColor": null,
       "categoryKeys": [
-        "quiches"
+        "doces"
       ],
-      "status": "PUBLISHED",
+      "status": "ARCHIVED",
       "availabilityMode": "MadeToOrder",
       "trackStock": false,
-      "orderName": "Quiche Caprese",
-      "variants": [
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 14500,
-          "unitLabel": "quiche",
-          "saleMode": "whole"
-        }
-      ]
-    },
-    {
-      "key": "quiche-quatro-queijos",
-      "name": "Quatro Queijos",
-      "slug": "quiche-quatro-queijos",
-      "description": "Combinação especial de queijos que proporciona uma experiência de sabor marcante, resultando em um recheio extremamente cremoso.",
-      "priceCents": null,
-      "unitLabel": "unidade",
-      "imageUrl": null,
-      "fillingColor": null,
-      "categoryKeys": [
-        "quiches"
-      ],
-      "status": "PUBLISHED",
-      "availabilityMode": "MadeToOrder",
-      "trackStock": false,
-      "orderName": "Quiche Quatro Queijos",
-      "variants": [
-        {
-          "key": "grande",
-          "label": "Grande",
-          "descriptor": "Grande",
-          "weightLabel": "≈ 1,5 kg",
-          "priceCents": 15500,
-          "unitLabel": "quiche",
-          "saleMode": "whole"
-        }
-      ]
+      "orderName": "Empada de Limão",
+      "variants": []
     }
   ],
   "seo": {
@@ -680,7 +719,7 @@
   "sections": {
     "menu": {
       "heading": "O que sai\ndo forno",
-      "intro": null,
+      "intro": "Cardápio de fim de ano.",
       "note": null,
       "showExamplePrices": false
     },
@@ -705,7 +744,7 @@
     "steps": [
       {
         "title": "Escolha os sabores",
-        "text": "Abra o cardápio e veja empadas, tortas doces e quiches."
+        "text": "Abra o cardápio e veja quiches, tortas doces, empadas e salgados."
       },
       {
         "title": "Diga quantas e para quando",

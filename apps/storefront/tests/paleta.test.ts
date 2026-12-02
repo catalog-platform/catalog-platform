@@ -58,7 +58,7 @@ describe("paleta do demo da Lena", () => {
 
   it("cartões de torta renderizados: o texto escolhido (nome, preço, PEDIR) passa de 5,5:1 sobre a cor do sabor", () => {
     const opts = textOptions(parsed.config);
-    const tortas = parsed.config.products.filter((p) => p.categoryKeys.includes("tortas-doces"));
+    const tortas = parsed.config.products.filter((p) => p.categoryKeys.includes("tortas-doces") && p.status === "PUBLISHED");
     expect(tortas.length).toBe(4);
     for (const p of tortas) {
       const { color, ratio } = pickTextColor(p.fillingColor!, opts);

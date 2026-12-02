@@ -53,6 +53,14 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // Fixture fictícia (snapshot do demo antes do cardápio de fim de ano): Doces sem preço, tortas em 3 apresentações.
+      command: start(3106),
+      url: "http://localhost:3106",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-doces.json", NEXT_DIST_DIR: ".next-doces" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

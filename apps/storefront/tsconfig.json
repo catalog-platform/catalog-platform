@@ -42,7 +42,9 @@
     ".next-variantes/types/**/*.ts",
     ".next-variantes/dev/types/**/*.ts",
     ".next-busca/types/**/*.ts",
-    ".next-busca/dev/types/**/*.ts"
+    ".next-busca/dev/types/**/*.ts",
+    ".next-doces/types/**/*.ts",
+    ".next-doces/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
