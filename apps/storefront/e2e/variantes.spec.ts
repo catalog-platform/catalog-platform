@@ -217,6 +217,22 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await expect(page.locator("#cardapio li.product:visible")).toHaveCount(0);
   });
 
+  test("Salgados a 320 px com fonte 160%: o preço ('R$ 110,00 / unidade') não sai do talão", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("/cardapio?cat=salgados");
+    await page.addStyleTag({ content: "html{font-size:160% !important}" });
+    const out = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("#cat-salgados li.product")).map((li) => {
+        const pr = li.querySelector(".pr")!.getBoundingClientRect();
+        const box = li.getBoundingClientRect();
+        return { right: Math.round(pr.right), limit: Math.round(box.right), text: li.querySelector(".pr")!.textContent };
+      }),
+    );
+    expect(out).toHaveLength(4);
+    for (const o of out) expect(o.right, o.text ?? "").toBeLessThanOrEqual(o.limit);
+    expect(await noOverflow(page)).toBe(true);
+  });
+
   test("busca encontra Salgados e Banoffe pelo nome", async ({ page }) => {
     await page.goto("/cardapio?q=palmito");
     await page.locator(".mt[data-ready=true]").waitFor();
