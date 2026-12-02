@@ -29,6 +29,8 @@ Repositório, Settings, Secrets and variables, Actions:
 - Secrets: `CLOUDFLARE_API_TOKEN` (passo 2) e `CLOUDFLARE_ACCOUNT_ID` (passo 1).
 - Variables: `SITE_DOMAIN` = endereço final com https, **sem barra final** (ex.: `https://nomedocliente.com.br`; enquanto não houver domínio, o endereço `https://<projeto>.pages.dev` que a Cloudflare mostrar para o projeto). Opcional: `CLOUDFLARE_PAGES_PROJECT` se o nome não for `lena-empadas`.
 - Sem qualquer um dos três itens obrigatórios o workflow não publica (e não falha).
+- Os secrets ficam **no nível do repositório** (o job `gate` precisa vê-los para decidir) e só aparecem no passo `gate` e no passo de publicação; instalação, testes e build rodam sem o token.
+- **Recomendado:** exigir aprovação manual para publicar. O job de deploy usa o GitHub Environment `producao-lena`: Settings, Environments, New environment `producao-lena`, marque **Required reviewers** (o proprietário). Sem essa proteção o Environment não bloqueia nada; com ela, cada deploy (manual ou por push na `main`) espera o seu "Approve". Quando o workflow está "não configurado" o job de deploy nem é criado, então não pede aprovação.
 
 ### 4. Primeiro deploy
 Actions, "Deploy Lena na Cloudflare Pages", Run workflow (branch `main`). O workflow roda a conferência da config, tsc, eslint, vitest, o build de produção e `check:cloudflare` antes de publicar. Depois disso, pushes na `main` que mexem em `apps/storefront`, `clients/empadas` ou no workflow publicam sozinhos (decisão do proprietário ao configurar os secrets).
@@ -65,8 +67,21 @@ Cloudflare, Workers & Pages, projeto, Deployments: no deploy anterior bom, menu 
 - Quando mudar o cardápio: edite `clients/empadas/site-config.example.json` (fonte única do catálogo), rode `npm run gen:production-config`, abra PR e mescle na `main`; o deploy é automático. Preço, sabor e regra só mudam com confirmação da cliente.
 - Imagem de compartilhamento (`seo.shareImageUrl`): quando houver arte autorizada em JPG ou PNG 1200x630; sem ela, o WhatsApp usa a logo.
 
-## Premissas e pendências da cliente (não resolvidas por este deploy)
-Horário, entrega, endereço, pagamento e Instagram não foram informados: o site não os exibe. As opções "Retirada" e "Entrega" e os horários de 08:00 a 20:00 (de 30 em 30 min) do montador de encomenda continuam como no demo e **não são dado confirmado da cliente**. Salgados e Banoffe seguem sem peso, descrição e foto. A tagline "Sai do forno. Entra na caixa." reaproveita o título já existente no site. Detalhes e as demais premissas: `clients/empadas/BRIEFING-AJUSTES-2026-11.md` e cartão F1-11.
+## Padrões não confirmados pela cliente — decisão do proprietário
+O site de produção mantém estes padrões do demo. **Nenhum é dado confirmado pela cliente**; ficam por decisão do proprietário (aceite comercial declarado pelo proprietário em 02/12/2026; sem registro da cliente) e devem ser confirmados ou trocados:
+- Opções **Retirada** e **Entrega** do montador de encomenda (com campo de endereço na entrega).
+- **Horários de 08:00 a 20:00, de 30 em 30 minutos**, oferecidos no montador.
+- **Coquetel "acima de 50 unidades"**: a confirmar se é "acima de" ou "a partir de"; hoje é só aviso.
+- **"Pagamento: combinado na conversa"** (a forma de pagamento não foi informada).
+- **Cardápio sem data de validade** (a cliente não informou até quando vale o cardápio de fim de ano).
+- Tagline "Sai do forno. Entra na caixa." (reaproveita o título já existente no site).
+
+Sem dado e por isso não exibidos: horário de atendimento, regras de entrega, endereço, pagamento, Instagram. Salgados e Banoffe seguem sem peso, descrição e foto. Detalhes e demais premissas: `clients/empadas/BRIEFING-AJUSTES-2026-11.md` e cartão F1-11.
+
+## Melhorias futuras (não implementadas)
+- `og:image` e favicon em PNG/ICO: o WebP (logo atual) não é garantido no WhatsApp e em navegadores antigos.
+- CSP com hashes dos scripts inline, para retirar o `'unsafe-inline'` de `script-src`.
+- Foto de compartilhamento 1200x630 JPG/PNG autorizada (`seo.shareImageUrl`).
 
 ## Limites e riscos
 - CSP com `'unsafe-inline'` em script e estilo (exigência do HTML exportado do Next); sem terceiros e sem entrada de usuário renderizada.

@@ -19,6 +19,12 @@ describe("parseSiteDomain", () => {
     expect(parseSiteDomain(DOMAIN)).toEqual({ ok: true, value: DOMAIN });
     expect(parseSiteDomain("https://www.lena.exemplo.com.br")).toMatchObject({ ok: true });
   });
+  it.each(["https://lena-empadas.pages.dev", "https://sapatos.com.br", "https://lena.exemplo.com.br", "https://sites.example.org"])(
+    "aceita domínio com a letra s: %s",
+    (v) => {
+      expect(parseSiteDomain(v)).toEqual({ ok: true, value: v });
+    },
+  );
   it.each([undefined, "", "   "])("ausente (%j): mensagem em português pedindo SITE_DOMAIN", (v) => {
     const r = parseSiteDomain(v);
     expect(r.ok).toBe(false);
@@ -36,6 +42,9 @@ describe("parseSiteDomain", () => {
     "https://localhost",
     "https://127.0.0.1",
     " https://exemplo.com.br",
+    "https://exemplo.com.br ",
+    "https://exemplo .com.br",
+    "https://exemplo.com.br	x",
     "https://exemplo..com.br",
   ])("rejeita %j", (v) => {
     const r = parseSiteDomain(v);

@@ -27,7 +27,7 @@ export function parseSiteDomain(raw: string | undefined): SiteDomainResult {
   if (!v.startsWith("https://")) return bad("precisa começar com https://");
   if (v.endsWith("/")) return bad("remova a barra final");
   const host = v.slice("https://".length);
-  if (/[/?#@:\\s]/.test(host)) return bad("só o domínio, sem caminho, porta, usuário, query ou hash");
+  if (/[/?#@:\\\s]/.test(host)) return bad("só o domínio, sem caminho, porta, usuário, query ou hash");
   if (host !== host.toLowerCase()) return bad("use letras minúsculas");
   if (!HOST.test(host)) return bad("domínio com formato inválido");
   return { ok: true, value: v };

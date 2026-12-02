@@ -19,18 +19,20 @@ concurrency:
   group: deploy-lena-cloudflare
   cancel-in-progress: false
 jobs:
-  deploy:
+  # Sem environment: confere se o deploy esta configurado. So aqui (e no passo do wrangler) os secrets aparecem.
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
-      PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.gate.outputs.configured }}
     steps:
       - name: Conferir se o deploy esta configurado
         id: gate
         shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
         run: |
           missing=""
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing secret:CLOUDFLARE_API_TOKEN"
@@ -45,41 +47,42 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
+
+  # Roda so quando configurado. O environment producao-lena permite exigir aprovacao manual (docs/38); sem protecao
+  # configurada no GitHub, ele nao bloqueia. Build e testes rodam SEM o token da Cloudflare.
+  deploy:
+    needs: gate
+    if: needs.gate.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao-lena
+    env:
+      SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+    steps:
       - uses: actions/checkout@v4
-        if: steps.gate.outputs.configured == 'true'
       - uses: actions/setup-node@v4
-        if: steps.gate.outputs.configured == 'true'
         with:
           node-version: '22'
           cache: npm
       - name: Instalar dependencias
-        if: steps.gate.outputs.configured == 'true'
         run: npm ci
       - name: Config de producao em sincronia com o example
-        if: steps.gate.outputs.configured == 'true'
         run: node scripts/gen-site-config-production.mjs --check
       - name: Typecheck
-        if: steps.gate.outputs.configured == 'true'
         run: npm run typecheck
       - name: Lint
-        if: steps.gate.outputs.configured == 'true'
         run: npm run lint
       - name: Testes unitarios
-        if: steps.gate.outputs.configured == 'true'
         run: npm test
       - name: Build estatico de producao (raiz do dominio)
-        if: steps.gate.outputs.configured == 'true'
         run: npm run build:cloudflare
       - name: Instalar Chromium (a conferencia navega no export)
-        if: steps.gate.outputs.configured == 'true'
         run: npx playwright install --with-deps chromium
         working-directory: apps/storefront
       - name: Conferir o export de producao (canonical, robots, sitemap, CSP, 404, sem requisicao externa)
-        if: steps.gate.outputs.configured == 'true'
         run: npm run check:cloudflare
       - name: Publicar na Cloudflare Pages
-        if: steps.gate.outputs.configured == 'true'
-        # wrangler-action v4.1.3 (commit fixado) e wrangler com versao exata.
+        # wrangler-action v4.1.3 (commit fixado) e wrangler com versao exata. O token so existe neste passo.
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

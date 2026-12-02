@@ -33,7 +33,7 @@ export function rawPageTexts(config: SiteConfig, page: PageKey): { title: string
         description: `Monte sua encomenda da ${name} e envie a mensagem pelo WhatsApp. O pedido não reserva produtos.`,
       };
     case "contato":
-      return { title: `Contato · ${name}`, description: `Horário, retirada, entrega e como encomendar na ${name}.` };
+      return { title: `Contato · ${name}`, description: `Como encomendar na ${name}: fale pelo WhatsApp e monte sua encomenda.` };
   }
 }
 
