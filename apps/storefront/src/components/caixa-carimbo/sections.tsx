@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ElementType } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import { activeSeasonal, dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
 import { WhatsAppButton } from "./WhatsAppButton";
@@ -25,12 +25,53 @@ function ExampleBadge({ config }: { config: SiteConfig }) {
   return config.isDemo ? <span className="ex">exemplo</span> : null;
 }
 
+/**
+ * Destaque sazonal (config.sections.seasonal): carimbo/etiqueta com o rótulo do cliente. Na home leva subtítulo e CTA
+ * (`variant="home"`); no cardápio e em /encomendar é só o carimbo (`variant="page"`), com a nota opcional.
+ * Sem o campo no config, não renderiza nada.
+ */
+export function SeasonalStamp({
+  config,
+  variant,
+  note,
+  skipIfInHeading,
+}: {
+  config: SiteConfig;
+  variant: "home" | "page";
+  note?: string | null;
+  /** Título (h1) da página: se ele já diz o rótulo, o carimbo não repete a mesma frase logo acima. */
+  skipIfInHeading?: string;
+}) {
+  const s = activeSeasonal(config);
+  if (!s) return null;
+  const flat = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  if (skipIfInHeading && flat(skipIfInHeading).includes(flat(s.label))) return null;
+  return (
+    <div className={variant === "home" ? "sazonal sazonal-home" : "sazonal sazonal-pagina"} data-seasonal="true">
+      <p className="sazonal-selo">{s.label}</p>
+      {variant === "home" && (
+        <>
+          {s.subtitle && <p className="sazonal-sub">{s.subtitle}</p>}
+          <Link className="sazonal-cta" href={s.ctaHref}>
+            {s.ctaLabel}
+            <svg className="seta" viewBox="0 0 14 12" width="14" height="12" aria-hidden="true" focusable="false">
+              <path d="M1 6h11M7.5 1.5 12 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </Link>
+        </>
+      )}
+      {variant === "page" && note && <p className="sazonal-sub">{note}</p>}
+    </div>
+  );
+}
+
 export function Hero({ config }: { config: SiteConfig }) {
   const { hero } = config;
   const lines = heroTitleLines(config);
   return (
     <section className="tampa" aria-labelledby="hero-title">
       <div className="txt-h">
+        <SeasonalStamp config={config} variant="home" />
         {hero.kicker && (
           <p className="kicker">
             {hero.kicker} <ExampleBadge config={config} />
@@ -61,7 +102,7 @@ export function Hero({ config }: { config: SiteConfig }) {
         </div>
       </div>
       {hero.tray && (
-        <div className="bandeja-wrap">
+        <div className={hero.illustrationCaption ? "bandeja-wrap" : "bandeja-wrap sem-legenda"}>
           <Tray
             cells={hero.tray.cells}
             fillings={effectiveFillings(config)}
@@ -215,6 +256,7 @@ export function BuilderHeading({ config }: { config: SiteConfig }) {
   const { heading, intro } = config.sections.builder;
   return (
     <section className="monte" aria-labelledby="builder-title">
+      <SeasonalStamp config={config} variant="page" note={config.sections.seasonal?.builderNote} />
       <h1 className="display" id="builder-title">
         <Lines text={heading} />
       </h1>

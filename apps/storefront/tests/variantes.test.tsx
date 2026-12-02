@@ -521,7 +521,7 @@ describe("Cardápio de Fim de Ano da Lena (dez/2026): preços, itens e regras", 
     const menu = renderToStaticMarkup(<Storefront config={cfg} page="menu" />).replace(NBSP, " ");
     expect(menu).toContain("R$ 3,50 por unidade");
     expect(menu).toContain("R$ 8,00 por unidade");
-    expect(cfg.sections.menu.intro).toBe("Cardápio de fim de ano.");
+    expect(cfg.sections.menu.heading).toBe("Cardápio de\nfim de ano");
     expect(cfg.order.steps[0]!.text).toContain("salgados");
     expect(cfg.isDemo && !cfg.publishable).toBe(true);
     expect(publishErrors(cfg).join(" ")).toContain("isDemo=true"); // produção segue bloqueada

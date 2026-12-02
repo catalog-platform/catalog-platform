@@ -196,3 +196,17 @@ Só valores: nenhum campo do contrato mudou, exceto o opcional `theme.colors.san
 | `fillings[]` | `#8A9A4F` `#D9A441` `#8B5E34` `#5F6B35` | marcas das ilustrações e etiquetas | `primary` ou `paper` (o melhor) | 5,3 / 7,3 / 5,2 / 5,4 |
 
 Regras: o oliva não é usado como texto sobre o marrom escuro (2,0:1); lá o destaque é o mel. O selo da cliente (`logoUrl`, marrom sobre transparente) não é alterado; no cabeçalho escuro ele fica sobre um disco de `paper` com aro de `sand`. O demo também ajusta as cores de sabor dos produtos (`products[].fillingColor`) para tons da paleta que passam na validação de contraste.
+
+## Destaque sazonal (`sections.seasonal`, F1-13)
+Campo **opcional e retrocompatível** (`schemaVersion` segue 1; ausente ou `null` = nada muda, inclusive nas fixtures de teste). Liga um carimbo/etiqueta com o rótulo do cliente na home, no cardápio e em `/encomendar`. Vale para a família `caixa-carimbo`; a `generic` ignora o campo (débito).
+
+| Campo | Default | Uso |
+|---|---|---|
+| `enabled` | `true` | liga/desliga sem apagar os textos (`false` = como se o campo não existisse) |
+| `label` | obrigatório, até 40 | rótulo do carimbo (ex.: "Cardápio de fim de ano") |
+| `subtitle` | `null` | frase curta sob o carimbo na home |
+| `ctaLabel` / `ctaHref` | "Ver o cardápio" / `/cardapio` | botão do destaque na home; `ctaHref` só interno (`/...`) |
+| `navBadge` | `null` | etiqueta pequena (até 24) no item do menu cujo `href` é o `ctaHref`; o rótulo do link não muda |
+| `builderNote` | `null` | linha curta no topo de `/encomendar`, junto do carimbo |
+
+Regras: o carimbo do `/cardapio` não aparece se o título da página (`sections.menu.heading`) já contém o `label`, para não repetir a frase; o contato não tem destaque; placeholders `[...]` nos textos continuam bloqueando produção; nenhum texto do cliente mora no componente. Título e descrição da home e do cardápio vêm de `seo.title`, `seo.description` e `seo.pages.cardapio`. Testes: `tests/seasonal.test.tsx` e `e2e/destaque-fim-de-ano.spec.ts` (inclui o tenant sem o campo).

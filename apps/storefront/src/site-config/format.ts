@@ -51,6 +51,12 @@ export function heroTitleLines(config: SiteConfig): string[] {
   return config.hero.titleLines.length ? config.hero.titleLines : [config.identity.displayName];
 }
 
+/** Destaque sazonal ligado (sections.seasonal presente e enabled); null quando o tenant não usa. */
+export function activeSeasonal(config: SiteConfig) {
+  const s = config.sections.seasonal;
+  return s && s.enabled ? s : null;
+}
+
 /** Grade de pontos de uma caixa: até 36 em proporção 4:3; acima disso, 10 colunas. */
 export function dotsGrid(count: number): { cols: number; rows: number; small: boolean } {
   const cols = count <= 36 ? Math.max(1, Math.ceil(Math.sqrt((count * 4) / 3))) : 10;

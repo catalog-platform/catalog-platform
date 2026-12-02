@@ -88,7 +88,7 @@ test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da 
   }
   await expect(page.locator("#cardapio #cat-quiches li.product")).toHaveCount(4);
   await expect(page.locator("#cardapio #cat-salgados li.product")).toHaveCount(4);
-  await expect(page.locator("#cardapio .intro, #cardapio")).toContainText("Cardápio de fim de ano.");
+  await expect.poll(() => page.locator("#menu-title").innerText()).toMatch(/Cardápio de\s+fim de ano/i);
   await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
   await expect(page.locator(".nota-menu")).toHaveCount(0); // sem nota de "valores de exemplo": os preços são da cliente
   await expect(page.locator("#cardapio")).not.toContainText("exemplo");
@@ -195,7 +195,7 @@ test("cada página tem h1 único, título próprio, noindex e navegação com p�
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     titles.add(await page.title());
     await expect(page.locator('nav[aria-label="Principal"] [aria-current="page"]')).toHaveCount(1);
-    await expect(page.locator('nav[aria-label="Principal"] [aria-current="page"]')).toHaveText(label);
+    await expect(page.locator('nav[aria-label="Principal"] [aria-current="page"]')).toHaveText(new RegExp(`^${label}( fim de ano)?$`)); // a Lena põe a etiqueta decorativa "fim de ano" no item Cardápio
     await expect(page.locator("meta[name=description]")).toHaveAttribute("content", /.+/);
   }
   expect(titles.size).toBe(4);

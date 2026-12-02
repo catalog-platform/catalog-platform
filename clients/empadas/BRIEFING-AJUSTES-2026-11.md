@@ -77,3 +77,6 @@ A cliente enviou o "Cardápio Fim de Ano" (imagem em `clients/empadas/referencia
 5. Quiches todas a R$ 155,00, só Grande ≈ 1,5 kg (dado anterior da cliente).
 6. Salgados: sem descrição, tamanho, peso, porções nem foto (pendentes da cliente); nomes como no cardápio.
 7. O site continua `isDemo=true` e `publishable=false`.
+
+## Destaque do Cardápio de Fim de Ano no site (02/12/2026, F1-13)
+Pedido do proprietário: o cardápio de fim de ano não estava destacado. O demo passa a ligar `sections.seasonal` (carimbo "Cardápio de fim de ano" + "Ver o cardápio" na home, título do cardápio "Cardápio de fim de ano", introdução de `/encomendar` e etiqueta "fim de ano" no menu) e a citar o cardápio em título e descrição da home e do cardápio. Para desligar: `sections.seasonal.enabled: false`. **Fora de propósito:** datas de validade, "Natal", promoções e prazos de encomenda (a cliente disse "fim de ano" e não informou datas). **Pendências:** validade do cardápio (para um aviso de "até quando") e prazo de encomenda; frase de apoio da home ("Conheça os sabores e monte a sua encomenda.") a aprovar pela cliente.
