@@ -77,4 +77,3 @@ A cliente enviou o "Cardápio Fim de Ano" (imagem em `clients/empadas/referencia
 5. Quiches todas a R$ 155,00, só Grande ≈ 1,5 kg (dado anterior da cliente).
 6. Salgados: sem descrição, tamanho, peso, porções nem foto (pendentes da cliente); nomes como no cardápio.
 7. O site continua `isDemo=true` e `publishable=false`.
-
