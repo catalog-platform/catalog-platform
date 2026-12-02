@@ -9,6 +9,9 @@
     "test": "npm run test -w apps/storefront",
     "test:e2e": "npm run test:e2e -w apps/storefront",
     "build": "npm run build -w apps/storefront",
-    "build:static": "npm run build:static -w apps/storefront"
+    "build:static": "npm run build:static -w apps/storefront",
+    "build:cloudflare": "npm run build:cloudflare -w apps/storefront",
+    "check:cloudflare": "npm run check:cloudflare -w apps/storefront",
+    "gen:production-config": "node scripts/gen-site-config-production.mjs"
   }
 }

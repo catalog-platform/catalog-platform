@@ -1,0 +1,17 @@
+{
+  "$comment": "Diferencas entre o demo (site-config.example.json) e a producao da Lena. O catalogo (categorias, produtos, variantes, precos) NAO e repetido aqui: vem sempre do example. Gere com `npm run gen:production-config`; o teste e o CI falham se site-config.production.json estiver fora de sincronia. Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. Pendentes da cliente (docs/19 e BRIEFING-AJUSTES-2026-11.md): horario, entrega, pagamento, fotos, descricao e peso de Salgados e Banoffe. Nenhum dado comercial foi inventado: o que nao existe fica sem exibir.",
+  "set": [
+    { "path": "$comment", "value": "Producao da Lena Empadas, gerada de site-config.example.json + site-config.production.overrides.json (npm run gen:production-config); nao edite a mao. Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. O dominio vem da variavel SITE_DOMAIN no build (seo.canonicalUrl fica null aqui). Salgados e Banoffe seguem sem peso, descricao e foto; horario, entrega, endereco e pagamento nao informados." },
+    { "path": "isDemo", "value": false },
+    { "path": "publishable", "value": true },
+    { "path": "tenantKey", "value": "lena-empadas" },
+    { "path": "identity.tagline", "value": "Sai do forno. Entra na caixa." },
+    { "path": "seo.description", "value": "Quiches, tortas doces, empadas e salgados da Lena Empadas. Veja o cardápio de fim de ano e encomende pelo WhatsApp." },
+    { "path": "hero.illustrationCaption", "value": null },
+    { "path": "sections.sizes.intro", "value": null },
+    { "path": "sections.sizes.note", "value": null },
+    { "path": "order.steps.3.text", "value": "Pagamento: combinado na conversa." },
+    { "path": "order.fulfillmentOptions.0.label", "value": "Retirada" },
+    { "path": "order.fulfillmentOptions.1.label", "value": "Entrega" }
+  ]
+}
