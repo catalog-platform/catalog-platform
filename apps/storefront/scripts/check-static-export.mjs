@@ -7,11 +7,19 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "out");
-const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "/empadas-previews/lena";
+// Modo produção (Cloudflare Pages, raiz do domínio): SITE_DOMAIN=https://exemplo.com.br node scripts/check-static-export.mjs --production
+// Nele o servidor local aplica as regras de out/_headers (inclusive o CSP), então violação de CSP vira erro de console.
+const PROD = process.argv.includes("--production");
+const base = PROD ? "" : (process.env.NEXT_PUBLIC_BASE_PATH ?? "/empadas-previews/lena");
+const domain = process.env.SITE_DOMAIN ?? "";
 const fail = (msg) => {
   console.error("FALHA: " + msg);
   process.exit(1);
 };
+if (PROD && !/^https:\/\/[a-z0-9.-]+\.[a-z][a-z0-9-]*$/.test(domain)) {
+  fail("modo --production exige SITE_DOMAIN no formato https://exemplo.com.br (sem barra final)");
+}
+const INDEXABLE = PROD || process.env.EXPECT_INDEXABLE === "1";
 
 for (const f of ["index.html", "cardapio/index.html", "encomendar/index.html", "contato/index.html", "404.html"]) {
   if (!existsSync(path.join(out, f))) fail(`out/${f} não existe`);
@@ -26,7 +34,7 @@ for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f)
   const sitemap = readFileSync(path.join(out, "sitemap.xml"), "utf8");
   const locs = Array.from(sitemap.matchAll(new RegExp("<loc>([^<]+)</loc>", "g"))).map((m) => m[1]);
   const canonicalOf = (file) => readFileSync(path.join(out, file), "utf8").match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null;
-  if (process.env.EXPECT_INDEXABLE === "1") {
+  if (INDEXABLE) {
     if (!robots.includes("Allow: /") || robots.includes("Disallow: /")) fail("robots.txt indexável deveria liberar tudo");
     const sm = robots.match(new RegExp("Sitemap: (\\S+)"))?.[1];
     if (!sm || !sm.endsWith("/sitemap.xml")) fail("robots.txt sem a linha Sitemap");
@@ -53,8 +61,55 @@ for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f)
     if (h404.includes('rel="canonical"')) fail("out/404.html não pode ter canonical");
     if (h404.includes('property="og:url"') || h404.includes('property="og:image"')) fail("out/404.html não pode herdar og:url/og:image da home");
   }
-  console.log("robots.txt e sitemap.xml do export coerentes (" + (process.env.EXPECT_INDEXABLE === "1" ? "indexável" : "demo") + ").");
+  console.log("robots.txt e sitemap.xml do export coerentes (" + (INDEXABLE ? "indexável" : "demo") + ").");
 }
+// Produção: domínio, indexação, ausência de demonstração e arquivos da Cloudflare.
+let headerRules = [];
+if (PROD) {
+  const pages = { "index.html": "/", "cardapio/index.html": "/cardapio/", "encomendar/index.html": "/encomendar/", "contato/index.html": "/contato/" };
+  for (const [file, route] of Object.entries(pages)) {
+    const html = readFileSync(path.join(out, file), "utf8");
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    if (canonical !== domain + route) fail(`canonical de out/${file} é ${canonical}, esperado ${domain + route}`);
+    if (!html.includes(`<meta property="og:url" content="${domain + route}"`)) fail(`og:url de out/${file} sem o domínio`);
+    if (!/<meta name="robots" content="index, follow"/.test(html) || /noindex/.test(html)) fail(`out/${file} precisa ser indexável (sem noindex)`);
+    if (/demo-banner|\[Demonstração\]|class="ex"|PENDENTE|empadas-previews/.test(html)) fail(`out/${file} tem marca de demonstração, placeholder ou subcaminho de preview`);
+    if (!html.includes("/_next/static/")) fail(`out/${file} sem assets em /_next/static/ na raiz`);
+  }
+  if (!readFileSync(path.join(out, "index.html"), "utf8").includes('"@type":"FoodEstablishment"')) fail("out/index.html sem JSON-LD");
+  if (!readFileSync(path.join(out, "robots.txt"), "utf8").includes(`Sitemap: ${domain}/sitemap.xml`)) fail("robots.txt sem Sitemap do domínio");
+  if (!readFileSync(path.join(out, "sitemap.xml"), "utf8").split("<loc>").slice(1).every((l) => l.startsWith(domain + "/"))) fail("sitemap com URL fora do domínio");
+  for (const f of ["_headers", "_redirects"]) if (!existsSync(path.join(out, f))) fail(`out/${f} não existe`);
+  const headersText = readFileSync(path.join(out, "_headers"), "utf8");
+  for (const needle of ["X-Content-Type-Options: nosniff", "Referrer-Policy:", "Permissions-Policy:", "Content-Security-Policy:", "Cache-Control: public, max-age=31536000, immutable", "max-age=0, must-revalidate"]) {
+    if (!headersText.includes(needle)) fail(`out/_headers sem "${needle}"`);
+  }
+  headerRules = parseHeaders(headersText);
+  console.log("Modo produção: canonical, OG, robots, sitemap, indexação e _headers/_redirects conferidos para " + domain);
+}
+
+/** Lê o formato do _headers da Cloudflare Pages: linha sem recuo = padrão; linhas recuadas = "Nome: valor". "*" casa qualquer trecho. */
+function parseHeaders(text) {
+  const rules = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (!/^\s/.test(line)) rules.push({ pattern: line.trim(), headers: [] });
+    else if (rules.length) {
+      const i = line.indexOf(":");
+      rules.at(-1).headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+    }
+  }
+  // Padrões com host (https://:project.pages.dev/*) não se aplicam ao servidor local.
+  const esc = (x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+  return rules.filter((r) => !/^https?:/.test(r.pattern)).map((r) => ({ re: new RegExp("^" + r.pattern.split("*").map(esc).join(".*") + "$"), headers: r.headers }));
+}
+function appliedHeaders(urlPath) {
+  // Como no Pages: o mesmo cabeçalho em regras diferentes é somado com vírgula.
+  const merged = new Map();
+  for (const rule of headerRules) if (rule.re.test(urlPath)) for (const [k, v] of rule.headers) merged.set(k, merged.has(k) ? merged.get(k) + ", " + v : v);
+  return merged;
+}
+
 console.log("Arquivos do export ok" + (base ? ` (basePath ${base})` : ""));
 if (process.env.SKIP_BROWSER === "1") process.exit(0);
 
@@ -75,10 +130,19 @@ for (const f of ["index.html", "cardapio/index.html", "encomendar/index.html", "
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".txt": "text/plain", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent((req.url ?? "/").split("?")[0]);
-  if (!u.startsWith(base)) return void ((res.statusCode = 404), res.end());
   let file = path.join(out, u.slice(base.length));
-  if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
-  if (!existsSync(file)) return void ((res.statusCode = 404), res.end());
+  if (u.startsWith(base) && existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (!u.startsWith(base) || !existsSync(file)) {
+    res.statusCode = 404;
+    // Produção: a Cloudflare Pages serve o 404.html com status 404 quando o arquivo não existe.
+    if (PROD) {
+      for (const [k, v] of appliedHeaders(u)) res.setHeader(k, v);
+      res.setHeader("content-type", "text/html");
+      return void createReadStream(path.join(out, "404.html")).pipe(res);
+    }
+    return void res.end();
+  }
+  for (const [k, v] of appliedHeaders(u)) res.setHeader(k, v);
   res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
   createReadStream(file).pipe(res);
 });
@@ -93,6 +157,11 @@ const external = [];
 page.on("response", (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url()}`));
 page.on("console", (m) => m.type() === "error" && bad.push("console: " + m.text()));
 page.on("pageerror", (e) => bad.push("pageerror: " + e.message));
+await page.addInitScript(() => {
+  document.addEventListener("securitypolicyviolation", (e) => {
+    (window.__csp ??= []).push(e.violatedDirective + " " + e.blockedURI);
+  });
+});
 page.on("request", (r) => !r.url().startsWith(origin) && external.push(r.url()));
 
 await page.goto(`${origin}${base}/`, { waitUntil: "networkidle" });
@@ -125,6 +194,21 @@ const logoOk = await page.evaluate(() => {
   return !i || (i.complete && i.naturalWidth > 0);
 });
 if (!logoOk) bad.push("logo não carregou");
+if (PROD) {
+  // Cabeçalhos chegaram, nada foi bloqueado pelo CSP e URL inexistente devolve a página 404 com status 404.
+  const resp = await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+  const h = resp.headers();
+  if (!h["content-security-policy"]?.includes("default-src 'self'")) bad.push("resposta da home sem Content-Security-Policy");
+  if (h["x-content-type-options"] !== "nosniff") bad.push("resposta da home sem X-Content-Type-Options");
+  if (!(h["cache-control"] ?? "").includes("must-revalidate")) bad.push("home sem Cache-Control de revalidação");
+  const violations = await page.evaluate(() => window.__csp ?? []);
+  if (violations.length) bad.push("violações de CSP: " + violations.join("; "));
+  // página separada, sem os ouvintes de falha: aqui o 404 é o resultado esperado
+  const p404 = await browser.newPage();
+  const nf = await p404.goto(`${origin}/nao-existe-mesmo/`, { waitUntil: "networkidle" });
+  if (nf.status() !== 404) bad.push(`URL inexistente deveria devolver 404, devolveu ${nf.status()}`);
+  if (!(await p404.locator('meta[name="robots"][content*="noindex"]').count())) bad.push("página 404 sem noindex");
+}
 await browser.close();
 server.close();
 if (external.length) bad.push("requisições externas: " + external.join(", "));

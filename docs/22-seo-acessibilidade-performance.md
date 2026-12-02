@@ -38,3 +38,6 @@
 5. Build `CATALOG_ENV=production` passa; abrir `/robots.txt` (Allow + Sitemap) e `/sitemap.xml` (4 URLs) no domínio final.
 6. Validar no Rich Results Test (JSON-LD) e no depurador de compartilhamento (OG), e enviar o sitemap no Search Console.
 7. Confirmar que nenhuma preview/demo ficou com `robots` liberado e que a 404 segue `noindex`.
+
+### Produção da Lena na Cloudflare Pages (F1-12)
+O build `build:cloudflare` publica na raiz do domínio, indexável (`index, follow`), com canonical, Open Graph, sitemap e robots derivados de `SITE_DOMAIN`; `check:cloudflare` confere isso no export e navega com o CSP de `_headers` aplicado. `*.pages.dev` recebe `X-Robots-Tag: noindex`. Passo a passo e smoke test: `docs/38`.

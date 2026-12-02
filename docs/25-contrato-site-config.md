@@ -196,3 +196,6 @@ Só valores: nenhum campo do contrato mudou, exceto o opcional `theme.colors.san
 | `fillings[]` | `#8A9A4F` `#D9A441` `#8B5E34` `#5F6B35` | marcas das ilustrações e etiquetas | `primary` ou `paper` (o melhor) | 5,3 / 7,3 / 5,2 / 5,4 |
 
 Regras: o oliva não é usado como texto sobre o marrom escuro (2,0:1); lá o destaque é o mel. O selo da cliente (`logoUrl`, marrom sobre transparente) não é alterado; no cabeçalho escuro ele fica sobre um disco de `paper` com aro de `sand`. O demo também ajusta as cores de sabor dos produtos (`products[].fillingColor`) para tons da paleta que passam na validação de contraste.
+
+## Produção: `SITE_DOMAIN` (F1-12)
+Em `CATALOG_ENV=production` o domínio público vem da variável de ambiente `SITE_DOMAIN` (`https://dominio`, minúsculas, sem barra final, sem caminho nem porta) e **substitui** `seo.canonicalUrl` antes da validação de publicação; sem ela, ou com formato inválido, o build falha com mensagem em português. Em preview a variável é ignorada. O config de produção da Lena é gerado de `site-config.example.json` + `site-config.production.overrides.json` (`npm run gen:production-config`) e deixa `canonicalUrl` nulo. Ver `docs/38`.

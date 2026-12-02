@@ -1,0 +1,7 @@
+# Cloudflare Pages: redirecionamentos do site da Lena (copiado para a saída por scripts/build-cloudflare.mjs).
+# A URL canônica de cada página termina em "/" (trailingSlash do export). Estas regras tornam isso explícito.
+# www -> domínio principal NÃO entra aqui: o _redirects do Pages só aceita caminhos, não hosts. Use uma Redirect Rule
+# no painel da Cloudflare (docs/38-deploy-lena-cloudflare.md, seção 5).
+/cardapio /cardapio/ 301
+/encomendar /encomendar/ 301
+/contato /contato/ 301
