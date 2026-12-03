@@ -449,10 +449,30 @@
       "completedAt": null,
       "evidence": [
         "23/11/2026: categoria Doces (3 produtos, preco null) criada no demo por decisao do proprietario; docs/37 e BRIEFING-AJUSTES atualizados; producao segue bloqueada (priceCents obrigatorio, isDemo, publishable=false).",
-        "02/12/2026 (branch feat/lena-cardapio-fim-de-ano): demo passa a seguir o Cardapio de Fim de Ano enviado pela cliente (quiches 155, tortas so Grande 115/145 com Banoffe, empadas 8,00 e coquetel 3,50, categoria Salgados); Doces e Torta de Morango ARCHIVED. Premissas em clients/empadas/BRIEFING-AJUSTES-2026-11.md."
+        "02/12/2026 (branch feat/lena-cardapio-fim-de-ano): demo passa a seguir o Cardapio de Fim de Ano enviado pela cliente (quiches 155, tortas so Grande 115/145 com Banoffe, empadas 8,00 e coquetel 3,50, categoria Salgados); Doces e Torta de Morango ARCHIVED. Premissas em clients/empadas/BRIEFING-AJUSTES-2026-11.md.",
+        "02/12/2026: aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. As pendencias da cliente listadas em blockedReason continuam abertas; o cartao nao foi concluido. A producao (F1-12) foi preparada com essa decisao do proprietario, sem inventar dado comercial."
       ],
       "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas. | Atualizacao 23/11: o item (7) foi respondido pelo proprietario: a categoria Doces existe (empadas doces de forminha, fechadas: Morango, Maracuja e Limao). Seguem pendentes para os Doces: (11) preco, (12) descricao, (13) peso/medida e variantes (individual/coquetel?), (14) foto, (15) se ha outros doces. O demo mostra 'Preco a confirmar' sem valor inventado e o pedido segue sem total estimado; a decisao final de apresentacao vai a cliente para aprovacao. Cardapio de fim de ano (dez/2026): (a) confirmar que Torta de Bolacha e a antiga Torta Bolada; (b) tamanho, peso, porcoes, descricao e foto dos Salgados; (c) descricao e peso do Banoffe e da Bolacha; (d) confirmar que Tamanho Coquetel R$ 3,50 e das empadas e a regra de minimo 50; (e) validade do cardapio de fim de ano."
-    },    {
+    },
+    {
+      "id": "F1-12",
+      "phase": "F1",
+      "title": "Deploy de producao da Lena na Cloudflare Pages",
+      "description": "Preparar tudo para publicar o site estatico da Lena na Cloudflare Pages (decisao do proprietario, 02/12/2026): config de producao, dominio por SITE_DOMAIN, build estatico na raiz, _headers/_redirects, workflow que so publica com secrets e passo a passo (docs/38, ADR-0004). Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. Falta so administrar o dominio e a conta Cloudflare.",
+      "status": "in_review",
+      "priority": "high",
+      "owner": "Proprietario",
+      "dependsOn": ["F1-05", "F1-09", "F1-10"],
+      "acceptance": ["build de producao falha sem SITE_DOMAIN e usa o dominio em canonical, OG, sitemap e robots", "site indexavel, sem faixa de demonstracao, sem placeholder, sem 404 nem requisicao externa; CSP sem violacoes", "workflow de deploy nao falha sem secrets e nao quebra os jobs obrigatorios", "passo a passo do proprietario, smoke test e rollback documentados", "deploy real e dominio: dependem do proprietario (nao executados)"],
+      "branch": "feat/lena-producao-cloudflare",
+      "commit": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/51",
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": ["Branch feat/lena-producao-cloudflare: config de producao gerada do demo + overrides (npm run gen:production-config, teste de sincronia); SITE_DOMAIN obrigatorio em producao (build falha sem ele, mensagem em portugues); build:cloudflare, check:cloudflare, _headers/_redirects e workflow deploy-lena-cloudflare.yml (so publica com secrets); docs/38 e ADR-0004 (docs/39).", "Local (apos revisao): vitest 265 testes passando (13 arquivos, 33 novos em site-domain.test.ts, incluindo dominios com a letra s e com espaco; regex corrigida), tsc e eslint limpos, check:cloudflare ok com https://lena-empadas.pages.dev e https://lena.exemplo.com.br, Playwright seo+home desktop 37 passaram; workflow separado em job gate (sem environment) e job deploy (environment producao-lena, token so no passo do wrangler); padroes nao confirmados listados no docs/38. Rodada anterior: vitest 258, tsc e eslint sem erros, check:cloudflare ok (canonical/OG/robots/sitemap com dominio de teste, sem noindex, CSP aplicado sem violacao, 404 com status 404, sem requisicao externa), check:static preview e fixture indexavel ok; Playwright completo na rodada anterior: 797 passaram, 1 pulado, 0 falhas (10,1 min); o CI roda o completo.", "Auditoria mobile no build de producao servido localmente (320/360/390/412/768, fontes 100/130/160%, 4 rotas): 0 achados bloqueantes; 16 de 448 imagens lidas (amostra). Nao testado: Safari/iOS real, leitor de tela real.", "Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente.", "Merge da main (PR 52, F1-13) em c17d407: config de producao regenerada inclui sections.seasonal (sem datas nem Natal), --check ok; vitest 276 passaram, tsc e eslint limpos, check:cloudflare ok com https://lena-empadas.pages.dev; mobile-audit rapido do build de producao (/ e /cardapio/, 320 e 390, fontes 100 e 160%): 0 achados, 4 imagens lidas (home 320/160 x2, home 390/100, cardapio 390/100); Playwright home+seo+destaque-fim-de-ano: 100 passaram.", "Nao executado: deploy real na Cloudflare, token, DNS e dominio (dependem do proprietario, docs/38)."],
+      "blockedReason": null
+    },
+    {
       "id": "F1-13",
       "phase": "F1",
       "title": "Destaque do Cardapio de Fim de Ano no site da Lena",

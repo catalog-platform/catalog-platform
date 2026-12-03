@@ -1,0 +1,39 @@
+# Cloudflare Pages: cabeçalhos do site estático da Lena (copiado para a saída por scripts/build-cloudflare.mjs).
+# Regra do Pages: se mais de uma regra casa com a URL, o MESMO cabeçalho é somado com vírgula. Por isso cada cabeçalho
+# aparece em uma única regra que casa com a URL (Cache-Control nunca é repetido).
+
+# Segurança, em todas as páginas e arquivos.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
+  # Só recursos do próprio site. 'unsafe-inline' em script e estilo é exigido pelo HTML exportado do Next (script inline
+  # de hidratação e estilos inline); não há conteúdo de terceiros nem entrada de usuário renderizada. Links wa.me são
+  # navegação (não são bloqueados por CSP). Endurecer com hashes é uma melhoria futura.
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# Arquivos com nome com hash (conteúdo imutável): cache por 1 ano.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML e arquivos de SEO: sempre revalidar (publicar o cardápio novo aparece na hora).
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/cardapio/
+  Cache-Control: public, max-age=0, must-revalidate
+/encomendar/
+  Cache-Control: public, max-age=0, must-revalidate
+/contato/
+  Cache-Control: public, max-age=0, must-revalidate
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
+/robots.txt
+  Cache-Control: public, max-age=0, must-revalidate
+/sitemap.xml
+  Cache-Control: public, max-age=0, must-revalidate
+
+# O endereço *.pages.dev (sempre existe) não deve competir com o domínio próprio nos buscadores.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

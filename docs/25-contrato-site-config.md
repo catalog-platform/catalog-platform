@@ -210,3 +210,6 @@ Campo **opcional e retrocompatível** (`schemaVersion` segue 1; ausente ou `null
 | `builderNote` | `null` | linha curta no topo de `/encomendar`, junto do carimbo |
 
 Regras: o carimbo do `/cardapio` não aparece se o título da página (`sections.menu.heading`) já contém o `label`, para não repetir a frase; o contato não tem destaque; placeholders `[...]` nos textos continuam bloqueando produção; nenhum texto do cliente mora no componente. Título e descrição da home e do cardápio vêm de `seo.title`, `seo.description` e `seo.pages.cardapio`. Testes: `tests/seasonal.test.tsx` e `e2e/destaque-fim-de-ano.spec.ts` (inclui o tenant sem o campo).
+
+## Produção: `SITE_DOMAIN` (F1-12)
+Em `CATALOG_ENV=production` o domínio público vem da variável de ambiente `SITE_DOMAIN` (`https://dominio`, minúsculas, sem barra final, sem caminho nem porta) e **substitui** `seo.canonicalUrl` antes da validação de publicação; sem ela, ou com formato inválido, o build falha com mensagem em português. Em preview a variável é ignorada. O config de produção da Lena é gerado de `site-config.example.json` + `site-config.production.overrides.json` (`npm run gen:production-config`) e deixa `canonicalUrl` nulo. Ver `docs/38`.

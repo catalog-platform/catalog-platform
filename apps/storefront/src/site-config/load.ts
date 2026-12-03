@@ -5,6 +5,7 @@ import { resolveCatalogEnv } from "./env";
 import { publishErrors, validateSiteConfig } from "./validate";
 import type { SiteConfig } from "./schema";
 import { seoIssues } from "./seo";
+import { withSiteDomain } from "./site-domain";
 
 let warned = false;
 const DEFAULT_PATH = "../../clients/empadas/site-config.example.json";
@@ -25,10 +26,17 @@ export function loadSiteConfig(): SiteConfig {
     for (const issue of seoIssues(result.config)) console.warn(`[seo] ${issue}`);
   }
   if (mode === "production") {
-    const errors = publishErrors(result.config);
+    // O domínio público vem de SITE_DOMAIN (sem ele o build falha); os erros de domínio saem junto dos de publicação.
+    const withDomain = withSiteDomain(result.config, process.env);
+    // Sem domínio válido o canonicalUrl continua vazio; esse erro já está coberto pela mensagem de SITE_DOMAIN.
+    const errors = [
+      ...withDomain.errors,
+      ...publishErrors(withDomain.config).filter((e) => withDomain.errors.length === 0 || !e.startsWith("seo.canonicalUrl")),
+    ];
     if (errors.length) {
       throw new Error(`SiteConfig não publicável (${file}):\n- ${errors.join("\n- ")}`);
     }
+    return withDomain.config;
   }
   return result.config;
 }
