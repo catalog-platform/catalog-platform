@@ -95,10 +95,10 @@ test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da 
   await expect(page.locator(".demo-banner")).toContainText("Demonstração");
 });
 
-test("marca Lena Empadas e catálogo real no demo", async ({ page }) => {
+test("marca Lena Salgados e catálogo real no demo", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/Lena Empadas/);
-  await expect(page.getByRole("link", { name: "Lena Empadas" }).first()).toHaveAttribute("href", "/");
+  await expect(page).toHaveTitle(/Lena Salgados/);
+  await expect(page.getByRole("link", { name: "Lena Salgados" }).first()).toHaveAttribute("href", "/");
   await expect(page.locator("body")).not.toContainText("NOME DA MARCA");
   await page.goto("/contato");
   await expect(page.locator("#contato")).toContainText("Lena");
@@ -109,7 +109,7 @@ test("marca Lena Empadas e catálogo real no demo", async ({ page }) => {
 test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const logo = page.locator(".brand-img");
-  await expect(logo).toHaveAttribute("alt", "Lena Empadas");
+  await expect(logo).toHaveAttribute("alt", "Lena Salgados");
   expect(await logo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   const box = (await logo.boundingBox())!;
   expect(box.width).toBe(64);
