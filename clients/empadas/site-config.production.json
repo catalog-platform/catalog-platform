@@ -1,11 +1,11 @@
 {
-  "$comment": "Producao da Lena Empadas, gerada de site-config.example.json + site-config.production.overrides.json (npm run gen:production-config); nao edite a mao. Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. Dado da cliente: nome, WhatsApp, categorias, sabores, descricoes e precos do Cardapio de Fim de Ano. NAO confirmado pela cliente (padroes do demo mantidos por decisao do proprietario): opcoes Retirada/Entrega e horarios 08:00-20:00 de 30 em 30 min do montador de encomenda, 'pagamento combinado na conversa', 'coquetel acima de 50 unidades' (a confirmar) e cardapio sem data de validade; tagline reaproveita o titulo do site. Sem dado e nao exibidos: horario de atendimento, entrega, endereco, pagamento, Instagram; Salgados e Banoffe sem peso, descricao e foto. Dominio vem de SITE_DOMAIN no build (seo.canonicalUrl fica null aqui).",
+  "$comment": "Producao da Lena Salgados, gerada de site-config.example.json + site-config.production.overrides.json (npm run gen:production-config); nao edite a mao. Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. Dado da cliente: nome, WhatsApp, categorias, sabores, descricoes e precos do Cardapio de Fim de Ano. NAO confirmado pela cliente (padroes do demo mantidos por decisao do proprietario): opcoes Retirada/Entrega e horarios 08:00-20:00 de 30 em 30 min do montador de encomenda, 'pagamento combinado na conversa', 'coquetel acima de 50 unidades' (a confirmar) e cardapio sem data de validade; tagline reaproveita o titulo do site. Sem dado e nao exibidos: horario de atendimento, entrega, endereco, pagamento, Instagram; Salgados e Banoffe sem peso, descricao e foto. Dominio vem de SITE_DOMAIN no build (seo.canonicalUrl fica null aqui).",
   "schemaVersion": 1,
   "isDemo": false,
   "publishable": true,
   "tenantKey": "lena-empadas",
   "identity": {
-    "displayName": "Lena Empadas",
+    "displayName": "Lena Salgados",
     "tagline": "Sai do forno. Entra na caixa."
   },
   "theme": {
@@ -676,12 +676,12 @@
     }
   ],
   "seo": {
-    "title": "Lena Empadas · Cardápio de fim de ano",
-    "description": "Quiches, tortas doces, empadas e salgados da Lena Empadas. Veja o cardápio de fim de ano e encomende pelo WhatsApp.",
+    "title": "Lena Salgados · Cardápio de fim de ano",
+    "description": "Quiches, tortas doces, empadas e salgados da Lena Salgados. Veja o cardápio de fim de ano e encomende pelo WhatsApp.",
     "pages": {
       "cardapio": {
-        "title": "Cardápio de fim de ano · Lena Empadas",
-        "description": "Veja o cardápio de fim de ano da Lena Empadas: quiches, tortas doces, empadas e salgados."
+        "title": "Cardápio de fim de ano · Lena Salgados",
+        "description": "Veja o cardápio de fim de ano da Lena Salgados: quiches, tortas doces, empadas e salgados."
       }
     },
     "canonicalUrl": null

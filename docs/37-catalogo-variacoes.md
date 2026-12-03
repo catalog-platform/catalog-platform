@@ -30,7 +30,7 @@ Helpers puros em `src/site-config/product-variants.ts` (variantes efetivas, linh
 > **Dez/2026:** o demo da Lena passou a seguir o Cardápio de Fim de Ano (preços, Salgados, tortas só Grande; Doces e Torta de Morango ARCHIVED). A tabela abaixo é o histórico de nov/2026; o vigente está em `clients/empadas/BRIEFING-AJUSTES-2026-11.md`.
 
 ## 4. Dados reais (informados pela cliente, demo `isDemo=true`, `publishable=false`)
-Marca pública: **Lena Empadas**. Categorias, nesta ordem: Doces, Tortas doces, Empadas, Quiches (ordem do briefing da cliente; decisão do proprietário em 23/11/2026). Sem fotos (fallback ilustrado). Todos os preços são `priceCents` reais; formatação pt-BR (R$ 145,00).
+Marca pública: **Lena Salgados**. Categorias, nesta ordem: Doces, Tortas doces, Empadas, Quiches (ordem do briefing da cliente; decisão do proprietário em 23/11/2026). Sem fotos (fallback ilustrado). Todos os preços são `priceCents` reais; formatação pt-BR (R$ 145,00).
 
 | Categoria | Produto (nome no pedido) | Apresentações |
 |---|---|---|

@@ -5,7 +5,7 @@
   "publishable": false,
   "tenantKey": "empadas-exemplo",
   "identity": {
-    "displayName": "Lena Empadas",
+    "displayName": "Lena Salgados",
     "tagline": "[TEXTO APROVADO — PENDENTE]"
   },
   "theme": {
@@ -676,12 +676,12 @@
     }
   ],
   "seo": {
-    "title": "Lena Empadas · Cardápio de fim de ano",
-    "description": "Demonstração do site da Lena Empadas, com o cardápio de fim de ano. Conteúdo em validação.",
+    "title": "Lena Salgados · Cardápio de fim de ano",
+    "description": "Demonstração do site da Lena Salgados, com o cardápio de fim de ano. Conteúdo em validação.",
     "pages": {
       "cardapio": {
-        "title": "Cardápio de fim de ano · Lena Empadas",
-        "description": "Veja o cardápio de fim de ano da Lena Empadas: quiches, tortas doces, empadas e salgados."
+        "title": "Cardápio de fim de ano · Lena Salgados",
+        "description": "Veja o cardápio de fim de ano da Lena Salgados: quiches, tortas doces, empadas e salgados."
       }
     },
     "canonicalUrl": null
