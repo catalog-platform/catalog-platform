@@ -30,7 +30,7 @@ Repositório, Settings, Secrets and variables, Actions:
 - Variables: `SITE_DOMAIN` = endereço final com https, **sem barra final** (ex.: `https://nomedocliente.com.br`; enquanto não houver domínio, o endereço `https://<projeto>.pages.dev` que a Cloudflare mostrar para o projeto). Opcional: `CLOUDFLARE_PAGES_PROJECT` se o nome não for `lena-empadas`.
 - Sem qualquer um dos três itens obrigatórios o workflow não publica (e não falha).
 - Os secrets ficam **no nível do repositório** (o job `gate` precisa vê-los para decidir) e só aparecem no passo `gate` e no passo de publicação; instalação, testes e build rodam sem o token.
-- **Recomendado:** exigir aprovação manual para publicar. O job de deploy usa o GitHub Environment `producao-lena`: Settings, Environments, New environment `producao-lena`, marque **Required reviewers** (o proprietário). Sem essa proteção o Environment não bloqueia nada; com ela, cada deploy (manual ou por push na `main`) espera o seu "Approve". Quando o workflow está "não configurado" o job de deploy nem é criado, então não pede aprovação.
+- **Recomendado:** exigir aprovação manual para publicar. O job de deploy usa o GitHub Environment `producao-lena`: Settings, Environments, New environment `producao-lena`, marque **Required reviewers** (o proprietário) e, em **Deployment branches**, restrinja o Environment à branch `main` ("Selected branches", regra `main`), para que nenhuma outra branch consiga publicar. Sem essa proteção o Environment não bloqueia nada; com ela, cada deploy (manual ou por push na `main`) espera o seu "Approve". Quando o workflow está "não configurado" o job de deploy nem é criado, então não pede aprovação.
 
 ### 4. Primeiro deploy
 Actions, "Deploy Lena na Cloudflare Pages", Run workflow (branch `main`). O workflow roda a conferência da config, tsc, eslint, vitest, o build de produção e `check:cloudflare` antes de publicar. Depois disso, pushes na `main` que mexem em `apps/storefront`, `clients/empadas` ou no workflow publicam sozinhos (decisão do proprietário ao configurar os secrets).
@@ -54,7 +54,7 @@ No domínio final, no celular e no computador:
 3. `/robots.txt` mostra `Allow: /` e `Sitemap: https://<dominio>/sitemap.xml`; `/sitemap.xml` lista 4 URLs do domínio.
 4. Código-fonte da home: `<link rel="canonical" href="https://<dominio>/">`, sem `noindex`; sem a faixa "Demonstração".
 5. Cardápio: Quiches, Tortas doces, Empadas e Salgados com os preços do cardápio de fim de ano; Salgados e Banoffe sem peso, descrição e foto (esperado).
-6. Montar uma encomenda e tocar em enviar abre o WhatsApp (`wa.me`) com a mensagem; o número é o do config, confirme com a Lena.
+6. Montar uma encomenda e tocar em enviar abre o WhatsApp (`wa.me`) com a mensagem; o número é o do config, **(47) 98820-2888**: confirme com a Lena que é o WhatsApp certo, testando no celular (a mensagem chega e a conversa abre).
 7. `https://www.<dominio>` redireciona ao apex; cadeado de HTTPS presente.
 8. Cabeçalhos: DevTools, Rede, `/`: `Content-Security-Policy` e `X-Content-Type-Options` presentes; console sem erros.
 
