@@ -54,7 +54,7 @@ No domínio final, no celular e no computador:
 3. `/robots.txt` mostra `Allow: /` e `Sitemap: https://<dominio>/sitemap.xml`; `/sitemap.xml` lista 4 URLs do domínio.
 4. Código-fonte da home: `<link rel="canonical" href="https://<dominio>/">`, sem `noindex`; sem a faixa "Demonstração".
 5. Cardápio: Quiches, Tortas doces, Empadas e Salgados com os preços do cardápio de fim de ano; Salgados e Banoffe sem peso, descrição e foto (esperado).
-6. Montar uma encomenda e tocar em enviar abre o WhatsApp (`wa.me`) com a mensagem; o número é o do config, **(47) 98820-2888**: confirme com a Lena que é o WhatsApp certo, testando no celular (a mensagem chega e a conversa abre).
+6. Montar uma encomenda e tocar em enviar abre o WhatsApp (`wa.me`) com a mensagem; o número é o do config, **(47) 99263-0459**: confirme com a Lena que é o WhatsApp certo, testando no celular (a mensagem chega e a conversa abre).
 7. `https://www.<dominio>` redireciona ao apex; cadeado de HTTPS presente.
 8. Cabeçalhos: DevTools, Rede, `/`: `Content-Security-Policy` e `X-Content-Type-Options` presentes; console sem erros.
 
