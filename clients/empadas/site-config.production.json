@@ -796,6 +796,10 @@
         "requiresAddress": true
       }
     ],
+    "blockedWeekdays": [
+      1,
+      4
+    ],
     "timeStepMinutes": 30,
     "timeRange": {
       "start": "08:00",
