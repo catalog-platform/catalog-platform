@@ -250,12 +250,13 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 
   test("virada de dia com antecedência: a data mínima acompanha o relógio", async ({ page }) => {
     // 13/11 10:00 com 24 h de antecedência: 14/11 ainda tem horário (12:00 e 15:00); à meia-noite o dia 14 inteiro
-    // fica antes de agora + 24 h e a primeira data passa a ser 15/11.
+    // fica antes de agora + 24 h e a primeira data seria 15/11. Nesta fixture o domingo é dia bloqueado
+    // (order.blockedWeekdays = [0]), e a data sugerida pula dias bloqueados: a primeira data passa a ser segunda, 16/11.
     await page.clock.install({ time: new Date("2026-11-13T10:00:00-03:00") });
     await openOrder(page);
     await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14");
     await page.clock.runFor("14:00:00");
-    await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-15");
+    await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-16");
   });
 
   test("antecedência considera o horário: 14/11 15:00 não cumpre 24 h às 23:58 de 13/11 e some da lista", async ({ page }) => {
