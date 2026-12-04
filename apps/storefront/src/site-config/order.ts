@@ -177,14 +177,18 @@ function leadDate(config: SiteConfig, now: Date): string {
 
 /**
  * Primeira data aceita: a de (agora + antecedência); se nesse dia não sobra horário (noite, ou antecedência que
- * consome o dia), avança para o próximo dia em que há pelo menos um horário.
+ * consome o dia), avança para o próximo dia em que há pelo menos um horário. Dias da semana bloqueados
+ * (order.blockedWeekdays) também são pulados, para a data sugerida nunca cair num dia sem encomenda.
  */
 export function minOrderDate(config: SiteConfig, now: Date): string {
   const first = leadDate(config, now);
   const p = parseDateInput(first);
   if (!p) return first;
+  const blocked = config.order.blockedWeekdays;
   for (let i = 0; i < 14; i++) {
-    const day = toDateInput(new Date(p.y, p.m - 1, p.d + i));
+    const d = new Date(p.y, p.m - 1, p.d + i);
+    if (blocked.includes(d.getDay())) continue;
+    const day = toDateInput(d);
     if (availableTimeSlots(config, day, now).length > 0) return day;
   }
   return first;
@@ -484,7 +488,10 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   const date = parseDateInput(state.date);
   if (!state.date) errors.date = "Escolha a data.";
   else if (!date) errors.date = "Essa data não existe. Escolha outra.";
-  else if (state.date < minOrderDate(config, now)) {
+  else if (blockedWeekdays.includes(date.weekday)) {
+    // Antes da antecedência: num dia sem encomenda a orientação certa é "escolha outro dia", não "espere mais horas".
+    errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
+  } else if (state.date < minOrderDate(config, now)) {
     const min = formatOrderDate(minOrderDate(config, now));
     errors.date =
       minLeadHours > 0
@@ -492,8 +499,6 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
         : state.date < leadDate(config, now)
           ? `Essa data já passou. Escolha a partir de ${min}.`
           : `Sem horários disponíveis nessa data. Escolha a partir de ${min}.`;
-  } else if (blockedWeekdays.includes(date.weekday)) {
-    errors.date = `Não aceitamos encomendas para ${WEEKDAYS_LONG[date.weekday]}. Escolha outro dia.`;
   }
 
   const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;

@@ -172,6 +172,17 @@ describe("validateOrder", () => {
     expect(validateOrder(cfg({ minLeadHours: 24 }), { ...ok, date: "2026-11-14", time: "09:00" }, NOW).time).toMatch(/antecedência/);
     expect(validateOrder(cfg({ minLeadHours: 24 }), { ...ok, date: "2026-11-14", time: "11:00" }, NOW).time).toBeUndefined();
   });
+  it("segunda e quinta bloqueadas (Lena): a data sugerida pula esses dias e o erro é o do dia, não o da antecedência", () => {
+    const lena = cfg({ blockedWeekdays: [1, 4] });
+    const DOM = new Date(2026, 10, 15, 10, 0); // domingo 15/11/2026
+    expect(minOrderDate(lena, NOW)).toBe("2026-11-13"); // sexta: não bloqueada
+    expect(minOrderDate(lena, DOM)).toBe("2026-11-15"); // domingo: não bloqueado
+    expect(minOrderDate(lena, new Date(2026, 10, 16, 10, 0))).toBe("2026-11-17"); // segunda -> terça
+    expect(minOrderDate(lena, new Date(2026, 10, 19, 10, 0))).toBe("2026-11-20"); // quinta -> sexta
+    expect(validateOrder(lena, { ...ok, date: "2026-11-16" }, DOM).date).toMatch(/segunda-feira/); // 16/11 segunda
+    expect(validateOrder(lena, { ...ok, date: "2026-11-19" }, DOM).date).toMatch(/quinta-feira/);
+    expect(validateOrder(lena, { ...ok, date: "2026-11-17" }, DOM).date).toBeUndefined(); // terça
+  });
   it("horário precisa estar na lista quando há timeSlots", () => {
     const c = cfg({ timeSlots: ["09:00", "15:00"] });
     expect(validateOrder(c, { ...ok, time: "10:00" }, NOW).time).toMatch(/lista/);

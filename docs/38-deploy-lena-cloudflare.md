@@ -71,6 +71,7 @@ Cloudflare, Workers & Pages, projeto, Deployments: no deploy anterior bom, menu 
 O site de produção mantém estes padrões do demo. **Nenhum é dado confirmado pela cliente**; ficam por decisão do proprietário (aceite comercial declarado pelo proprietário em 02/12/2026; sem registro da cliente) e devem ser confirmados ou trocados:
 - Opções **Retirada** e **Entrega** do montador de encomenda (com campo de endereço na entrega).
 - **Horários de 08:00 a 20:00, de 30 em 30 minutos**, oferecidos no montador.
+- **Sem encomendas para segunda e quinta** (decisão do proprietário em 03/12/2026): o montador recusa essas datas e sugere o próximo dia válido. Confirme com a Lena se o dia de retirada/entrega também é só nos outros dias.
 - **Coquetel "acima de 50 unidades"**: a confirmar se é "acima de" ou "a partir de"; hoje é só aviso.
 - **"Pagamento: combinado na conversa"** (a forma de pagamento não foi informada).
 - **Cardápio sem data de validade** (a cliente não informou até quando vale o cardápio de fim de ano).

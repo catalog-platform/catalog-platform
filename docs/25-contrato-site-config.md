@@ -77,7 +77,7 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 | `sections.builder {heading,intro}` | "Monte sua\nencomenda" | título (h1) e introdução de `/encomendar` |
 | `seo.pages.{cardapio,encomendar,contato} {title,description}` | `null` | SEO por página |
 | `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
-| `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado) |
+| `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado). A data sugerida pula esses dias e a validação mostra "Não aceitamos encomendas para <dia>" antes de olhar a antecedência. Lena: `[1, 4]` (segunda e quinta), pedido do proprietário em 03/12/2026 |
 | `order.timeStepMinutes` | `30` | intervalo entre horários gerados (5 a 120; divisor de 60 ou múltiplo de 60) |
 | `order.timeRange {start,end}` | `08:00`–`20:00` | faixa gerada a cada `timeStepMinutes`, fim inclusivo. **Valores técnicos padrão, a confirmar com o horário real da Lena** (o demo os usa como exemplo e mostra a dica "Horários de exemplo") |
 | `order.timeSlots[]` ("15:00") | `[]` | horários fixos; se houver, **têm prioridade** sobre `timeRange`/`timeStepMinutes` |
