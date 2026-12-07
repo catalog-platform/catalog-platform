@@ -1,7 +1,15 @@
 import Link from "next/link";
-import { Fragment, type CSSProperties, type ElementType } from "react";
+import { Fragment, type CSSProperties, type ElementType, type ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { activeSeasonal, dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import {
+  activeSeasonal,
+  dotsGrid,
+  formatPhone,
+  heroTitleLines,
+  instagramHandle,
+  orderMessageText,
+  splitLines,
+} from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
 import { WhatsAppButton } from "./WhatsAppButton";
@@ -209,9 +217,20 @@ export function Order({ config, as: H = "h2" }: { config: SiteConfig; as?: Eleme
 export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const { contact, identity, hero, sections } = config;
   const pending = config.isDemo ? "Pendente de aprovação" : null;
-  const rows: { label: string; value: string | null; big?: boolean }[] = [
+  const instagram = contact.instagramUrl ? instagramHandle(contact.instagramUrl) : null;
+  const rows: { label: string; value: ReactNode; big?: boolean }[] = [
     { label: "De", value: identity.displayName, big: true },
     { label: "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
+    {
+      label: "Instagram",
+      value:
+        contact.instagramUrl && instagram ? (
+          <a className="link-sub" href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
+            {instagram}
+            <span className="visually-hidden"> (abre em nova aba)</span>
+          </a>
+        ) : null,
+    },
     { label: "Horário de atendimento", value: contact.hours ?? pending },
     { label: "Retirada / entrega / área", value: contact.deliveryInfo ?? pending },
     { label: "Endereço", value: contact.publicAddress },

@@ -78,7 +78,9 @@ describe("config de produção da Lena", () => {
 
   it("não inventa o que a cliente não informou", () => {
     const c = readJson(productionFile);
-    expect(c.contact).toMatchObject({ hours: null, publicAddress: null, deliveryInfo: null, instagramUrl: null });
+    expect(c.contact).toMatchObject({ hours: null, publicAddress: null, deliveryInfo: null });
+    // Instagram informado pelo proprietário em 07/12/2026.
+    expect(c.contact.instagramUrl).toBe("https://www.instagram.com/lenaempadass/");
     const find = (key: string) => c.products.find((p: { key: string }) => p.key === key);
     const salgados = c.products.filter((p: { categoryKeys: string[]; status: string }) => p.categoryKeys.includes("salgados") && p.status === "PUBLISHED");
     expect(salgados.length).toBeGreaterThan(0);

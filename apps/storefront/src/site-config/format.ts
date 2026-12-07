@@ -36,6 +36,21 @@ export function formatPhone(e164: string): string {
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${e164}`;
 }
 
+/** "@perfil" a partir de https://www.instagram.com/perfil/; qualquer outra URL vira só "Instagram". */
+export function instagramHandle(url: string): string {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "instagram.com" || host === "www.instagram.com") {
+      const first = u.pathname.split("/").filter(Boolean)[0];
+      if (first && /^[A-Za-z0-9._]+$/.test(first)) return `@${first}`;
+    }
+  } catch {
+    /* URL inválida: cai no rótulo genérico */
+  }
+  return "Instagram";
+}
+
 /** Texto com "\n" vira lista de linhas (títulos em várias linhas). */
 export function splitLines(text: string): string[] {
   return text.split("\n");
