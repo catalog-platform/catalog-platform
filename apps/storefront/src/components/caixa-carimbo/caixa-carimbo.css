@@ -858,9 +858,12 @@
   font-size: 1.15rem;
   overflow-wrap: normal;
 }
-/* link dentro do rótulo (ex.: Instagram) tem o mesmo tamanho dos outros valores */
+/* link dentro do rótulo (ex.: Instagram): mesmo tamanho dos outros valores; sem caixa alta nem espaçamento extra,
+   para o @perfil (uma palavra só, que não se parte) caber a 320px com fonte 160% */
 .cc .rotulo dd > .link-sub {
   font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);
