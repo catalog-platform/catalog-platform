@@ -5,6 +5,7 @@ import { Storefront } from "@/components/Storefront";
 import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
 import { Tray } from "@/components/caixa-carimbo/illustration";
 import { WhatsAppButton } from "@/components/caixa-carimbo/WhatsAppButton";
+import { instagramHandle } from "@/site-config/format";
 import { contrastRatio, pickTextColor, themeVars } from "@/site-config/theme";
 import { tenantA, tenantC } from "./fixtures";
 
@@ -82,6 +83,32 @@ describe("Storefront família caixa-carimbo", () => {
     const c = tenantC();
     c.contact.hours = null;
     expect(html(c)).not.toContain("Horário de atendimento");
+  });
+
+  it("mostra o Instagram no contato (@perfil, link externo seguro) e omite sem URL", () => {
+    const c = tenantC();
+    c.contact.instagramUrl = "https://www.instagram.com/lenaempadass/";
+    const o = html(c);
+    expect(o).toContain('href="https://www.instagram.com/lenaempadass/"');
+    expect(o).toContain("@lenaempadass");
+    expect(o).toContain('rel="noopener noreferrer"');
+    c.contact.instagramUrl = null;
+    expect(html(c)).not.toContain("instagram.com");
+  });
+
+  it("o tenant genérico também mostra o Instagram na página de contato", () => {
+    const c = tenantA();
+    c.contact.instagramUrl = "https://www.instagram.com/perfil.exemplo/";
+    const o = renderToStaticMarkup(<Storefront config={c} page="contact" />);
+    expect(o).toContain("@perfil.exemplo");
+    expect(o).toContain('href="https://www.instagram.com/perfil.exemplo/"');
+  });
+
+  it("instagramHandle: perfil do Instagram vira @perfil; outra URL vira rótulo genérico", () => {
+    expect(instagramHandle("https://www.instagram.com/lenaempadass/")).toBe("@lenaempadass");
+    expect(instagramHandle("https://instagram.com/a.b_c")).toBe("@a.b_c");
+    expect(instagramHandle("https://exemplo.com/lena")).toBe("Instagram");
+    expect(instagramHandle("não é url")).toBe("Instagram");
   });
 
   it("cardápio vazio orienta o usuário", () => {
