@@ -858,6 +858,10 @@
   font-size: 1.15rem;
   overflow-wrap: normal;
 }
+/* link dentro do rótulo (ex.: Instagram) tem o mesmo tamanho dos outros valores */
+.cc .rotulo dd > .link-sub {
+  font-size: inherit;
+}
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);
   line-height: 1;

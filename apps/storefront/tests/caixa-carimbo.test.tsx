@@ -92,6 +92,7 @@ describe("Storefront família caixa-carimbo", () => {
     expect(o).toContain('href="https://www.instagram.com/lenaempadass/"');
     expect(o).toContain("@lenaempadass");
     expect(o).toContain('rel="noopener noreferrer"');
+    expect(o).toContain("(abre em nova aba)"); // aviso para leitor de tela
     c.contact.instagramUrl = null;
     expect(html(c)).not.toContain("instagram.com");
   });

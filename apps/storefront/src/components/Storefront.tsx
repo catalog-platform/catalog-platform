@@ -164,6 +164,7 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
           Instagram:{" "}
           <a href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
             {instagramHandle(contact.instagramUrl)}
+            <span className="visually-hidden"> (abre em nova aba)</span>
           </a>
         </p>
       )}

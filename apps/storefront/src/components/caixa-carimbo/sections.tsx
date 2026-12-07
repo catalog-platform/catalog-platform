@@ -227,6 +227,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
         contact.instagramUrl && instagram ? (
           <a className="link-sub" href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
             {instagram}
+            <span className="visually-hidden"> (abre em nova aba)</span>
           </a>
         ) : null,
     },
