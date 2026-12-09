@@ -198,6 +198,20 @@ export const siteConfigSchema = z.object({
        * `enabled: false` nada aparece. Quando ligado, mostra um carimbo/etiqueta com o rótulo + CTA no hero da home,
        * acima do título do cardápio e no topo de /encomendar. Os textos são sempre do cliente (nunca fixos em componente).
        */
+      /**
+       * "Informações sobre os pedidos" na home (opcional, retrocompatível): antecedência, dias de pronta entrega etc.
+       * Os textos são sempre do cliente, colados como ele enviou. Sem o campo (null) nada aparece.
+       */
+      orderInfo: z
+        .object({
+          heading: z.string().min(1).max(60),
+          /** Parágrafos, na ordem. */
+          paragraphs: z.array(z.string().min(1).max(400)).min(1).max(4),
+          /** Fecho/agradecimento, em destaque abaixo dos parágrafos. */
+          closing: optText,
+        })
+        .nullable()
+        .default(null),
       seasonal: z
         .object({
           /** Liga/desliga sem apagar os textos. */

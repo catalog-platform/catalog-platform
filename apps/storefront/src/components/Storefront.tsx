@@ -9,7 +9,7 @@ import { EmptyState } from "./feedback";
 import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
-import { BuilderHeading, ContactLabel, Hero, Order } from "./caixa-carimbo/sections";
+import { BuilderHeading, ContactLabel, Hero, Order, OrderInfo } from "./caixa-carimbo/sections";
 import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
 
@@ -68,7 +68,12 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
 function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
   switch (page) {
     case "home":
-      return <Hero config={config} />;
+      return (
+        <>
+          <Hero config={config} />
+          <OrderInfo config={config} />
+        </>
+      );
     case "menu":
       return <MenuBrowser config={config} />;
     case "order":
@@ -93,19 +98,31 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
   const sections = menuSections(config);
 
   if (page === "home") {
+    const info = copy.orderInfo;
     return (
-      <section className="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">{identity.displayName}</h1>
-        {identity.tagline && <p className="tagline">{identity.tagline}</p>}
-        <p className="cta-links">
-          <Link className="btn" href="/cardapio">
-            Ver cardápio
-          </Link>{" "}
-          <Link className="btn" href="/encomendar">
-            Encomendar
-          </Link>
-        </p>
-      </section>
+      <>
+        <section className="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">{identity.displayName}</h1>
+          {identity.tagline && <p className="tagline">{identity.tagline}</p>}
+          <p className="cta-links">
+            <Link className="btn" href="/cardapio">
+              Ver cardápio
+            </Link>{" "}
+            <Link className="btn" href="/encomendar">
+              Encomendar
+            </Link>
+          </p>
+        </section>
+        {info && (
+          <section className="order-info" aria-labelledby="order-info-title">
+            <h2 id="order-info-title">{info.heading}</h2>
+            {info.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+            {info.closing && <p>{info.closing}</p>}
+          </section>
+        )}
+      </>
     );
   }
 
