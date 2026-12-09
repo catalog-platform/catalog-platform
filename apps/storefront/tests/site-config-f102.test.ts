@@ -103,7 +103,9 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     const tortas = r.config.products.filter((p) => p.categoryKeys.includes("tortas-doces") && p.status === "PUBLISHED");
     // Cardápio de fim de ano (dez/2026): a Torta de Morango saiu do site (ARCHIVED) e entrou o Banoffe.
     expect(tortas.map((p) => p.name)).toEqual(["Torta de Maracujá", "Torta de Limão", "Torta de Bolacha", "Banoffe"]);
-    expect(r.config.sections.menu.note).toBeNull(); // sem nota de "valores de exemplo": os preços agora são da cliente
+    // sem nota de "valores de exemplo" (os preços são da cliente); a nota do cardápio é o aviso geral de disponibilidade
+    expect(r.config.sections.menu.note).toBe("Sabores sujeitos à disponibilidade.");
+    expect(r.config.sections.menu.note).not.toMatch(/exemplo/i);
     expect(publishErrors(r.config).join(" ")).toContain("isDemo=true");
     // preços do cardápio de fim de ano: só a apresentação Grande (115 Maracujá/Limão, 145 Bolacha/Banoffe); nada de exemplo nem de vaga pendente
     expect(r.config.sections.menu.showExamplePrices).toBe(false);
@@ -167,10 +169,10 @@ describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
     const names = r.config.products.map((p) => p.name);
     expect(names).toEqual(expect.arrayContaining(["Frango Cremoso", "Presunto com Queijo", "Linguiça Blumenau", "Torta de Bolacha", "Caprese", "Quatro Queijos"]));
     expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.categories.map((c) => c.name)).toEqual(["Quiches", "Tortas doces", "Empadas", "Salgados", "Doces"]); // ordem da imagem da cliente; Doces fica inativa, fora do site
+    expect(r.config.categories.map((c) => c.name)).toEqual(["Quiches", "Tortas doces", "Bolos no pote", "Empadas", "Salgados", "Doces"]); // ordem da imagem da cliente + Bolos no pote (dez/2026); Doces fica inativa, fora do site
     expect(r.config.products.some((p) => p.pendingFlavor || /confirmar/i.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.products).toHaveLength(20); // 16 do cardápio de fim de ano (PUBLISHED) + 4 arquivados (3 Doces e Torta de Morango)
-    expect(r.config.products.filter((p) => p.status === "PUBLISHED")).toHaveLength(16);
+    expect(r.config.products).toHaveLength(25); // 21 publicados (16 do cardápio de fim de ano + 5 Bolos no pote) + 4 arquivados (3 Doces e Torta de Morango)
+    expect(r.config.products.filter((p) => p.status === "PUBLISHED")).toHaveLength(21);
     expect(r.config.contact.whatsappE164).toMatch(/^55\d{10,11}$/); // número do demo, lido do config (sem literal no teste)
     expect(formatPhone(r.config.contact.whatsappE164!)).toMatch(/^\(\d{2}\) \d{4,5}-\d{4}$/);
     expect(r.config.isDemo && !r.config.publishable).toBe(true);

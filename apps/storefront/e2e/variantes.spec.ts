@@ -136,21 +136,22 @@ test.describe("demo da Lena (:3101): dados reais", () => {
   test.use({ baseURL: "http://localhost:3101" });
   const norm = (t: string | null) => (t ?? "").replace(/ /g, " ");
 
-  test("cardápio de fim de ano: 16 itens com os preços da imagem da cliente, 4 categorias, sem foto", async ({ page }) => {
+  test("cardápio de fim de ano: 21 itens (16 da imagem + 5 bolos no pote) com os preços da cliente, 5 categorias, sem foto", async ({ page }) => {
     await page.goto("/cardapio");
-    await expect(page.locator("#cardapio h2")).toHaveText(["Quiches", "Tortas doces", "Empadas", "Salgados"]);
-    await expect(page.locator("#cardapio li.product")).toHaveCount(16);
+    await expect(page.locator("#cardapio h2")).toHaveText(["Quiches", "Tortas doces", "Bolos no pote", "Empadas", "Salgados"]);
+    await expect(page.locator("#cardapio li.product")).toHaveCount(21);
     for (const old of ["Doces", "Morango", "Carne seca", "Bacalhau", "Empadinhas", "Consulte", "Preço a confirmar", "Sabores em breve", "valor de exemplo", "≈ 50 g", "R$ 10,00"]) {
       await expect(page.locator("main")).not.toContainText(old);
     }
     const table: Record<string, [string, string][]> = {
       quiches: [["Lorraine", "R$ 155,00"], ["Brócolis com Bacon", "R$ 155,00"], ["Caprese", "R$ 155,00"], ["Quatro Queijos", "R$ 155,00"]],
       "tortas-doces": [["Torta de Maracujá", "R$ 115,00"], ["Torta de Limão", "R$ 115,00"], ["Torta de Bolacha", "R$ 145,00"], ["Banoffe", "R$ 145,00"]],
+      "bolos-no-pote": [["Abacaxi com Coco", "R$ 15,00 por pote"], ["Dois Amores", "R$ 15,00 por pote"], ["Chocolate", "R$ 15,00 por pote"], ["Prestígio", "R$ 15,00 por pote"], ["Baunilha com Doce de Leite", "R$ 15,00 por pote"]],
       empadas: [["Frango Cremoso", "R$ 8,00 por unidade"], ["Brócolis com Bacon", "R$ 8,00 por unidade"], ["Linguiça Blumenau", "R$ 8,00 por unidade"], ["Presunto com Queijo", "R$ 8,00 por unidade"]],
       salgados: [["Torta fria de frango", "R$ 110,00"], ["Pão picante", "R$ 150,00"], ["Empadão Frango com palmito", "R$ 180,00"], ["Empadão Alho poró e Cebola", "R$ 150,00"]],
     };
     for (const [cat, items] of Object.entries(table)) {
-      await expect(page.locator(`#cat-${cat} li.product`)).toHaveCount(4);
+      await expect(page.locator(`#cat-${cat} li.product`)).toHaveCount(items.length);
       await expect(page.locator(`#cat-${cat} li.product h3`)).toHaveText(items.map(([n]) => new RegExp(n.replace(/[()]/g, "\\$&"))));
       for (const [name, price] of items) {
         const li = page.locator(`#cat-${cat} li.product`, { hasText: name });
@@ -199,8 +200,8 @@ test.describe("demo da Lena (:3101): dados reais", () => {
 
   test("chips com contagem, Doces fora, e deep link ?cat=salgados filtra só os Salgados", async ({ page }) => {
     await page.goto("/cardapio");
-    await expect(page.getByRole("button", { name: /^Todos \(16\)$/ })).toHaveAttribute("aria-pressed", "true");
-    for (const [nome, n] of [["Quiches", 4], ["Tortas doces", 4], ["Empadas", 4], ["Salgados", 4]] as const) {
+    await expect(page.getByRole("button", { name: /^Todos \(21\)$/ })).toHaveAttribute("aria-pressed", "true");
+    for (const [nome, n] of [["Quiches", 4], ["Tortas doces", 4], ["Bolos no pote", 5], ["Empadas", 4], ["Salgados", 4]] as const) {
       await expect(page.getByRole("button", { name: new RegExp(`^${nome} \\(${n}\\)$`) })).toBeVisible();
     }
     await expect(page.getByRole("button", { name: /^Doces/ })).toHaveCount(0);
