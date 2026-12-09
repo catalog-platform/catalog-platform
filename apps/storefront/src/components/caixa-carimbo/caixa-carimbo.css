@@ -858,12 +858,37 @@
   font-size: 1.15rem;
   overflow-wrap: normal;
 }
-/* link dentro do rótulo (ex.: Instagram): mesmo tamanho dos outros valores; sem caixa alta nem espaçamento extra,
-   para o @perfil (uma palavra só, que não se parte) caber a 320px com fonte 160% */
-.cc .rotulo dd > .link-sub {
+/* Instagram explícito: selo com o glifo (degradê da marca Instagram) + @perfil. Tamanhos em px: o selo não cresce com a fonte.
+   Só no .ig-link (o "Montar uma encomenda" do mesmo rótulo continua com o estilo de .link-sub). O @perfil, uma palavra
+   só que não se parte, fica em minúsculas, sem espaçamento extra, para caber a 320px com fonte 160%. */
+.cc .rotulo dd > .ig-link {
   font-size: inherit;
   letter-spacing: 0;
   text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  text-decoration: none;
+}
+.cc .ig-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(45deg, #f9ce34 0%, #ee2a7b 52%, #6228d7 100%);
+  border: 2px solid var(--ink);
+}
+.cc .ig-icone {
+  width: 26px;
+  height: 26px;
+}
+.cc .ig-nome {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);

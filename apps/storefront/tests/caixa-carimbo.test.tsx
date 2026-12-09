@@ -93,6 +93,8 @@ describe("Storefront família caixa-carimbo", () => {
     expect(o).toContain("@lenaempadass");
     expect(o).toContain('rel="noopener noreferrer"');
     expect(o).toContain("(abre em nova aba)"); // aviso para leitor de tela
+    expect(o).toContain('class="ig-tile"'); // selo com o ícone do Instagram
+    expect(o).toMatch(/<svg class="ig-icone"[^>]*aria-hidden="true"/); // ícone decorativo: o nome acessível é o texto
     c.contact.instagramUrl = null;
     expect(html(c)).not.toContain("instagram.com");
   });
