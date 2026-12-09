@@ -430,8 +430,8 @@ describe("Cardápio de Fim de Ano da Lena (dez/2026): preços, itens e regras", 
     return p.variants.length ? p.variants.map((v) => v.priceCents) : [p.priceCents];
   };
 
-  it("tabela da cliente: 16 itens publicados com o preço exato de cada linha", () => {
-    expect(published).toHaveLength(16);
+  it("tabela da cliente: 21 itens publicados com o preço exato de cada linha", () => {
+    expect(published).toHaveLength(21);
     const table: Record<string, [string, number[]]> = {
       "quiche-lorraine": ["Lorraine (Alho-poró e Bacon)", [15500]],
       "quiche-brocolis-bacon": ["Brócolis com Bacon", [15500]],
@@ -441,6 +441,11 @@ describe("Cardápio de Fim de Ano da Lena (dez/2026): preços, itens e regras", 
       "torta-limao": ["Torta de Limão", [11500]],
       "torta-bolacha": ["Torta de Bolacha", [14500]],
       "torta-banoffe": ["Banoffe", [14500]],
+      "bolo-pote-abacaxi-coco": ["Abacaxi com Coco", [1500]],
+      "bolo-pote-dois-amores": ["Dois Amores", [1500]],
+      "bolo-pote-chocolate": ["Chocolate", [1500]],
+      "bolo-pote-prestigio": ["Prestígio", [1500]],
+      "bolo-pote-baunilha-doce-de-leite": ["Baunilha com Doce de Leite", [1500]],
       "empada-frango-cremoso": ["Frango Cremoso", [800, 350]],
       "empada-brocolis-bacon": ["Brócolis com Bacon", [800, 350]],
       "empada-linguica-blumenau": ["Linguiça Blumenau", [800, 350]],
@@ -503,8 +508,30 @@ describe("Cardápio de Fim de Ano da Lena (dez/2026): preços, itens e regras", 
     expect(cfg.categories.find((c) => c.key === "salgados")).toMatchObject({ active: true, layout: "talao" });
   });
 
+  it("Bolos no pote: 5 sabores a R$ 15,00 (250 ml), texto da cliente e aviso geral de disponibilidade no cardápio", () => {
+    const html = renderToStaticMarkup(<Storefront config={cfg} page="menu" />).replace(NBSP, " ");
+    const sec = menuSections(cfg).find((s) => s.category.key === "bolos-no-pote")!;
+    expect(sec.products.map((p) => p.name)).toEqual(["Abacaxi com Coco", "Dois Amores", "Chocolate", "Prestígio", "Baunilha com Doce de Leite"]);
+    for (const p of sec.products) {
+      expect(p.variants).toHaveLength(1);
+      expect(p.variants[0]!.priceCents).toBe(1500);
+      expect(p.variants[0]!.measureLabel).toBe("250 ml");
+    }
+    expect(html).toContain("Bolos no pote");
+    expect(html).toContain("R$ 15,00");
+    expect(html).toContain("250 ml");
+    expect(html).toContain("geleia artesanal de abacaxi e coco");
+    expect(html).toContain("Todos preparados artesanalmente, com muito carinho e ingredientes selecionados.");
+    // "Sabores sujeitos à disponibilidade." é aviso geral da página (nota do cardápio), não da categoria
+    expect(cfg.sections.menu.note).toBe("Sabores sujeitos à disponibilidade.");
+    expect(html).toContain('class="nota-menu"');
+    expect(html).toContain("Sabores sujeitos à disponibilidade.");
+    expect(sec.category.description ?? "").not.toContain("disponibilidade");
+    expect(html.match(/Sabores sujeitos à disponibilidade\./g)).toHaveLength(1);
+  });
+
   it("ordem das categorias é a da imagem; Doces e Torta de Morango ficam fora do site em todas as superfícies", () => {
-    expect(menuSections(cfg).map((s) => s.category.name)).toEqual(["Quiches", "Tortas doces", "Empadas", "Salgados"]);
+    expect(menuSections(cfg).map((s) => s.category.name)).toEqual(["Quiches", "Tortas doces", "Bolos no pote", "Empadas", "Salgados"]);
     expect(cfg.categories.find((c) => c.key === "doces")!.active).toBe(false);
     for (const key of ["empada-doce-morango", "empada-doce-maracuja", "empada-doce-limao", "torta-morango"]) {
       expect(find(key).status, key).toBe("ARCHIVED"); // o dado continua no arquivo

@@ -84,7 +84,10 @@ test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da 
   await page.goto("/cardapio");
   await expect(page.locator("#cardapio .cat-talao").first().locator(".talao")).toBeVisible();
   await expect(page.locator("#cardapio .cat-etiquetas .tags")).toBeVisible();
-  await expect(page.locator("#cardapio .cat-talao")).toHaveCount(3); // quiches, empadas e salgados
+  await expect(page.locator("#cardapio .cat-talao")).toHaveCount(4); // quiches, bolos no pote, empadas e salgados
+  for (const nome of ["Abacaxi com Coco", "Dois Amores", "Chocolate", "Prestígio", "Baunilha com Doce de Leite"]) {
+    await expect(page.locator("#cardapio #cat-bolos-no-pote").getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  }
   for (const nome of ["Torta de Maracujá", "Torta de Limão", "Torta de Bolacha", "Banoffe"]) {
     await expect(page.locator("#cardapio .cat-etiquetas").getByRole("heading", { name: nome, exact: true })).toBeVisible();
   }
@@ -95,7 +98,9 @@ test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da 
   await expect(page.locator("#cardapio #cat-salgados li.product")).toHaveCount(4);
   await expect.poll(() => page.locator("#menu-title").innerText()).toMatch(/Cardápio de\s+fim de ano/i);
   await expect(page.locator("#cardapio")).not.toContainText("PENDENTE");
-  await expect(page.locator(".nota-menu")).toHaveCount(0); // sem nota de "valores de exemplo": os preços são da cliente
+  // sem nota de "valores de exemplo" (os preços são da cliente); a única nota é o aviso geral de disponibilidade
+  await expect(page.locator(".nota-menu")).toHaveCount(1);
+  await expect(page.locator(".nota-menu")).toHaveText("Sabores sujeitos à disponibilidade.");
   await expect(page.locator("#cardapio")).not.toContainText("exemplo");
   await expect(page.locator(".demo-banner")).toContainText("Demonstração");
 });
@@ -108,7 +113,7 @@ test("marca Lena Salgados e catálogo real no demo", async ({ page }) => {
   await page.goto("/contato");
   await expect(page.locator("#contato")).toContainText("Lena");
   await page.goto("/cardapio");
-  await expect(page.locator("#cardapio li.product")).toHaveCount(16); // cardápio de fim de ano: 4 quiches, 4 tortas, 4 empadas e 4 salgados; Doces e Morango fora
+  await expect(page.locator("#cardapio li.product")).toHaveCount(21); // cardápio de fim de ano: 4 quiches, 4 tortas, 5 bolos no pote, 4 empadas e 4 salgados; Doces e Morango fora
 });
 
 test("logo da Lena carrega, tem alt, não desloca o layout nem estoura o cabeçalho", async ({ page }) => {
