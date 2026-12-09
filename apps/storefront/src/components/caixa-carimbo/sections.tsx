@@ -126,6 +126,25 @@ export function Hero({ config }: { config: SiteConfig }) {
   );
 }
 
+/** "Informações sobre os pedidos" (home): texto do cliente em cartão de comanda. Sem `sections.orderInfo`, não renderiza. */
+export function OrderInfo({ config }: { config: SiteConfig }) {
+  const info = config.sections.orderInfo;
+  if (!info) return null;
+  return (
+    <section className="info-pedidos" aria-labelledby="order-info-title">
+      <div className="comanda info-card">
+        <h2 className="display" id="order-info-title">
+          {info.heading}
+        </h2>
+        {info.paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+        {info.closing && <p className="info-fecho">{info.closing}</p>}
+      </div>
+    </section>
+  );
+}
+
 export function BoxSizes({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   if (config.boxSizes.length === 0) return null;
   const { heading, intro, note } = config.sections.sizes;

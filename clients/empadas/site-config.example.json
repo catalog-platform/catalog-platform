@@ -54,7 +54,7 @@
     "whatsappE164": "5547992630459",
     "instagramUrl": "https://www.instagram.com/lenaempadass/",
     "publicAddress": null,
-    "hours": null,
+    "hours": "Pronta entrega às terças e quartas-feiras. Pedidos maiores, com 2 dias de antecedência.",
     "orderMethod": "WHATSAPP_CONTACT_ONLY",
     "deliveryInfo": null
   },
@@ -743,6 +743,14 @@
     "builder": {
       "heading": "Monte sua\nencomenda",
       "intro": "Escolha os sabores do cardápio de fim de ano, o dia e o horário. A mensagem fica pronta para você enviar pelo WhatsApp."
+    },
+    "orderInfo": {
+      "heading": "Informações sobre os pedidos",
+      "paragraphs": [
+        "Para garantir a qualidade e o cuidado na preparação de cada produto, pedimos que os pedidos de maior quantidade sejam realizados com, no mínimo, 2 dias de antecedência.",
+        "Já os pedidos menores contam com opções de pronta entrega todas as terças e quartas-feiras, conforme disponibilidade de sabores e produtos."
+      ],
+      "closing": "Agradecemos a compreensão e a preferência pela Lená! 🤎"
     },
     "seasonal": {
       "enabled": true,

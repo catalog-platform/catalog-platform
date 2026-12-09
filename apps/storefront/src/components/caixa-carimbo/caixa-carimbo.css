@@ -1571,3 +1571,55 @@
     padding-bottom: calc(var(--hang) - 8px);
   }
 }
+
+/* WhatsApp: o selo "ZAP" do botão virou o ícone do WhatsApp (verde da marca, decorativo; o texto do botão nomeia a ação) */
+.cc .etiqueta-btn i.zap {
+  background: #25d366;
+  color: #fff;
+  padding: 0 14px;
+  align-self: stretch;
+  min-height: 56px; /* o botão tem min-height 56px: o selo com ícone preenche a altura toda, como o selo de texto */
+  box-sizing: border-box;
+}
+.cc .zap-icone {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+/* Informações sobre os pedidos (home): texto do cliente em cartão de comanda, logo abaixo da tampa */
+.cc .info-pedidos {
+  padding: 0 var(--gut) clamp(40px, 6vw, 80px);
+}
+.cc .info-card {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(20px, 3.4vw, 34px);
+}
+.cc .info-card h2 {
+  margin: 0 0 14px;
+  font-size: min(clamp(1.9rem, 5vw, 3rem), 11vw);
+  line-height: 1;
+}
+.cc .info-card p {
+  margin: 0 0 14px;
+  max-width: 62ch;
+}
+.cc .info-card .info-fecho {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 2px dashed var(--ink);
+  font-weight: 700;
+}
+/* o cartão de informações reaproveita .comanda, mas sem o cabeçalho tracejado (data-label) que ela desenha */
+.cc .info-card::before {
+  content: none;
+}
+@media (min-width: 1000px) {
+  /* a tampa deixa um vão embaixo para a bandeja/carimbo; o cartão sobe para perto do botão Encomendar */
+  .cc .info-pedidos {
+    margin-top: -150px;
+    position: relative;
+    z-index: 1;
+  }
+}

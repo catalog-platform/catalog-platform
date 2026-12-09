@@ -70,9 +70,14 @@ test("home: hero com CTAs 'Encomendar' e 'Ver cardápio' levando às páginas", 
   await page.goto("/");
   await expect(page.locator(".tampa").getByRole("link", { name: /Encomendar/ })).toHaveAttribute("href", "/encomendar");
   await expect(page.locator(".tampa").getByRole("link", { name: /Ver cardápio/ })).toHaveAttribute("href", "/cardapio");
-  // sem bloco de destaques ("Para começar"): a home é só o hero
+  // sem bloco de destaques ("Para começar"): a home é o hero + as "Informações sobre os pedidos" (texto da cliente)
   await expect(page.locator(".destaques, #highlights-title")).toHaveCount(0);
-  await expect(page.locator("main > section")).toHaveCount(1);
+  await expect(page.locator("main > section")).toHaveCount(2);
+  const info = page.locator("section.info-pedidos");
+  await expect(info.getByRole("heading", { name: "Informações sobre os pedidos" })).toBeVisible();
+  await expect(info).toContainText("no mínimo, 2 dias de antecedência");
+  await expect(info).toContainText("pronta entrega todas as terças e quartas-feiras");
+  await expect(info).toContainText("preferência pela Lená!");
 });
 
 test("cardápio demo: quiches, tortas doces, empadas e salgados com os dados da cliente e sem nota de exemplo", async ({ page }) => {

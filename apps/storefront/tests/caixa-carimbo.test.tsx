@@ -114,6 +114,39 @@ describe("Storefront família caixa-carimbo", () => {
     expect(instagramHandle("não é url")).toBe("Instagram");
   });
 
+  it("home mostra 'Informações sobre os pedidos' (texto do cliente) e some sem o campo", () => {
+    const c = tenantC();
+    c.sections.orderInfo = {
+      heading: "Informações gama",
+      paragraphs: ["Parágrafo gama um.", "Parágrafo gama dois."],
+      closing: "Fecho gama 🤎",
+    };
+    const home = renderToStaticMarkup(<Storefront config={c} page="home" />);
+    expect(home).toContain('id="order-info-title"');
+    expect(home).toContain("Informações gama");
+    expect(home).toContain("Parágrafo gama um.");
+    expect(home).toContain("Parágrafo gama dois.");
+    expect(home).toContain("Fecho gama 🤎");
+    // só na home
+    expect(renderToStaticMarkup(<Storefront config={c} page="contact" />)).not.toContain("Informações gama");
+    c.sections.orderInfo = null;
+    expect(renderToStaticMarkup(<Storefront config={c} page="home" />)).not.toContain("order-info-title");
+  });
+
+  it("tenant genérico também mostra as informações dos pedidos na home", () => {
+    const c = tenantA();
+    c.sections.orderInfo = { heading: "Info A", paragraphs: ["Texto A."], closing: null };
+    const home = renderToStaticMarkup(<Storefront config={c} page="home" />);
+    expect(home).toContain("Info A");
+    expect(home).toContain("Texto A.");
+  });
+
+  it("botão do WhatsApp usa o ícone (SVG decorativo) no lugar do selo 'ZAP'", () => {
+    const o = out();
+    expect(o).toMatch(/<i class="zap" aria-hidden="true"><svg class="zap-icone"/);
+    expect(o).not.toContain(">ZAP<");
+  });
+
   it("cardápio vazio orienta o usuário", () => {
     const c = tenantC();
     c.products.forEach((p) => (p.status = "DRAFT"));
