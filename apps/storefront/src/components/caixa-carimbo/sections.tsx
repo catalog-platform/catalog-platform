@@ -250,7 +250,17 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
   const instagram = contact.instagramUrl ? instagramHandle(contact.instagramUrl) : null;
   const rows: { label: string; value: ReactNode; big?: boolean }[] = [
     { label: "De", value: identity.displayName, big: true },
-    { label: "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
+    { label: contact.whatsappName ? `WhatsApp · ${contact.whatsappName}` : "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
+    ...contact.otherContacts.map((o) => ({
+      big: true,
+      label: `WhatsApp · ${o.name}`,
+      value: (
+        <a className="link-sub" href={`https://wa.me/${o.whatsappE164}`} target="_blank" rel="noopener noreferrer">
+          {formatPhone(o.whatsappE164)}
+          <span className="visually-hidden"> (abre em nova aba)</span>
+        </a>
+      ),
+    })),
     {
       label: "Instagram",
       value:

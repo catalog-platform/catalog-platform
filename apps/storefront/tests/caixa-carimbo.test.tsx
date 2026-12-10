@@ -99,6 +99,24 @@ describe("Storefront família caixa-carimbo", () => {
     expect(html(c)).not.toContain("instagram.com");
   });
 
+  it("mostra o nome de quem atende e os outros WhatsApps no contato, só o principal recebe a mensagem", () => {
+    const c = tenantC();
+    c.contact.whatsappE164 = "5511987654321";
+    c.contact.whatsappName = "Ana";
+    c.contact.otherContacts = [{ name: "Beto", whatsappE164: "5511912345678" }];
+    const o = html(c);
+    expect(o).toContain("WhatsApp · Ana");
+    expect(o).toContain("(11) 98765-4321");
+    expect(o).toContain("WhatsApp · Beto");
+    expect(o).toContain("(11) 91234-5678");
+    expect(o).toContain('href="https://wa.me/5511912345678"');
+    expect(o).toContain("wa.me/5511987654321?text="); // botão da mensagem: número principal
+    expect(o).not.toContain("wa.me/5511912345678?text=");
+    c.contact.otherContacts = [];
+    c.contact.whatsappName = null;
+    expect(html(c)).not.toContain("WhatsApp · ");
+  });
+
   it("o tenant genérico também mostra o Instagram na página de contato", () => {
     const c = tenantA();
     c.contact.instagramUrl = "https://www.instagram.com/perfil.exemplo/";
