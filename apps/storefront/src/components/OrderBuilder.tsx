@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ChangeEvent, CSSProperties, MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { formatPhone, formatPrice, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import {
@@ -41,7 +41,6 @@ import {
   emptyOrderState,
   FIELD_ORDER,
   firstErrorField,
-  minOrderDate,
   orderTotals,
   unpricedNote,
   allOrderLines,
@@ -219,7 +218,6 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   const message = buildOrderMessage(config, eff);
   const totals = orderTotals(config, eff);
   const errors: OrderErrors = submitted && now ? validateOrder(config, eff, now) : {};
-  const minDate = now ? minOrderDate(config, now) : undefined;
   const e164 = contact.whatsappE164;
   const waHref = e164 ? whatsappLink(e164, message) : null;
   const tooLong = waHref ? waLinkTooLong(waHref) : false;

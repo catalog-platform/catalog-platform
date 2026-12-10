@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SiteConfig } from "../site-config/schema";
 import { isOrderDateSelectable, minOrderDate, parseDateInput } from "../site-config/order";
 
@@ -29,7 +29,7 @@ type Props = {
   onChange: (date: string) => void;
   invalid?: boolean;
   describedBy?: string;
-  triggerRef?: Ref<HTMLButtonElement>;
+  triggerRef?: (el: HTMLButtonElement | null) => void;
 };
 
 /** "2026-12-10" -> "quinta-feira, 10/12/2026". */
@@ -85,7 +85,6 @@ export function OrderDatePicker({ id, value, config, now, onChange, invalid, des
       wrapRef.current?.querySelector<HTMLButtonElement>("button[data-day]:not(:disabled)");
     target?.focus({ preventScroll: false });
     // só ao abrir
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const label = sel ? longLabel(value) : "Escolha a data";
@@ -189,8 +188,7 @@ export function OrderDatePicker({ id, value, config, now, onChange, invalid, des
         id={id}
         ref={(el) => {
           btnRef.current = el;
-          if (typeof triggerRef === "function") triggerRef(el);
-          else if (triggerRef) (triggerRef as { current: HTMLButtonElement | null }).current = el;
+          triggerRef?.(el);
         }}
         className={`ob-date-btn${sel ? "" : " is-empty"}`}
         aria-haspopup="dialog"
