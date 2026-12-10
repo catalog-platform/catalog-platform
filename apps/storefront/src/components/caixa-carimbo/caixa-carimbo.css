@@ -895,7 +895,28 @@
   line-height: 1;
 }
 /* WhatsApp de outra pessoa (link): mesmo tamanho do número principal */
-.cc .rotulo dd.big > .link-sub {
+.cc .rotulo dd.big .wa-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cc .rotulo dd.big .wa-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.cc .rotulo .wa-nome {
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  min-width: 6.5em;
+}
+.cc .rotulo dd.big .link-sub {
   font-size: inherit;
   letter-spacing: 0;
   text-transform: none;

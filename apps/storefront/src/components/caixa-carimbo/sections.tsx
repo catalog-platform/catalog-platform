@@ -244,23 +244,35 @@ function InstagramIcon() {
   );
 }
 
+/** Lista "Nome  (DD) número": cada número abre a conversa no WhatsApp. */
+function WhatsAppList({ items }: { items: { name: string | null; whatsappE164: string }[] }) {
+  return (
+    <ul className="wa-lista">
+      {items.map((w) => (
+        <li key={w.whatsappE164}>
+          {w.name && <span className="wa-nome">{w.name}</span>}
+          <a className="link-sub" href={`https://wa.me/${w.whatsappE164}`} target="_blank" rel="noopener noreferrer">
+            {formatPhone(w.whatsappE164)}
+            <span className="visually-hidden"> (abre em nova aba)</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const { contact, identity, hero, sections } = config;
   const pending = config.isDemo ? "Pendente de aprovação" : null;
   const instagram = contact.instagramUrl ? instagramHandle(contact.instagramUrl) : null;
+  // Todos os WhatsApps na mesma seção (o principal primeiro); a mensagem do pedido vai só para o principal.
+  const whatsapps = [
+    ...(contact.whatsappE164 ? [{ name: contact.whatsappName, whatsappE164: contact.whatsappE164 }] : []),
+    ...contact.otherContacts.map((o) => ({ name: o.name as string | null, whatsappE164: o.whatsappE164 })),
+  ];
   const rows: { label: string; value: ReactNode; big?: boolean }[] = [
     { label: "De", value: identity.displayName, big: true },
-    { label: contact.whatsappName ? `WhatsApp · ${contact.whatsappName}` : "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
-    ...contact.otherContacts.map((o) => ({
-      big: true,
-      label: `WhatsApp · ${o.name}`,
-      value: (
-        <a className="link-sub" href={`https://wa.me/${o.whatsappE164}`} target="_blank" rel="noopener noreferrer">
-          {formatPhone(o.whatsappE164)}
-          <span className="visually-hidden"> (abre em nova aba)</span>
-        </a>
-      ),
-    })),
+    { label: "WhatsApp", value: whatsapps.length > 1 ? <WhatsAppList items={whatsapps} /> : contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
     {
       label: "Instagram",
       value:
