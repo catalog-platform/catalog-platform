@@ -51,7 +51,7 @@
     }
   ],
   "contact": {
-    "whatsappE164": "5547992630459",
+    "whatsappE164": "5547992730459",
     "instagramUrl": "https://www.instagram.com/lenaempadass/",
     "publicAddress": null,
     "hours": "Pronta entrega às terças e quartas-feiras. Pedidos maiores, com 2 dias de antecedência.",
@@ -954,12 +954,14 @@
       }
     ],
     "blockedWeekdays": [
+      0,
       1,
-      4
+      4,
+      6
     ],
     "timeStepMinutes": 30,
     "timeRange": {
-      "start": "08:00",
+      "start": "14:00",
       "end": "20:00"
     },
     "unitNoun": {

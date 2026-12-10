@@ -57,6 +57,7 @@ import {
   type OrderState,
 } from "@/site-config/order";
 import { nb } from "./nobreak";
+import { OrderDatePicker } from "./OrderDatePicker";
 import "./order-builder.css";
 
 const NEG_QTY_TEXT = "Use só números, sem sinal de menos. Para tirar o item, deixe 0.";
@@ -571,22 +572,21 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           <legend>Para quando</legend>
           <div className="ob-row">
             <div className="ob-field">
-              <label htmlFor="ob-date">Data</label>
-              <input
+              <label htmlFor="ob-date" id="ob-date-label">Data</label>
+              <OrderDatePicker
                 id="ob-date"
-                type="date"
-                ref={(el) => {
+                triggerRef={(el) => {
                   refs.current.date = el;
                 }}
                 value={state.date}
-                min={minDate}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  const date = e.target.value;
+                config={config}
+                now={now}
+                onChange={(date) => {
                   const stillOk = availableTimeSlots(config, date, now).includes(state.time);
                   set({ date, time: stillOk ? state.time : "" });
                 }}
-                aria-invalid={err("date") ? true : undefined}
-                aria-describedby={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
+                invalid={!!err("date")}
+                describedBy={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
               />
               {order.minLeadHours > 0 && (
                 <p className="ob-hint" id="hint-date">
@@ -946,6 +946,8 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 </a>
               </Fragment>
             ))}
+            {/* a data tem regras (dia sem encomenda, antecedência): o motivo aparece junto do resumo, não só no campo lá em cima */}
+            {errors.date && <p className="ob-errsum-why">{errors.date}</p>}
           </div>
         )}
         <div className="ob-actions">

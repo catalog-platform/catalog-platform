@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 // Fixture fictícia SEM número de WhatsApp (e2e/fixtures/loja-sem-whatsapp.json): estado desabilitado.
 test.use({ baseURL: "http://localhost:3103", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
@@ -35,7 +36,7 @@ test("montador: Copiar mensagem é o botão primário e o WhatsApp fica desabili
   await expect(page.locator(".ob-actions .ob-btn").first()).toHaveText("Copiar mensagem");
   await expect(page.locator(".ob-actions .ob-primary")).toHaveText("Copiar mensagem");
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-  await page.locator("#ob-date").fill("2026-11-20");
+  await pickDate(page, "2026-11-20");
   await page.locator("#ob-time").selectOption("15:00");
   await page.getByRole("radio", { name: "Entrega" }).check();
   await page.locator("#ob-address").fill("89010-000");

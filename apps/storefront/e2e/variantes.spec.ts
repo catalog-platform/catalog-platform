@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 // Variantes de produto (tamanho, caixa fechada, mínimo), fotos e pedido por versão. Desktop 1440 e mobile 390
 // (projetos do Playwright) + 360 com fonte 130%. Fixture :3104 (com foto, foto quebrada, caixa fechada, mínimo) e demo :3101.
@@ -336,7 +337,7 @@ test.describe("demo da Lena (:3101): dados reais", () => {
     await page.clock.setFixedTime(NOW);
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3101" });
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("button", { name: "Aumentar Quiche Caprese" }).click();
     // Retirada: não pede endereço e a mensagem não tem a linha "Endereço"

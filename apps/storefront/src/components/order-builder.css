@@ -834,3 +834,155 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 6px var(--ob-dark);
 }
+.ob-errsum .ob-errsum-why {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+/* seletor de data próprio: dias sem encomenda aparecem riscados e não podem ser escolhidos */
+.ob-date {
+  position: relative;
+}
+.ob .ob-date-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 1.0625rem;
+  text-align: left;
+  color: var(--ob-ink);
+  background-color: var(--ob-field);
+  border: 2px solid var(--ob-ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ob-shadow);
+  cursor: pointer;
+}
+.ob .ob-date-btn.is-empty {
+  color: color-mix(in srgb, var(--ob-ink) 68%, var(--ob-field));
+}
+.ob .ob-date-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.ob-date-ico {
+  font-size: 0.9em;
+}
+.ob-cal {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, 19rem);
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 10px;
+  color: var(--ob-ink);
+  background: var(--ob-paper);
+  border: 2px solid var(--ob-ink);
+  box-shadow: 4px 4px 0 var(--ob-shadow);
+}
+.ob-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ob-cal-title {
+  margin: 0;
+  font-weight: 700;
+  text-transform: none;
+  text-align: center;
+}
+.ob-cal button {
+  font-family: inherit;
+  color: inherit;
+}
+.ob-cal-nav {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.5rem;
+  line-height: 1;
+  background: var(--ob-field);
+  border: 2px solid var(--ob-ink);
+  cursor: pointer;
+}
+.ob-cal-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ob-cal-title::first-letter {
+  text-transform: uppercase;
+}
+.ob-cal-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.ob-cal-grid th {
+  padding: 4px 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.ob-cal-grid td {
+  padding: 1px;
+  text-align: center;
+}
+.ob-cal-day {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+  background: var(--ob-field);
+  border: 2px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+}
+.ob-cal-day:not(:disabled):hover {
+  border-color: var(--ob-ink);
+}
+.ob-cal-day.is-selected {
+  color: var(--ob-on-brasa);
+  background: var(--ob-brasa);
+  border-color: var(--ob-ink);
+  font-weight: 700;
+}
+.ob-cal-day:disabled {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--ob-ink) 55%, var(--ob-paper));
+  background: transparent;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.ob-cal-day:focus-visible,
+.ob-cal-nav:focus-visible,
+.ob .ob-date-btn:focus-visible {
+  outline: 3px solid var(--ob-ink);
+  outline-offset: 2px;
+}
+.ob-cal-legend {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+.ob-cal-legend-x {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+/* erro no botão da data: mesma barra lateral de carimbo dos outros campos (a regra do botão vem depois e venceria a genérica) */
+.ob .ob-date-btn[aria-invalid="true"] {
+  border-color: var(--ob-stamp);
+  border-width: 3px;
+  box-shadow: inset 7px 0 0 var(--ob-stamp), 3px 3px 0 var(--ob-shadow);
+  padding-left: 18px;
+}
+.ob .ob-date-btn[aria-invalid="true"]:focus-visible {
+  box-shadow: inset 7px 0 0 var(--ob-stamp), 0 0 0 6px var(--ob-hi);
+}
