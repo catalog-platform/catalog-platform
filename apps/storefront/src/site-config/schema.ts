@@ -140,6 +140,13 @@ export const siteConfigSchema = z.object({
       .string()
       .regex(/^\d{10,15}$/, "Somente dígitos com DDI, ex.: 5511999999999.")
       .nullable(),
+    /** Nome de quem atende neste número (exibido no contato). */
+    whatsappName: z.string().min(1).max(40).nullable().default(null),
+    /** Outros WhatsApps que aparecem só na página de contato; a mensagem do pedido sempre vai para whatsappE164. */
+    otherContacts: z
+      .array(z.object({ name: z.string().min(1).max(40), whatsappE164: z.string().regex(/^\d{10,15}$/, "Somente dígitos com DDI, ex.: 5511999999999.") }))
+      .max(5)
+      .default([]),
     instagramUrl: safeHref.nullable(),
     publicAddress: z.string().nullable(),
     hours: z.string().nullable(),

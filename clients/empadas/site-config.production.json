@@ -52,6 +52,13 @@
   ],
   "contact": {
     "whatsappE164": "5547992730459",
+    "whatsappName": "Natiele",
+    "otherContacts": [
+      {
+        "name": "Jonathan",
+        "whatsappE164": "5547999052590"
+      }
+    ],
     "instagramUrl": "https://www.instagram.com/lenaempadass/",
     "publicAddress": null,
     "hours": "Pronta entrega às terças e quartas-feiras. Pedidos maiores, com 2 dias de antecedência.",

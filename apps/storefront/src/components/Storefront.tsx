@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
-import { activeSeasonal, instagramHandle, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
+import { activeSeasonal, formatPhone, instagramHandle, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
@@ -176,6 +176,22 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
         O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.{" "}
         <Link href="/encomendar">Montar uma encomenda</Link>
       </p>
+      {contact.whatsappE164 && contact.otherContacts.length > 0 && (
+        <ul>
+          <li>
+            WhatsApp{contact.whatsappName ? ` ${contact.whatsappName}` : ""}: {formatPhone(contact.whatsappE164)}
+          </li>
+          {contact.otherContacts.map((o) => (
+            <li key={o.whatsappE164}>
+              WhatsApp {o.name}:{" "}
+              <a href={`https://wa.me/${o.whatsappE164}`} target="_blank" rel="noopener noreferrer">
+                {formatPhone(o.whatsappE164)}
+                <span className="visually-hidden"> (abre em nova aba)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {contact.instagramUrl && (
         <p>
           Instagram:{" "}

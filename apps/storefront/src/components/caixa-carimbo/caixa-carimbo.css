@@ -894,6 +894,12 @@
   font-size: clamp(1.9rem, 6vw, 3.2rem);
   line-height: 1;
 }
+/* WhatsApp de outra pessoa (link): mesmo tamanho do número principal */
+.cc .rotulo dd.big > .link-sub {
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .cc .barras {
   height: 54px;
   background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 9px, transparent 9px 11px, var(--ink) 11px 12px, transparent 12px 17px, var(--ink) 17px 21px, transparent 21px 23px);
