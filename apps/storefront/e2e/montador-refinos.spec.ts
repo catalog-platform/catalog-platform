@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 /** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
 const settle = (page: Page) =>
@@ -30,7 +31,7 @@ test.describe("pedido guardado nesta aba", () => {
   test("recarregar restaura sabores, data, horário e dados; aviso de restaurado", async ({ page }) => {
     await open(page);
     await qty(page, "Frango").fill("6");
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("radio", { name: /Entrega/ }).check();
     await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
@@ -38,7 +39,7 @@ test.describe("pedido guardado nesta aba", () => {
     await page.reload();
     await ready(page);
     await expect(qty(page, "Frango")).toHaveValue("6");
-    await expect(page.locator("#ob-date")).toHaveValue("2026-11-20");
+    await expect(page.locator("#ob-date")).toContainText("20/11/2026");
     await expect(page.locator("#ob-time")).toHaveValue("15:30");
     await expect(page.getByRole("radio", { name: /Entrega/ })).toBeChecked();
     await expect(page.locator("#ob-address")).toHaveValue("Rua das Flores, 123, Centro");
@@ -104,7 +105,7 @@ test.describe("pedido guardado nesta aba", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
     await open(page);
     await qty(page, "Frango").fill("2");
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("radio", { name: /Retirada/ }).check();
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
@@ -245,7 +246,7 @@ test.describe("erros", () => {
     await expect(page.getByRole("textbox", { name: /^Quantidade de/ }).first()).toBeFocused();
     await sum.getByRole("link", { name: "data" }).click();
     await expect(page.locator("#ob-date")).toBeFocused();
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("radio", { name: /Retirada/ }).check();
     await qty(page, "Frango").fill("1");
@@ -254,14 +255,15 @@ test.describe("erros", () => {
   });
 
   test("sem horários na data: só a orientação da data, sem 'Escolha o horário.' junto", async ({ page }) => {
-    // 20:00 do dia 13: hoje não sobra horário
-    await page.clock.setFixedTime(new Date("2026-11-13T21:00:00-03:00"));
+    // às 19:00 ainda há horário hoje; às 21:00 (depois do último, 20:00) não sobra nenhum
+    await page.clock.install({ time: new Date("2026-11-13T19:00:00-03:00") });
     await open(page);
-    await page.locator("#ob-date").fill("2026-11-13");
+    await pickDate(page, "2026-11-13");
+    await page.clock.runFor("02:00:00");
     await expect(page.locator("#hint-time-none")).toContainText("Sem horários disponíveis");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#err-time")).toHaveCount(0);
-    await expect(page.locator(".ob-errsum")).not.toContainText("horário");
+    await expect(page.locator(".ob-errsum").getByRole("link", { name: "horário" })).toHaveCount(0);
   });
 });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 // Fonte do sistema ampliada (130% e 160%) em 320 e 360 px: nada pode estourar a largura nem cortar texto, em todas as rotas.
 test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
@@ -88,7 +89,7 @@ for (const width of [320, 360]) {
         expect(await overflowProblems(page)).toEqual([]);
         await page.getByRole("button", { name: "Copiar mensagem" }).click();
         expect(await overflowProblems(page)).toEqual([]);
-        await page.locator("#ob-date").fill("2026-11-20");
+        await pickDate(page, "2026-11-20");
         await page.locator("#ob-time").selectOption("15:30");
         await page.locator("#ob-address").fill("Rua das Flores, 123, Centro, 89010-000");
         await page.getByRole("button", { name: "Aumentar Limão" }).click();

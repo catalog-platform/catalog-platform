@@ -194,6 +194,13 @@ export function minOrderDate(config: SiteConfig, now: Date): string {
   return first;
 }
 
+/** A data ("YYYY-MM-DD") pode ser escolhida? Não pode cair num dia sem encomenda nem antes da primeira data aceita. */
+export function isOrderDateSelectable(config: SiteConfig, date: string, now: Date): boolean {
+  const p = parseDateInput(date);
+  if (!p || config.order.blockedWeekdays.includes(p.weekday)) return false;
+  return date >= minOrderDate(config, now);
+}
+
 /**
  * Produtos do montador: publicados, em categorias ativas, na ordem do cardápio, sem repetir. Fora: vagas de sabor
  * pendente e produtos sem nenhuma variante que possa ser pedida.
