@@ -197,6 +197,20 @@ Só valores: nenhum campo do contrato mudou, exceto o opcional `theme.colors.san
 
 Regras: o oliva não é usado como texto sobre o marrom escuro (2,0:1); lá o destaque é o mel. O selo da cliente (`logoUrl`, marrom sobre transparente) não é alterado; no cabeçalho escuro ele fica sobre um disco de `paper` com aro de `sand`. O demo também ajusta as cores de sabor dos produtos (`products[].fillingColor`) para tons da paleta que passam na validação de contraste.
 
+## Segundo tenant e família "glow" (Nicoleli Glow, nov/2026)
+
+O segundo cliente (loja de maquiagem, `clients/nicoleli-glow/site-config.example.json`) usa as mesmas rotas, o mesmo montador e os mesmos componentes das empadas, só com configuração e tokens próprios. Campos novos, todos opcionais e com padrão que reproduz as empadas (`schemaVersion` segue 1):
+
+- `theme.family: "glow"`: raiz `.site.cc.glow`; estilos em `src/components/caixa-carimbo/glow.css` (escopo `.cc.glow`), arte em `glow-art.tsx` (saquinho de pincéis, kit, folha de lótus, filete com coração). Na home, `hero.tray.cells` vira leque de saquinhos (cores de `theme.colors.fillings`) e `hero.ribbon` vira a pílula de preço; `hero.stamp` e `order.caption` não se aplicam.
+- `categories[].layout: "saquinhos"` e `categories[].illustration: "saquinho" | "kit"`: cartão "saquinho" com arte, versões e preço em pílula.
+- `products[].variants[].swatch` (`#RRGGBB`, opcional): bolinha de cor ao lado do nome da variante (decorativa; o nome da cor sempre aparece em texto).
+- `labels`: `itemSingular`/`itemPlural` (padrão "sabor"/"sabores"), `searchLabel`, `searchPlaceholder`, `categoryCta`, `orderTag`/`whatsappTag`/`homeTag` (selos dos botões, `null` = sem selo), `notFoundTitle`, `illustrationNote` (nota discreta nos itens sem foto real).
+- `order.scheduling: "required" | "none"` (padrão `required`): `none` remove "Para quando" (data e horário) do montador, da validação e da mensagem.
+
+Regras: contraste AA continua exigido (cada cor de `fillings` precisa passar com a tinta ou o papel; teste `tests/nicoleli-glow.test.tsx`). O tenant roda por `npm run build:nicoleli -w apps/storefront` / `start:nicoleli` (`scripts/tenant.mjs`: `SITE_CONFIG_PATH` + `NEXT_DIST_DIR=.next-nicoleli`, porta 3107 no E2E). Continua `isDemo: true` e `publishable: false`: `CATALOG_ENV=production` falha por `publishErrors`.
+- `products[].images[]` ganhou `sources` (`[{ url, width }]`, vira `srcset`) e `width`/`height` do arquivo principal. Tudo opcional. Fotos continuam sendo arquivos internos; a foto que falha ao carregar cai na ilustração da categoria. No cartão "saquinho" a primeira foto substitui a ilustração e as demais viram miniaturas.
+- Revisão independente (dez/2026): `labels` também cobre `menuNoun`, `menuEmpty`, `searchAria`, `builderLink`, `builderAria`, `contactFromLabel`, `contactHoursLabel`, `contactDeliveryLabel`, `contactOrderLabel`, `fulfillmentLabel` (minúsculas: "retirada ou entrega" / "como receber") e `categoryAside` (texto curto sob o título de cada categoria). `hero.image` (mesmo formato de `products[].images[]`) mostra uma foto real em moldura na home da família glow. `order.messageTemplate` do tenant usa o mesmo verbo do exemplo (`order.messageLines`).
+- Isolamento do export estático: `apps/storefront/scripts/tenant-assets.mjs` lista os arquivos de `public/` de cada tenant (`brand/` das empadas, `fotos/nicoleli/`). `build-static.mjs` (variável `STATIC_TENANT`, padrão empadas) deixa de fora os dos outros tenants, e `check-static-export.mjs` (`CHECK_TENANT=empadas|nicoleli`, `STATIC_OUT_DIR`) falha se encontrar arquivo ou menção de outro cliente. `next start`/`dev` ainda servem todo o `public/`; o artefato publicado é o export.
 ## Destaque sazonal (`sections.seasonal`, F1-13)
 Campo **opcional e retrocompatível** (`schemaVersion` segue 1; ausente ou `null` = nada muda, inclusive nas fixtures de teste). Liga um carimbo/etiqueta com o rótulo do cliente na home, no cardápio e em `/encomendar`. Vale para a família `caixa-carimbo`; a `generic` ignora o campo (débito).
 

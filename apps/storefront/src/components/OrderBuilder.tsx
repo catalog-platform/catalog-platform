@@ -16,12 +16,10 @@ import {
 import {
   BIG_ORDER_TEXT,
   BIG_ORDER_UNITS,
-  FIELD_LABEL,
+  fieldLabel,
   MAX_QTY_TEXT,
   NOTES_CUT_TEXT,
-  UNKNOWN_FLAVOR_TEXT,
   UNKNOWN_VARIANT_TEXT,
-  INCOMPLETE_LINK_TEXT,
   isEmptyOrder,
   parseOrderState,
   serializeOrderState,
@@ -119,6 +117,33 @@ interface Boot {
 }
 const SERVER_BOOT: Boot = { id: "s", saved: null, flavor: null, flavorOk: false, resolved: null, badVariant: false, needVariant: null, incomplete: false, hasParams: false, nextQty: 0 };
 const storageKey = (config: SiteConfig) => `catalog-order:${config.tenantKey}`;
+const appliedKey = (config: SiteConfig) => `catalog-applied:${config.tenantKey}`;
+/** Chave da entrada atual do histórico (Navigation API): estável ao recarregar, ao voltar (Back) e ao trocar a URL com replaceState (o `id` muda a cada replaceState). Nulo sem suporte. */
+function entryId(): string | null {
+  try {
+    return (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key ?? null;
+  } catch {
+    return null;
+  }
+}
+function readApplied(config: SiteConfig): string[] {
+  try {
+    const raw = window.sessionStorage.getItem(appliedKey(config));
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function markApplied(config: SiteConfig) {
+  const id = entryId();
+  if (!id) return;
+  try {
+    window.sessionStorage.setItem(appliedKey(config), JSON.stringify([...readApplied(config).filter((x) => x !== id), id].slice(-30)));
+  } catch {
+    // sem armazenamento: vale só a marca no estado do histórico
+  }
+}
 
 function readStorage(config: SiteConfig): string | null {
   try {
@@ -137,8 +162,12 @@ function writeStorage(config: SiteConfig, state: OrderState) {
 }
 function readBoot(config: SiteConfig): Boot {
   const params = new URLSearchParams(window.location.search);
-  const flavor = params.get("sabor");
-  const variant = params.get("variante");
+  // Esta entrada do histórico já somou o item da URL (marca gravada no estado do histórico): recarregar ou voltar
+  // (Back) com ?sabor= ainda na barra de endereço não soma de novo.
+  const id = entryId();
+  const applied = (window.history.state as { catalogOrderApplied?: boolean } | null)?.catalogOrderApplied === true || (id !== null && readApplied(config).includes(id));
+  const flavor = applied ? null : params.get("sabor");
+  const variant = applied ? null : params.get("variante");
   const saved = parseOrderState(config, readStorage(config), toDateInput(new Date()));
   const candidates = allOrderLines(config).filter((l) => l.product.key === flavor);
   // Sem ?variante=, só soma sozinho se o produto tem uma apresentação só (nunca escolhe a primeira por conta própria).
@@ -225,25 +254,53 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   // Pedido vazio ou incompleto: o link não tem href (nada de abrir o WhatsApp por clique do meio ou toque longo); o clique mostra o que falta.
   const pendingErrors = now ? validateOrder(config, eff, now) : null;
   const orderValid = !!pendingErrors && Object.keys(pendingErrors).length === 0;
-  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => FIELD_LABEL[f]).join(", ")}.` : "Carregando o formulário.";
+  const pendingText = pendingErrors ? `Faltam: ${FIELD_ORDER.filter((f) => pendingErrors[f]).map((f) => fieldLabel(config, f)).join(", ")}.` : "Carregando o formulário.";
 
   // Resumo curto para leitores de tela: anunciado só depois de ~800 ms sem mudanças, nunca a mensagem inteira.
   const summary =
     totals.units === 0
-      ? "Escolha os sabores."
-      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
+      ? `Escolha os ${config.labels.itemPlural}.`
+      : `${pluralUnits(config, totals.units)}${totals.totalCents !== null ? `, total estimado ${formatPrice(totals.totalCents).split(String.fromCharCode(160)).join(" ")}${totals.example ? " (valor de exemplo)" : ""}.` : totals.unpricedCount > 0 ? `. ${unpricedNote(totals, config.labels.ownerName)}` : totals.needsConsult ? `, valor ${CONSULT_WHATSAPP_TEXT}.` : "."}`;
   // Guarda o pedido neste aparelho/aba a cada mudança; ?sabor= sai da URL (recarregar não soma de novo).
+  // Com ?sabor= na URL o pedido só é guardado JUNTO com a marca de "aplicado" (abaixo, numa mesma chamada): assim um
+  // recarregamento nunca vê o item já guardado sem a marca (somaria de novo).
+  const appliedRef = useRef(!boot.hasParams);
+  const stateRef = useRef(state);
   useEffect(() => {
-    if (persist) writeStorage(config, state);
+    stateRef.current = state;
+    if (persist && appliedRef.current) writeStorage(config, state);
   }, [config, state, persist]);
   useEffect(() => {
-    if (!persist || !boot.hasParams) return;
+    if (!persist) return;
     const params = new URLSearchParams(window.location.search);
+    if (!params.has("sabor") && !params.has("variante")) return;
+    // 1) Marca esta entrada do histórico como aplicada (id da entrada em sessionStorage + estado do histórico, sem mexer
+    // na URL, então sem disputar com o roteador do Next): recarregar ou voltar (Back) enquanto ?sabor= ainda está na
+    // barra não soma o item de novo. O id é o que o Next não reescreve; o estado do histórico cobre navegadores sem a API.
+    // O Next reescreve o estado do histórico (HistoryUpdater) no mesmo efeito de montagem, depois do nosso: a marca
+    // vai num timeout 0, quando esses efeitos já rodaram, e parte do estado ATUAL (com o que o Next acabou de gravar).
+    const mark = boot.hasParams
+      ? setTimeout(() => {
+          window.history.replaceState({ ...(window.history.state as object | null), catalogOrderApplied: true }, "");
+          appliedRef.current = true;
+          markApplied(config);
+          writeStorage(config, stateRef.current);
+        }, 0)
+      : undefined;
     params.delete("sabor");
     params.delete("variante");
     const qs = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
-  }, [persist, boot.hasParams]);
+    const url = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    // 2) Limpa a URL um instante depois. O Next remenda history.replaceState: com a URL trocada no meio da navegação que
+    // acabou de abrir /encomendar, ou o <title> some (estado nulo: 3 de 180 cargas) ou a limpeza é desfeita (estado
+    // preservado: 10 de 180). Esperar a navegação assentar (400 ms) evitou as duas falhas (0 de 180); a marca do passo 1
+    // é o que garante que, nesse intervalo, nada some de novo.
+    const id = setTimeout(() => window.history.replaceState(null, "", url), 400);
+    return () => {
+      clearTimeout(id);
+      clearTimeout(mark);
+    };
+  }, [persist, boot.hasParams, config]);
   // Aviso de ?sabor=/?variante=: traz o aviso para o meio da tela (pode nascer abaixo da dobra, atrás da barra).
   useEffect(() => {
     if (!topShown || noticeOff || !boot.hasParams) return;
@@ -309,7 +366,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     setQtyWarnKey(null);
     setNotesCut(false);
     setUndo(previous);
-    setAnnounced("Escolha os sabores."); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
+    setAnnounced(`Escolha os ${config.labels.itemPlural}.`); // um só anúncio: "Pedido limpo." (o resumo atrasado não repete)
     requestAnimationFrame(() => undoBtnRef.current?.focus());
   }
   function undoClear() {
@@ -327,7 +384,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
   useEffect(() => {
     if (!undo) return;
     const id = setTimeout(() => {
-      if (document.activeElement === undoBtnRef.current) refs.current.date?.focus({ preventScroll: true });
+      if (document.activeElement === undoBtnRef.current) (refs.current.date ?? refs.current.fulfillment ?? refs.current.items)?.focus({ preventScroll: true });
       setUndo(null);
     }, 10_000);
     return () => clearTimeout(id);
@@ -471,7 +528,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
     (allLines
       .map((l) => ({ ...l, quantity: state.quantities[l.key] ?? 0 }))
       .filter((l) => l.quantity > 0)
-      .map((l) => lineIssue(l) ?? lineNotice(l))
+      .map((l) => lineIssue(l) ?? lineNotice(l, config.labels.ownerName))
       .find((t) => !!t) ?? "");
 
   const copyBtn = (primary: boolean) => (
@@ -531,7 +588,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 {pluralUnits(config, orderTotals(config, initialState(boot)).units)}.{boot.saved ? " Pedido anterior mantido." : ""}
               </span>{" "}
               <a href={`#item-${initialKey}`} onClick={(e) => goToItem(e, initialKey)}>
-                Ver o sabor
+                {config.labels.itemSingular === "sabor" ? "Ver o sabor" : "Ver o item"}
               </a>
             </p>
           ) : (
@@ -546,7 +603,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
               </p>
             ) : (
               <p className="ob-pre ob-pre-warn">
-                {boot.incomplete ? INCOMPLETE_LINK_TEXT : boot.badVariant ? UNKNOWN_VARIANT_TEXT : UNKNOWN_FLAVOR_TEXT}
+                {boot.incomplete ? config.labels.incompleteLinkText : boot.badVariant ? UNKNOWN_VARIANT_TEXT : config.labels.unknownItemText}
               </p>
             )
           ))}
@@ -558,7 +615,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         className="ob-form"
         noValidate
         onSubmit={(e) => e.preventDefault()}
-        aria-label="Montar encomenda"
+        aria-label={config.labels.builderAria}
         // Com o teclado aberto (campo de texto em foco) a barra fixa sai da frente.
         onFocusCapture={(e) => {
           setEditing(isTextField(e.target));
@@ -566,70 +623,72 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         }}
         onBlurCapture={() => setEditing(false)}
       >
-        <fieldset className="ob-box">
-          <legend>Para quando</legend>
-          <div className="ob-row">
-            <div className="ob-field">
-              <label htmlFor="ob-date" id="ob-date-label">Data</label>
-              <OrderDatePicker
-                id="ob-date"
-                triggerRef={(el) => {
-                  refs.current.date = el;
-                }}
-                value={state.date}
-                config={config}
-                now={now}
-                onChange={(date) => {
-                  const stillOk = availableTimeSlots(config, date, now).includes(state.time);
-                  set({ date, time: stillOk ? state.time : "" });
-                }}
-                invalid={!!err("date")}
-                describedBy={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
-              />
-              {order.minLeadHours > 0 && (
-                <p className="ob-hint" id="hint-date">
-                  Antecedência mínima: {order.minLeadHours} h.
-                </p>
-              )}
-              {errEl("date")}
+        {order.scheduling === "required" && (
+          <fieldset className="ob-box">
+            <legend>Para quando</legend>
+            <div className="ob-row">
+              <div className="ob-field">
+                <label htmlFor="ob-date" id="ob-date-label">Data</label>
+                <OrderDatePicker
+                  id="ob-date"
+                  triggerRef={(el) => {
+                    refs.current.date = el;
+                  }}
+                  value={state.date}
+                  config={config}
+                  now={now}
+                  onChange={(date) => {
+                    const stillOk = availableTimeSlots(config, date, now).includes(state.time);
+                    set({ date, time: stillOk ? state.time : "" });
+                  }}
+                  invalid={!!err("date")}
+                  describedBy={describe("date", order.minLeadHours > 0 ? "hint-date" : undefined)}
+                />
+                {order.minLeadHours > 0 && (
+                  <p className="ob-hint" id="hint-date">
+                    Antecedência mínima: {order.minLeadHours} h.
+                  </p>
+                )}
+                {errEl("date")}
+              </div>
+              <div className="ob-field">
+                <label htmlFor="ob-time">Horário</label>
+                <select
+                  id="ob-time"
+                  ref={(el) => {
+                    refs.current.time = el;
+                  }}
+                  value={eff.time}
+                  onChange={(e) => set({ time: e.target.value })}
+                  aria-invalid={err("time") ? true : undefined}
+                  aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
+                >
+                  <option value="">Escolha</option>
+                  {slots.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                {noSlots && (
+                  <p className="ob-hint" id="hint-time-none">
+                    {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
+                  </p>
+                )}
+                {config.isDemo && order.timeSlots.length === 0 && (
+                  <p className="ob-hint" id="hint-time-demo">
+                    Horários de exemplo, a confirmar com o horário real.
+                  </p>
+                )}
+                {errEl("time")}
+              </div>
             </div>
-            <div className="ob-field">
-              <label htmlFor="ob-time">Horário</label>
-              <select
-                id="ob-time"
-                ref={(el) => {
-                  refs.current.time = el;
-                }}
-                value={eff.time}
-                onChange={(e) => set({ time: e.target.value })}
-                aria-invalid={err("time") ? true : undefined}
-                aria-describedby={describe("time", noSlots ? "hint-time-none" : config.isDemo && order.timeSlots.length === 0 ? "hint-time-demo" : undefined)}
-              >
-                <option value="">Escolha</option>
-                {slots.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              {noSlots && (
-                <p className="ob-hint" id="hint-time-none">
-                  {now && state.date === toDateInput(now) ? NO_SLOTS_TODAY_TEXT : NO_SLOTS_DATE_TEXT}
-                </p>
-              )}
-              {config.isDemo && order.timeSlots.length === 0 && (
-                <p className="ob-hint" id="hint-time-demo">
-                  Horários de exemplo, a confirmar com o horário real.
-                </p>
-              )}
-              {errEl("time")}
-            </div>
-          </div>
-        </fieldset>
+          </fieldset>
+        )}
 
         {order.fulfillmentOptions.length > 0 && (
           <fieldset className="ob-box" id="ob-fulfillment" aria-describedby={describe("fulfillment")}>
-            <legend>Retirada ou entrega</legend>
+            <legend>{config.labels.fulfillmentLabel.charAt(0).toUpperCase() + config.labels.fulfillmentLabel.slice(1)}</legend>
             <div className="ob-radios">
               {order.fulfillmentOptions.map((o, i) => (
                 <label key={o.key} className="ob-radio">
@@ -703,7 +762,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
         )}
 
         <fieldset className="ob-box" aria-describedby={describe("items", "ob-total-note")}>
-          <legend>Quantidade por sabor</legend>
+          <legend>Quantidade por {config.labels.itemSingular}</legend>
           <p className="ob-hint" id="ob-total-note">
             Informe só os que quer. Os valores são estimados.
           </p>
@@ -751,7 +810,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                     const q = state.quantities[k] ?? 0;
                     const issue = q > 0 ? lineIssue({ ...line, quantity: q }) : null;
                     const consult = needsConsult(v, showExample);
-                    const notice = q > 0 ? lineNotice({ ...line, quantity: q }) : null;
+                    const notice = q > 0 ? lineNotice({ ...line, quantity: q }, config.labels.ownerName) : null;
                     const warnText = qtyWarnKey === k ? MAX_QTY_TEXT : negKey === k ? NEG_QTY_TEXT : (issue ?? notice ?? "");
                     const details = variantDetails(v, true); // restrição do Coquetel é dita no cabeçalho da seção
                     return (
@@ -892,7 +951,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           Sua mensagem
         </h2>
         <p className="ob-totals">
-          <strong>{totals.units === 0 ? "Escolha os sabores" : pluralUnits(config, totals.units)}</strong>
+          <strong>{totals.units === 0 ? `Escolha os ${config.labels.itemPlural}` : pluralUnits(config, totals.units)}</strong>
           {totals.totalCents !== null && (
             <>
               {" · "}
@@ -904,7 +963,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
           {totals.unpricedCount > 0 ? (
             <>
               {" · "}
-              <span data-testid="ob-unpriced">{unpricedNote(totals)}</span>
+              <span data-testid="ob-unpriced">{unpricedNote(totals, config.labels.ownerName)}</span>
             </>
           ) : (
             totals.needsConsult && (
@@ -939,7 +998,7 @@ function OrderBuilderInner({ config, boot }: { config: SiteConfig; boot: Boot })
                 {i > 0 && <span className="sep">{i === failed.length - 1 ? " e " : ", "}</span>}
                 {/* o ponto final fica dentro do último link: nunca cai sozinho numa linha */}
                 <a href={`#${FIELD_ID[f]}`} onClick={(e) => goToField(e, f)}>
-                  {FIELD_LABEL[f]}
+                  {fieldLabel(config, f)}
                   {i === failed.length - 1 && "."}
                 </a>
               </Fragment>

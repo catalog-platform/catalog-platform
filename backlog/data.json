@@ -858,6 +858,40 @@
       "completedAt": null,
       "evidence": [],
       "blockedReason": null
+    },
+    {
+      "id": "F4-05",
+      "phase": "F4",
+      "title": "Site Nicoleli Glow (demo)",
+      "description": "Segundo tenant da plataforma: loja de maquiagem em Blumenau/SC, mesmas rotas e componentes das empadas, so config e tokens (familia visual glow). Demonstracao: isDemo=true e publishable=false.",
+      "status": "in_progress",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [],
+      "acceptance": [
+        "mesmas rotas (/, /cardapio, /encomendar, /contato) e montador por WhatsApp, sem fork de codigo",
+        "paleta, fontes e textos proprios, contraste AA validado em teste",
+        "so dados reais do briefing e das fotos do cliente; nada inventado",
+        "empadas e fixtures existentes continuam verdes",
+        "gate de UI mobile/desktop com imagens lidas",
+        "aprovacao comercial da cliente (pendente)"
+      ],
+      "branch": "feat/nicoleli-glow-site",
+      "commit": "90b0ac9",
+      "prUrl": null,
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [
+        "30/11 a 01/12/2026, branch feat/nicoleli-glow-site (push feito, sem PR): familia visual glow, labels/order.scheduling/variants.swatch/images.sources/hero.image configuraveis com padrao das empadas, site-config.example.json, fotos reais do cliente em webp (sem retoque; embalagem com marca de terceiro nao usada), pagamento dinheiro ou PIX, SEO definido, scripts tenant.mjs (build, start, dev, static) e porta e2e 3106.",
+        "Revisao independente (14/16, com ressalvas) tratada em 01/12/2026: A1 isolamento do export nos dois sentidos (tenant-assets.mjs; empadas sem fotos do Nicoleli, Nicoleli sem brand/); A2 titulo do documento (causa raiz: history.replaceState do montador disputava a navegacao do Next; medido em 180 cargas paralelas: estado nulo imediato 3 titulos vazios, estado preservado 10 URLs sujas, adiado 400 ms 0 e 0); A3 vocabulario das empadas fora do tenant (labels.* e messageTemplate); A4 check-static-export tenant-aware e no workflow; A5/A7 fotos lado a lado com mesma altura em passe-partout, aside da categoria, largura maxima 1400 px, cartao do kit, foto real na home; A6 busca por cor destaca e sobe a versao; A8 legenda do fieldset. C1 e C2 registrados no CONTENT-APPROVAL.",
+        "Executado em 90b0ac9: tsc e eslint sem erros; vitest 247/247; build das empadas e do tenant ok; CATALOG_ENV=production no tenant falha como esperado. Empadas: 12 capturas (4 rotas x 1440, 390 e 768 px) comparadas pixel a pixel com a linha de base f06a305: 0 diferencas, incluindo depois da correcao do ?sabor=.",
+        "Playwright suite completa (todos os servidores, desktop 1440 + mobile 390, axe) em 90b0ac9: 806 passed, 2 skipped, 0 falhas (21 min). Duas tentativas anteriores nao contam: uma com 14 falhas ambientais (ERR_NETWORK_IO_SUSPENDED, o computador suspendeu e a suite levou 1,8 h) e outra que nao subiu um servidor em 180 s. Rodadas intermediarias com falhas reais, corrigidas: reload logo depois de abrir somava 2 (2 de 120, 2 de 180, 8 de 240 conforme a versao da marca); com a key da entrada do historico: pedido-idempotente --repeat-each=20 nos dois projetos e nas duas lojas = 240 passed. 180 cargas paralelas (titulo e URL): 0 titulos vazios e 0 URLs presas. Uma falha isolada anterior de montador-refinos (timeout de 30 s com a maquina sobrecarregada) passou 138/138 em --repeat-each=3.",
+        "Re-revisao (15/16) tratada: R1 teste do ribbon normaliza nbsp; R2 ?sabor= idempotente (marca por key da entrada do historico + estado do historico, gravada na mesma chamada do pedido; URL limpa 400 ms depois) com spec novo e2e/pedido-idempotente.spec.ts para empadas e Nicoleli (reload e Back imediatos); R3 abaixo de 480 px as fotos empilham sem recorte; textos 'esse sabor' e 'a Lena' em labels.* (ownerName, unknownItemText, incompleteLinkText), empadas identicas.",
+        "node scripts/mobile-audit.mjs (320, 360, 390, 412 e 768 px, fonte 100% e 160%, 4 rotas), rodada final: 0 achados bloqueantes/altos; imagens lidas em lotes de 4. Achados reais corrigidos na revisao: botao 'Chamar no WhatsApp' com texto cortado e pilula de preco da home quebrando 'R$ 9,00' a 320 px/fonte 160%. Nao feito: nova revisao independente e aceite da cliente.",
+        "Exports estaticos regerados e verificados (nao publicados): apps/storefront/out (empadas, basePath /empadas-previews/lena, sem fotos do Nicoleli) e apps/storefront/out-nicoleli (2,1 MB, basePath /nicoleli-glow-previews, sem brand/ das empadas); check-static-export.mjs com CHECK_TENANT passou nos dois (arquivos, isolamento, navegacao sem 404 nem erro de console).",
+        "Pendente: quantidades (pecas do kit, pincéis por saquinho), terminais e horarios de entrega, confirmacao das cores dos pincéis (C1) e da marca CLEAN SPONGE nas fotos (C2), logo (opcional), dominio nicoleliglow.com.br (nao registrado), repositorio de preview proprio (nicoleli-glow-previews), aprovacao comercial."
+      ],
+      "blockedReason": null
     }
   ]
 }

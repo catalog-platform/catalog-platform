@@ -36,6 +36,7 @@ function implicitVariant(product: Product): EffectiveVariant {
     weightLabel: null,
     measureLabel: null,
     priceCents: product.priceCents,
+    swatch: null,
     examplePriceCents: null,
     unitLabel: product.unitLabel,
     saleMode: "unit",
@@ -212,16 +213,16 @@ export function quantityIssue(variant: ProductVariant, q: number): string | null
  * Aviso NÃO bloqueante: o limite é só orientação ("a Lena confirma na conversa"). Nulo se não há aviso ou a quantidade cumpre.
  * Ex.: "Coquetel: pedidos acima de 50 unidades; a Lena confirma na conversa."
  */
-export function quantityNotice(variant: ProductVariant, q: number): string | null {
+export function quantityNotice(variant: ProductVariant, q: number, owner = "a Lena"): string | null {
   const min = minValid(variant);
   if (q <= 0 || !variant.minAdvisory || min === null || q >= min) return null;
   const rel = `${variant.minExclusive ? "acima de" : "a partir de"} ${variant.minQuantity} unidades`;
   const rule = `${variant.boxOnly ? "caixas fechadas" : "pedidos"} ${rel}`;
-  return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}; a Lena confirma na conversa.`;
+  return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}; ${owner} confirma na conversa.`;
 }
 
 /** Aviso padrão de uma foto que representa outra versão (nulo = nenhum aviso). */
-export function imageNotice(image: ProductImage): string | null {
+export function imageNotice(image: Pick<ProductImage, "represents"> & Record<string, unknown>): string | null {
   switch (image.represents) {
     case "variant-mini":
       return "Foto da versão mini";

@@ -43,6 +43,8 @@
     ".next-variantes/dev/types/**/*.ts",
     ".next-busca/types/**/*.ts",
     ".next-busca/dev/types/**/*.ts",
+    ".next-nicoleli/types/**/*.ts",
+    ".next-nicoleli/dev/types/**/*.ts",
     ".next-doces/types/**/*.ts",
     ".next-doces/dev/types/**/*.ts"
   ],

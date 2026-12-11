@@ -1,16 +1,28 @@
 // Confere o export de apps/storefront/out e prova no navegador que navegar entre páginas, sob o subcaminho,
 // não gera resposta 404 nem erro de console. Uso: NEXT_PUBLIC_BASE_PATH=/empadas-previews/lena node scripts/check-static-export.mjs
-import { existsSync, readFileSync, statSync, createReadStream } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, createReadStream } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { foreignPaths } from "./tenant-assets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const out = path.join(root, "out");
+const out = path.join(root, process.env.STATIC_OUT_DIR ?? "out");
+// Tenant conferido (CHECK_TENANT, padrão empadas): define o rótulo do menu, o basePath padrão e o que NÃO pode estar no export.
+const tenant = process.env.CHECK_TENANT ?? "empadas";
+const TENANTS = {
+  empadas: { nav: ["Cardápio", "Encomendar", "Contato", "Início"], base: "/empadas-previews/lena", foreign: /Nicoleli|nicoleli-glow|fotos\/nicoleli/ },
+  nicoleli: { nav: ["Produtos", "Pedir", "Contato", "Início"], base: "/nicoleli-glow-previews", foreign: /lena-logo|Lena Empadas|empadas-previews/i },
+};
+const cfg = TENANTS[tenant];
+if (!cfg) {
+  console.error(`CHECK_TENANT desconhecido: ${tenant}`);
+  process.exit(2);
+}
 // Modo produção (Cloudflare Pages, raiz do domínio): SITE_DOMAIN=https://exemplo.com.br node scripts/check-static-export.mjs --production
 // Nele o servidor local aplica as regras de out/_headers (inclusive o CSP), então violação de CSP vira erro de console.
 const PROD = process.argv.includes("--production");
-const base = PROD ? "" : (process.env.NEXT_PUBLIC_BASE_PATH ?? "/empadas-previews/lena");
+const base = PROD ? "" : (process.env.NEXT_PUBLIC_BASE_PATH ?? cfg.base);
 const domain = process.env.SITE_DOMAIN ?? "";
 const fail = (msg) => {
   console.error("FALHA: " + msg);
@@ -26,6 +38,16 @@ for (const f of ["index.html", "cardapio/index.html", "encomendar/index.html", "
 }
 if (base && !readFileSync(path.join(out, "index.html"), "utf8").includes(base + "/")) {
   fail(`out/index.html não contém o basePath ${base}`);
+}
+// Isolamento: nenhum arquivo de public/ de outro tenant e nenhuma menção a outro cliente no export.
+for (const p of foreignPaths(tenant)) if (existsSync(path.join(out, p))) fail(`out/${p} é de outro tenant e não pode estar no export de ${tenant}`);
+{
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  for (const file of walk(out).filter((f) => /\.(html|txt|js|json|xml|css)$/.test(f))) {
+    const hit = readFileSync(file, "utf8").match(cfg.foreign);
+    if (hit) fail(`${path.relative(out, file)} menciona outro tenant ("${hit[0]}")`);
+  }
 }
 // robots.txt e sitemap.xml gerados no export, coerentes entre si e com o canonical das páginas.
 for (const f of ["robots.txt", "sitemap.xml"]) if (!existsSync(path.join(out, f))) fail(`out/${f} não existe`);
@@ -165,7 +187,7 @@ await page.addInitScript(() => {
 page.on("request", (r) => !r.url().startsWith(origin) && external.push(r.url()));
 
 await page.goto(`${origin}${base}/`, { waitUntil: "networkidle" });
-for (const name of ["Cardápio", "Encomendar", "Contato", "Início"]) {
+for (const name of cfg.nav) {
   await page.locator('nav[aria-label="Principal"]').getByRole("link", { name }).click();
   // nome acessível: texto sem os trechos decorativos aria-hidden (ex.: etiqueta "fim de ano" do destaque sazonal)
   await page.waitForFunction((n) => { const el = document.querySelector('nav [aria-current="page"]'); if (!el) return false; const c = el.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove()); return c.textContent.trim() === n; }, name, { timeout: 5000 }).catch(() => {});

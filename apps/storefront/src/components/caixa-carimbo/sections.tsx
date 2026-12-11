@@ -12,6 +12,7 @@ import {
 } from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
+import { GlowTray, HeroPhoto, Lotus } from "./glow-art";
 import { WhatsAppButton } from "./WhatsAppButton";
 
 /** Título em várias linhas ("\n" no texto vira quebra). */
@@ -76,9 +77,11 @@ export function SeasonalStamp({
 export function Hero({ config }: { config: SiteConfig }) {
   const { hero } = config;
   const lines = heroTitleLines(config);
+  const glow = config.theme.family === "glow";
   return (
     <section className="tampa" aria-labelledby="hero-title">
       <div className="txt-h">
+        {glow && <Lotus className="lotus" />}
         <SeasonalStamp config={config} variant="home" />
         {hero.kicker && (
           <p className="kicker">
@@ -98,7 +101,7 @@ export function Hero({ config }: { config: SiteConfig }) {
         {hero.lede && <p className="lede">{hero.lede}</p>}
         <div className="cta-row">
           <Link className="etiqueta-btn" href="/encomendar">
-            <i aria-hidden="true">PEDIDO</i>
+            {config.labels.orderTag && <i aria-hidden="true">{config.labels.orderTag}</i>}
             <span>{hero.ctaLabel}</span>
           </Link>
           <Link className="link-sub" href="/cardapio">
@@ -111,14 +114,19 @@ export function Hero({ config }: { config: SiteConfig }) {
       </div>
       {hero.tray && (
         <div className={hero.illustrationCaption ? "bandeja-wrap" : "bandeja-wrap sem-legenda"}>
-          <Tray
-            cells={hero.tray.cells}
-            fillings={effectiveFillings(config)}
-            ariaLabel={hero.tray.ariaLabel}
-            emptyLabel={hero.tray.emptyLabel}
-            ribbon={hero.ribbon}
-            stamp={hero.stamp}
-          />
+          {glow && hero.image && <HeroPhoto image={hero.image} caption={hero.image.caption} />}
+          {glow ? (
+            <GlowTray cells={hero.tray.cells} fillings={effectiveFillings(config)} ariaLabel={hero.tray.ariaLabel} ribbon={hero.ribbon} />
+          ) : (
+            <Tray
+              cells={hero.tray.cells}
+              fillings={effectiveFillings(config)}
+              ariaLabel={hero.tray.ariaLabel}
+              emptyLabel={hero.tray.emptyLabel}
+              ribbon={hero.ribbon}
+              stamp={hero.stamp}
+            />
+          )}
           {hero.illustrationCaption && <p className="legenda">{hero.illustrationCaption}</p>}
         </div>
       )}
@@ -221,7 +229,7 @@ export function Order({ config, as: H = "h2" }: { config: SiteConfig; as?: Eleme
               <p key={i}>{l}</p>
             ))}
           </div>
-          {order.caption && trayCells.length > 0 && (
+          {order.caption && trayCells.length > 0 && config.theme.family !== "glow" && (
             <div className="caixa-fechada">
               <Tray cells={trayCells} fillings={effectiveFillings(config)} ariaLabel="" small />
               <p>{order.caption}</p>
@@ -271,7 +279,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
     ...contact.otherContacts.map((o) => ({ name: o.name as string | null, whatsappE164: o.whatsappE164 })),
   ];
   const rows: { label: string; value: ReactNode; big?: boolean }[] = [
-    { label: "De", value: identity.displayName, big: true },
+    { label: config.labels.contactFromLabel, value: identity.displayName, big: true },
     { label: "WhatsApp", value: whatsapps.length > 1 ? <WhatsAppList items={whatsapps} /> : contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
     {
       label: "Instagram",
@@ -286,8 +294,8 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
           </a>
         ) : null,
     },
-    { label: "Horário de atendimento", value: contact.hours ?? pending },
-    { label: "Retirada / entrega / área", value: contact.deliveryInfo ?? pending },
+    { label: config.labels.contactHoursLabel, value: contact.hours ?? pending },
+    { label: config.labels.contactDeliveryLabel, value: contact.deliveryInfo ?? pending },
     { label: "Endereço", value: contact.publicAddress },
   ];
   return (
@@ -305,7 +313,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
             </div>
           ))}
         <div className="w">
-          <dt>Pedido</dt>
+          <dt>{config.labels.contactOrderLabel}</dt>
           <dd className="go">
             <WhatsAppButton
               e164={contact.whatsappE164}
@@ -314,7 +322,7 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
               disabledNote={hero.ctaDisabledNote}
             />
             <Link className="link-sub" href="/encomendar">
-              Montar uma encomenda
+              {config.labels.builderLink}
             </Link>
             <span>O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.</span>
             <div className="barras" aria-hidden="true" />

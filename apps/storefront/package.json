@@ -4,6 +4,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:nicoleli": "node scripts/tenant.mjs nicoleli build",
+    "start:nicoleli": "node scripts/tenant.mjs nicoleli start",
+    "build:static:nicoleli": "node scripts/tenant.mjs nicoleli static",
+    "dev:nicoleli": "node scripts/tenant.mjs nicoleli dev",
     "build:static": "node scripts/build-static.mjs",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "check:static": "node scripts/check-static-export.mjs",

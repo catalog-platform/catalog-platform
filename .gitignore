@@ -28,6 +28,7 @@ test-results/
 playwright-report/
 .next-*/
 out/
+out-*/
 
 # .NET API (services/api)
 services/api/**/bin/

@@ -284,10 +284,10 @@ function withArticle(name: string): string {
  * Frase do resumo quando há item sem preço: pedido só com itens sem preço, ou misto ("Itens com preço: R$ 60,00 · Doces:
  * preço a confirmar"). Nunca parece um total completo. Nulo quando todos os itens têm preço (ou o pedido é vazio).
  */
-export function unpricedNote(t: Pick<OrderTotals, "partialCents" | "unpricedCount" | "unpricedCategories">): string | null {
+export function unpricedNote(t: Pick<OrderTotals, "partialCents" | "unpricedCount" | "unpricedCategories">, owner = "a Lena"): string | null {
   if (t.unpricedCount === 0) return null;
   const cats = t.unpricedCategories.join(" e ");
-  if (t.partialCents === null) return `${withArticle(cats)} ainda estão sem preço; a Lena informa o valor na conversa.`;
+  if (t.partialCents === null) return `${withArticle(cats)} ainda estão sem preço; ${owner} informa o valor na conversa.`;
   return `Itens com preço: ${formatPrice(t.partialCents).replace(/ /g, " ")} · ${cats}: preço a confirmar.`;
 }
 
@@ -336,8 +336,8 @@ export function lineName(line: Pick<OrderLine, "product" | "variant">): string {
 }
 
 /** Aviso não bloqueante da linha (ex.: Coquetel abaixo do "acima de 50"), ou nulo. */
-export function lineNotice(line: OrderLine): string | null {
-  return quantityNotice(line.variant, line.quantity);
+export function lineNotice(line: OrderLine, owner = "a Lena"): string | null {
+  return quantityNotice(line.variant, line.quantity, owner);
 }
 
 /** Problema de quantidade da linha (mínimo, caixa fechada, múltiplo), em pt-BR, ou nulo. */
@@ -468,7 +468,7 @@ export function addressRequired(config: SiteConfig, state: OrderState): boolean 
 export type OrderField = "date" | "time" | "fulfillment" | "address" | "addressNote" | "items" | "name" | "notes";
 export type OrderErrors = Partial<Record<OrderField, string>>;
 
-/** Nome do campo na frase "Faltam: ...". */
+/** Nome do campo na frase "Faltam: ...". "sabores" é o padrão; `fieldLabel` usa o substantivo do tenant. */
 export const FIELD_LABEL: Record<OrderField, string> = {
   date: "data",
   time: "horário",
@@ -483,6 +483,11 @@ export const FIELD_LABEL: Record<OrderField, string> = {
 /** Ordem em que os campos aparecem na página: o foco vai ao primeiro com erro. */
 export const FIELD_ORDER: OrderField[] = ["date", "time", "fulfillment", "address", "addressNote", "items", "name", "notes"];
 
+export function fieldLabel(config: SiteConfig, field: OrderField): string {
+  if (field === "fulfillment") return config.labels.fulfillmentLabel;
+  return field === "items" ? config.labels.itemPlural : FIELD_LABEL[field];
+}
+
 export function firstErrorField(errors: OrderErrors): OrderField | null {
   return FIELD_ORDER.find((f) => errors[f]) ?? null;
 }
@@ -493,7 +498,10 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
   const { minLeadHours, blockedWeekdays, fulfillmentOptions, unitNoun } = config.order;
 
   const date = parseDateInput(state.date);
-  if (!state.date) errors.date = "Escolha a data.";
+  const scheduled = config.order.scheduling === "required";
+  if (!scheduled) {
+    // Sem data e horário no montador: nada a validar aqui.
+  } else if (!state.date) errors.date = "Escolha a data.";
   else if (!date) errors.date = "Essa data não existe. Escolha outra.";
   else if (blockedWeekdays.includes(date.weekday)) {
     // Antes da antecedência: num dia sem encomenda a orientação certa é "escolha outro dia", não "espere mais horas".
@@ -508,25 +516,27 @@ export function validateOrder(config: SiteConfig, state: OrderState, now: Date):
           : `Sem horários disponíveis nessa data. Escolha a partir de ${min}.`;
   }
 
-  const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;
-  if (noSlotsForDate && !errors.date) errors.date = NO_SLOTS_DATE_TEXT;
-  // Sem horário nenhum nessa data a orientação é a da data ("Sem horários disponíveis..."): não pede também o horário.
-  if (!state.time) {
-    if (!noSlotsForDate) errors.time = "Escolha o horário.";
-  }
-  else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
-  else if (date && !errors.date) {
-    const when = localInstant(state.date, state.time);
-    if (when && when.getTime() < now.getTime() + minLeadHours * 3_600_000) {
-      errors.time =
-        minLeadHours > 0
-          ? `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`
-          : "Esse horário já passou. Escolha outro horário.";
+  if (scheduled) {
+    const noSlotsForDate = !!state.date && !!date && availableTimeSlots(config, state.date, now).length === 0;
+    if (noSlotsForDate && !errors.date) errors.date = NO_SLOTS_DATE_TEXT;
+    // Sem horário nenhum nessa data a orientação é a da data ("Sem horários disponíveis..."): não pede também o horário.
+    if (!state.time) {
+      if (!noSlotsForDate) errors.time = "Escolha o horário.";
+    }
+    else if (!timeSlotsFor(config).includes(state.time)) errors.time = "Escolha um dos horários da lista.";
+    else if (date && !errors.date) {
+      const when = localInstant(state.date, state.time);
+      if (when && when.getTime() < now.getTime() + minLeadHours * 3_600_000) {
+        errors.time =
+          minLeadHours > 0
+            ? `Escolha um horário com ao menos ${minLeadHours} h de antecedência.`
+            : "Esse horário já passou. Escolha outro horário.";
+      }
     }
   }
 
   if (fulfillmentOptions.length > 0 && !fulfillmentOptions.some((o) => o.key === state.fulfillment)) {
-    errors.fulfillment = "Escolha retirada ou entrega.";
+    errors.fulfillment = `Escolha ${config.labels.fulfillmentLabel}.`;
   }
 
   if (addressRequired(config, state)) {

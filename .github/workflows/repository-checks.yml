@@ -70,6 +70,12 @@ jobs:
           EXPECT_INDEXABLE: "1"
       - name: Unit tests em outros fusos
         run: npm run test:tz -w apps/storefront
+      - name: Export estático do Nicoleli Glow e verificação de isolamento (sem arquivos das empadas)
+        run: |
+          npm run build:static:nicoleli -w apps/storefront
+          CHECK_TENANT=nicoleli STATIC_OUT_DIR=out-nicoleli NEXT_PUBLIC_BASE_PATH=/nicoleli-glow-previews node apps/storefront/scripts/check-static-export.mjs
+        env:
+          CATALOG_ENV: preview
       - name: Garantir que o build normal não foi contaminado pelo export (basePath)
         run: npm run check:normal-build -w apps/storefront
         env:
@@ -145,6 +151,12 @@ jobs:
           CATALOG_ENV: preview
           SITE_CONFIG_PATH: e2e/fixtures/loja-cardapio-busca.json
           NEXT_DIST_DIR: .next-busca
+      - name: Build do tenant Nicoleli Glow (E2E)
+        run: npm run build
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: ../../clients/nicoleli-glow/site-config.example.json
+          NEXT_DIST_DIR: .next-nicoleli
       - name: Build da fixture com Doces sem preço (E2E)
         run: npm run build
         env:

@@ -14,6 +14,8 @@ export function fontStack(name: string): string {
     return 'var(--font-big-shoulders), "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
   }
   if (name === "Bitter") return "var(--font-bitter), Bitter, Georgia, serif";
+  if (name === "Playfair Display") return 'var(--font-playfair), "Playfair Display", Georgia, serif';
+  if (name === "Nunito Sans") return 'var(--font-nunito-sans), "Nunito Sans", system-ui, sans-serif';
   return name;
 }
 

@@ -51,6 +51,8 @@ export const productVariantSchema = z.object({
   measureLabel: optText,
   /** Preço em centavos; nulo = ainda não definido ("Consulte"). Bloqueia publicação se PUBLISHED. */
   priceCents: z.number().int().nonnegative().nullable().default(null),
+  /** Cor da variante (ex.: cor do pincel), só decorativa: vira uma bolinha ao lado do nome. O nome da cor sempre aparece em texto. */
+  swatch: hexColor.nullable().default(null),
   /** Valor de exemplo (SÓ demonstração): aparece apenas com sections.menu.showExamplePrices e sempre rotulado. */
   examplePriceCents: z.number().int().nonnegative().nullable().default(null),
   unitLabel: z.string().min(1).default("unidade"),
@@ -86,6 +88,11 @@ export const productImageSchema = z.object({
   /** O que a foto representa: o próprio item, a versão mini, a grande ou só ilustração. */
   represents: z.enum(["this", "variant-mini", "variant-grande", "illustrative"]).default("this"),
   caption: optText,
+  /** Tamanhos responsivos da mesma foto (srcset): arquivos internos com a largura em pixels. Vazio = só `url`. */
+  sources: z.array(z.object({ url: internalPath, width: z.number().int().positive().max(8000) })).max(4).default([]),
+  /** Dimensões do arquivo `url` (evitam salto de layout); opcionais. */
+  width: z.number().int().positive().max(8000).nullable().default(null),
+  height: z.number().int().positive().max(8000).nullable().default(null),
 });
 
 /** Informações públicas AUTORIZADAS pela cliente. Nunca custos, receitas ou fichas internas completas. */
@@ -112,8 +119,8 @@ export const siteConfigSchema = z.object({
     tagline: z.string().nullable(),
   }),
   theme: z.object({
-    /** Família visual: "generic" (neutra) ou "caixa-carimbo" (direção A). */
-    family: z.enum(["generic", "caixa-carimbo"]).default("generic"),
+    /** Família visual: "generic" (neutra), "caixa-carimbo" (direção A, empadas) ou "glow" (mesma estrutura e componentes, linguagem de beleza/maquiagem). */
+    family: z.enum(["generic", "caixa-carimbo", "glow"]).default("generic"),
     colors: z.object({
       primary: hexColor,
       secondary: hexColor,
@@ -164,6 +171,8 @@ export const siteConfigSchema = z.object({
       ctaDisabledNote: z.string().min(1).default("ativa quando o número for aprovado"),
       secondaryLabel: optText,
       illustrationCaption: optText,
+      /** Foto real em moldura na home (família glow): arquivo interno, texto alternativo obrigatório. */
+      image: productImageSchema.nullable().default(null),
       ribbon: optText,
       stamp: z
         .object({ arcText: z.string().min(1), centerText: z.string().min(1), footText: optText })
@@ -281,6 +290,8 @@ export const siteConfigSchema = z.object({
         .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário no formato HH:MM."))
         .max(48)
         .default([]),
+      /** "required" = data e horário obrigatórios (padrão); "none" = o montador não pergunta quando (combina-se na conversa). */
+      scheduling: z.enum(["required", "none"]).default("required"),
       /** Retirada/entrega. Vazio = o montador não pergunta. */
       fulfillmentOptions: z
         .array(
@@ -303,6 +314,48 @@ export const siteConfigSchema = z.object({
       messageTemplate: z.string().min(1).max(1200).nullable().default(null),
     })
     .prefault({}),
+  /**
+   * Vocabulário e rótulos que dependem do ramo (docs/25). Os padrões reproduzem o site das empadas; outro tenant
+   * troca o substantivo do item, os textos de busca e as etiquetas dos botões sem tocar no código.
+   */
+  labels: z
+    .object({
+      itemSingular: z.string().min(1).default("sabor"),
+      itemPlural: z.string().min(1).default("sabores"),
+      searchLabel: z.string().min(1).default("Buscar sabor"),
+      searchPlaceholder: z.string().min(1).default("Ex.: frango"),
+      categoryCta: z.string().min(1).default("Encomendar estes sabores"),
+      /** Selo do botão principal ("PEDIDO"); nulo = botão sem selo. */
+      orderTag: z.string().min(1).nullable().default("PEDIDO"),
+      /** Selo do botão de WhatsApp ("ZAP"); nulo = botão sem selo. */
+      whatsappTag: z.string().min(1).nullable().default("ZAP"),
+      /** Selo do botão da página 404. */
+      homeTag: z.string().min(1).nullable().default("INÍCIO"),
+      notFoundTitle: z.string().min(1).default("Essa caixa\nestá vazia."),
+      /** Palavra para "cardápio" nas mensagens ("Nenhum item no cardápio"). */
+      menuNoun: z.string().min(1).default("cardápio"),
+      menuEmpty: z.string().min(1).default("O cardápio ainda está sendo preparado."),
+      searchAria: z.string().min(1).default("Buscar no cardápio"),
+      /** Link "Montar uma encomenda" do contato. */
+      builderLink: z.string().min(1).default("Montar uma encomenda"),
+      builderAria: z.string().min(1).default("Montar encomenda"),
+      /** Rótulos das linhas do contato e do campo de retirada/entrega do montador. */
+      contactFromLabel: z.string().min(1).default("De"),
+      contactHoursLabel: z.string().min(1).default("Horário de atendimento"),
+      contactDeliveryLabel: z.string().min(1).default("Retirada / entrega / área"),
+      contactOrderLabel: z.string().min(1).default("Pedido"),
+      /** Em minúsculas, entra em "Faltam: ..." e "Escolha ..."; a legenda do campo a põe em maiúscula. */
+      fulfillmentLabel: z.string().min(1).default("retirada ou entrega"),
+      /** Texto curto sob o título de cada categoria no cardápio (ex.: entrega e pagamento). Nulo = sem texto. */
+      categoryAside: optText,
+      /** Quem confirma/informa na conversa ("a Lena confirma na conversa"). */
+      ownerName: z.string().min(1).default("a Lena"),
+      unknownItemText: z.string().min(1).default("Não encontramos esse sabor. Escolha abaixo."),
+      incompleteLinkText: z.string().min(1).default("Link incompleto: falta indicar o sabor. Escolha abaixo."),
+      /** Nota discreta nos itens sem foto real (ex.: "Ilustração; fotos reais em breve"). Nulo = sem nota. */
+      illustrationNote: optText,
+    })
+    .prefault({}),
   boxSizes: z
     .array(z.object({ key, label: z.string().min(1), count: z.number().int().min(1).max(500) }))
     .max(6)
@@ -315,9 +368,9 @@ export const siteConfigSchema = z.object({
       active: z.boolean(),
       description: optText,
       /** Forma de exibição na família caixa-carimbo; "lista" cai no talão. */
-      layout: z.enum(["lista", "talao", "etiquetas", "bandeja", "prosa"]).default("lista"),
+      layout: z.enum(["lista", "talao", "etiquetas", "bandeja", "prosa", "saquinhos"]).default("lista"),
       /** Ilustração de reserva dos itens sem foto. "neutra" = forma discreta do tema. */
-      illustration: z.enum(["empada", "torta", "quiche", "neutra"]).default("empada"),
+      illustration: z.enum(["empada", "torta", "quiche", "neutra", "saquinho", "kit"]).default("empada"),
     }),
   ),
   products: z.array(

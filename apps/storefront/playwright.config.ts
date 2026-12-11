@@ -61,6 +61,14 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // Segundo tenant (Nicoleli Glow, família glow): o próprio site-config.example.json do cliente, sem fork de código.
+      command: start(3107),
+      url: "http://localhost:3107",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "../../clients/nicoleli-glow/site-config.example.json", NEXT_DIST_DIR: ".next-nicoleli" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
