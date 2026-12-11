@@ -1,7 +1,7 @@
 {
   "project": "Plataforma de Sites e Catálogos",
   "subtitle": "Primeiro projeto · Loja de empadas",
-  "lastReview": "2026-11-23",
+  "lastReview": "2026-12-02",
   "phases": [
     {
       "id": "F0",
@@ -448,10 +448,61 @@
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
-        "23/11/2026: categoria Doces (3 produtos, preco null) criada no demo por decisao do proprietario; docs/37 e BRIEFING-AJUSTES atualizados; producao segue bloqueada (priceCents obrigatorio, isDemo, publishable=false)."
+        "23/11/2026: categoria Doces (3 produtos, preco null) criada no demo por decisao do proprietario; docs/37 e BRIEFING-AJUSTES atualizados; producao segue bloqueada (priceCents obrigatorio, isDemo, publishable=false).",
+        "02/12/2026 (branch feat/lena-cardapio-fim-de-ano): demo passa a seguir o Cardapio de Fim de Ano enviado pela cliente (quiches 155, tortas so Grande 115/145 com Banoffe, empadas 8,00 e coquetel 3,50, categoria Salgados); Doces e Torta de Morango ARCHIVED. Premissas em clients/empadas/BRIEFING-AJUSTES-2026-11.md.",
+        "02/12/2026: aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. As pendencias da cliente listadas em blockedReason continuam abertas; o cartao nao foi concluido. A producao (F1-12) foi preparada com essa decisao do proprietario, sem inventar dado comercial."
       ],
-      "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas. | Atualizacao 23/11: o item (7) foi respondido pelo proprietario: a categoria Doces existe (empadas doces de forminha, fechadas: Morango, Maracuja e Limao). Seguem pendentes para os Doces: (11) preco, (12) descricao, (13) peso/medida e variantes (individual/coquetel?), (14) foto, (15) se ha outros doces. O demo mostra 'Preco a confirmar' sem valor inventado e o pedido segue sem total estimado; a decisao final de apresentacao vai a cliente para aprovacao."
-    },    {
+      "blockedReason": "Aguardando a cliente: (1) 'acima de 50 unidades' do Coquetel significa mais de 50 ou a partir de 50?; (2) a caixa coquetel tem quantidade fixa ou variavel?; (3) peso da torta coquetel; (4) quais sao os quatro queijos da Quatro Queijos; (5) texto da Linguica Blumenau ('um trio que forma uma leveza...') e trechos 'leve e sem erro' e 'envolvido'; (6) fotos autorizadas (quiches, tortas grandes, maracuja, demais) e se a foto da individual vale para a grande; (7) outros doces alem das tortas; (8) formato do peso ('aprox.'); (9) o que e Coquetel para um cliente novo e quantas unidades cabem numa caixa; (10) horario, entrega, pagamento e fichas tecnicas autorizadas. | Atualizacao 23/11: o item (7) foi respondido pelo proprietario: a categoria Doces existe (empadas doces de forminha, fechadas: Morango, Maracuja e Limao). Seguem pendentes para os Doces: (11) preco, (12) descricao, (13) peso/medida e variantes (individual/coquetel?), (14) foto, (15) se ha outros doces. O demo mostra 'Preco a confirmar' sem valor inventado e o pedido segue sem total estimado; a decisao final de apresentacao vai a cliente para aprovacao. Cardapio de fim de ano (dez/2026): (a) confirmar que Torta de Bolacha e a antiga Torta Bolada; (b) tamanho, peso, porcoes, descricao e foto dos Salgados; (c) descricao e peso do Banoffe e da Bolacha; (d) confirmar que Tamanho Coquetel R$ 3,50 e das empadas e a regra de minimo 50; (e) validade do cardapio de fim de ano."
+    },
+    {
+      "id": "F1-12",
+      "phase": "F1",
+      "title": "Deploy de producao da Lena na Cloudflare Pages",
+      "description": "Preparar tudo para publicar o site estatico da Lena na Cloudflare Pages (decisao do proprietario, 02/12/2026): config de producao, dominio por SITE_DOMAIN, build estatico na raiz, _headers/_redirects, workflow que so publica com secrets e passo a passo (docs/38, ADR-0004). Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente. Falta so administrar o dominio e a conta Cloudflare.",
+      "status": "in_review",
+      "priority": "high",
+      "owner": "Proprietario",
+      "dependsOn": ["F1-05", "F1-09", "F1-10"],
+      "acceptance": ["build de producao falha sem SITE_DOMAIN e usa o dominio em canonical, OG, sitemap e robots", "site indexavel, sem faixa de demonstracao, sem placeholder, sem 404 nem requisicao externa; CSP sem violacoes", "workflow de deploy nao falha sem secrets e nao quebra os jobs obrigatorios", "passo a passo do proprietario, smoke test e rollback documentados", "deploy real e dominio: dependem do proprietario (nao executados)"],
+      "branch": "feat/lena-producao-cloudflare",
+      "commit": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/51",
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": ["Branch feat/lena-producao-cloudflare: config de producao gerada do demo + overrides (npm run gen:production-config, teste de sincronia); SITE_DOMAIN obrigatorio em producao (build falha sem ele, mensagem em portugues); build:cloudflare, check:cloudflare, _headers/_redirects e workflow deploy-lena-cloudflare.yml (so publica com secrets); docs/38 e ADR-0004 (docs/39).", "Local (apos revisao): vitest 265 testes passando (13 arquivos, 33 novos em site-domain.test.ts, incluindo dominios com a letra s e com espaco; regex corrigida), tsc e eslint limpos, check:cloudflare ok com https://lena-empadas.pages.dev e https://lena.exemplo.com.br, Playwright seo+home desktop 37 passaram; workflow separado em job gate (sem environment) e job deploy (environment producao-lena, token so no passo do wrangler); padroes nao confirmados listados no docs/38. Rodada anterior: vitest 258, tsc e eslint sem erros, check:cloudflare ok (canonical/OG/robots/sitemap com dominio de teste, sem noindex, CSP aplicado sem violacao, 404 com status 404, sem requisicao externa), check:static preview e fixture indexavel ok; Playwright completo na rodada anterior: 797 passaram, 1 pulado, 0 falhas (10,1 min); o CI roda o completo.", "Auditoria mobile no build de producao servido localmente (320/360/390/412/768, fontes 100/130/160%, 4 rotas): 0 achados bloqueantes; 16 de 448 imagens lidas (amostra). Nao testado: Safari/iOS real, leitor de tela real.", "Aceite comercial declarado pelo proprietario em 02/12/2026; sem registro da cliente.", "Merge da main (PR 52, F1-13) em c17d407: config de producao regenerada inclui sections.seasonal (sem datas nem Natal), --check ok; vitest 276 passaram, tsc e eslint limpos, check:cloudflare ok com https://lena-empadas.pages.dev; mobile-audit rapido do build de producao (/ e /cardapio/, 320 e 390, fontes 100 e 160%): 0 achados, 4 imagens lidas (home 320/160 x2, home 390/100, cardapio 390/100); Playwright home+seo+destaque-fim-de-ano: 100 passaram.", "Nao executado: deploy real na Cloudflare, token, DNS e dominio (dependem do proprietario, docs/38)."],
+      "blockedReason": null
+    },
+    {
+      "id": "F1-13",
+      "phase": "F1",
+      "title": "Destaque do Cardapio de Fim de Ano no site da Lena",
+      "description": "Pedido do proprietario (02/12/2026): o cardapio de fim de ano nao estava destacado. Campo opcional sections.seasonal no SiteConfig (carimbo + CTA na home, titulo do cardapio, introducao de /encomendar, etiqueta no menu, SEO), sem texto da Lena em componente e sem efeito em tenants sem o campo.",
+      "status": "in_review",
+      "priority": "high",
+      "owner": "Frontend",
+      "dependsOn": [
+        "F1-11"
+      ],
+      "acceptance": [
+        "home mostra o carimbo 'Cardapio de fim de ano' e o CTA na primeira dobra, sem estourar 320 px com fonte 160%",
+        "cardapio, encomendar e metadados citam o cardapio de fim de ano, sem datas, Natal, promocoes ou prazos inventados",
+        "tenant sem o campo nao muda; enabled:false desliga",
+        "gate de interface (mobile-audit) lido e axe limpo"
+      ],
+      "branch": "feat/lena-destaque-fim-de-ano",
+      "commit": null,
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/52",
+      "previewUrl": null,
+      "completedAt": null,
+      "evidence": [
+        "02/12/2026, commit ede53ad: tsc e eslint limpos; vitest 243 passed (13 arquivos, 9 novos em tests/seasonal.test.tsx); Playwright completo 823 passed, 1 skipped, 0 falhas (desktop e mobile, inclui e2e/destaque-fim-de-ano.spec.ts e axe da home); build:static com basePath /empadas-previews/lena e check:static ok; validate_backlog ok",
+        "mobile-audit (/, /cardapio, /encomendar; 320/360/390/412/768; fonte 100/130/160%): 0 achados bloqueantes/altos; imagens lidas: home 320 f100 e f160, 390 f100 e f160, 768 f100 e f160; cardapio 320 f160 e 390 f100; encomendar 390 f100 e 320 f160; home sem legenda 390 f100 (correcao do carimbo sobre o lede)",
+        "Nao verificado: Safari/iOS real, leitor de tela real, teclado virtual real; revisores independentes (mobile-qa, a11y-qa, visual-critic) ainda nao rodaram",
+        "Pendencias da cliente (nao inventadas): validade/datas do cardapio de fim de ano, prazo de encomenda, aprovacao da frase de apoio da home"
+      ],
+      "blockedReason": null
+    },
+    {
       "id": "F2-01",
       "phase": "F2",
       "title": "Tenant, membership, auth e middleware de autorização",
@@ -465,9 +516,9 @@
       "acceptance": [
         "casos cross-tenant"
       ],
-      "branch": "feat/f2-01-s4-contexto-tenant",
-      "commit": "a04f4e6",
-      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/42",
+      "branch": "feat/f2-01-s5b",
+      "commit": "6d2454a",
+      "prUrl": "https://github.com/catalog-platform/catalog-platform/pull/46",
       "previewUrl": null,
       "completedAt": null,
       "evidence": [
@@ -476,7 +527,9 @@
         "S1 (banco, papeis, migration 0001, RLS, funcoes definer, UoW fail-closed) mesclada: PR 33, b35f1cd; 67 unit + 95 integracao verdes (Docker, direto e PgBouncer); revisao de seguranca independente APPROVE em 3 rodadas (3 correcoes de seguranca). Lacuna: item 12 (smoke Neon pooled) NAO executado, sem staging. Restam S3-S8",
         "S2 (HostNormalizer, resolucao publica de tenant por host + service key, snapshot em memoria com LISTEN/NOTIFY, rate limits, no-store) mesclada: PR 35, 538d6c0; 160 unit + 136 integracao verdes; spike R15: pg_notify via PgBouncer entregue a listener direto; revisao de seguranca independente APPROVE em 4 rodadas (I1-I3 e R1 corrigidos). Riscos aceitos ate F2-06: BFF precisa cache por host e limite por IP; header de host confiavel da Vercel NAO verificado. Pendencias: S5c bloquear single-label/localhost/hex-IP e duplicata unicode x punycode; S4 repetir prova chave nao autoriza /api/v1/tenant/*; N4 chave fraca (S5c)",
         "S3 (sessao e login: Identity core, cookies __Host-, lockout HMAC, expiracao absoluta, CSRF/CORS, Data Protection no banco, CLI create-user, migration 0003) mesclada: PR 40, bfa94eb; 227 unit + 195 integracao verdes; revisao de seguranca independente APPROVE em 3 rodadas (operador sem MFA sem sessao, Unicode invalido, trilha de 429). Riscos aceitos: lockout permite DoS direcionado de conta (mitigar S5a), MFA_REQUIRED revela conta/papel a quem tem a senha. Pendencias: S5a backoff, 2o fator, IEmailSender; ICU e AssumeHttps e variaveis Auth/DataProtection na implantacao (sem Dockerfile/fly.toml); E2E em navegador real S7. Restam S4-S8",
-        "S4 (contexto de tenant e autorizacao: active_tenant, selecao de tenant, middleware com cache 60s + NOTIFY, politicas por permissao, rotas de membros, invariante do ultimo owner, app_user fechado para catalog_app, migration 0004) mesclada: PR 42, a04f4e6; 255 unit + 232 integracao verdes; revisao de seguranca independente APPROVE em 2 rodadas (deadlock real corrigido com lock em instrucao unica; 4 mutacoes sobreviventes agora quebram). Pendencias: S5b purga de cache por tenant e rate limit nas mutacoes; S6 revogar DELETE em tenant_membership/tenant_invitation, wire de members.invite na rota real, problem+json para JSON malformado; NOTIFY real no Neon nao testado. Restam S5a-S8"
+        "S4 (contexto de tenant e autorizacao: active_tenant, selecao de tenant, middleware com cache 60s + NOTIFY, politicas por permissao, rotas de membros, invariante do ultimo owner, app_user fechado para catalog_app, migration 0004) mesclada: PR 42, a04f4e6; 255 unit + 232 integracao verdes; revisao de seguranca independente APPROVE em 2 rodadas (deadlock real corrigido com lock em instrucao unica; 4 mutacoes sobreviventes agora quebram). Pendencias: S5b purga de cache por tenant e rate limit nas mutacoes; S6 revogar DELETE em tenant_membership/tenant_invitation, wire de members.invite na rota real, problem+json para JSON malformado; NOTIFY real no Neon nao testado. Restam S5a-S8",
+        "S5a (reset de senha com resposta igual e e-mail assincrono, 2o fator TOTP com chave protegida, anti-reuso do passo e recovery codes em HMAC, reautenticacao, bootstrap do operador pela CLI enroll-mfa, lockout por par conta+IP com backoff 1/5/15 min e aviso ao titular, semaforo global do PBKDF2, migration 0005) mesclada: PR 44, 4dcfbaa (squash; ultimo commit da branch 5e04d9f, codigo em 973ad66); 295 unit + 286 integracao verdes; CI com api, storefront, validate-kit, storefront-checks e storefront-e2e 1-4 verdes; revisao independente de seguranca APPROVE com ressalvas em 4 rodadas: achados corrigidos A1 (um IP bloqueava a conta inteira: tentativa de par ja bloqueado nao soma na conta), A2 (login valido nao apaga o contador da conta), A4 (Clear sem ordem de chave, risco de deadlock), TOCTOU de rajada paralela (decisao atomica no banco), B1 (reserva+refund do login bloqueava o titular com relogio de 100 ns: removido, decisao depois do veredito), stamp no cookie do 2o fator, CLI enroll-mfa atomica, cota de reset so para conta real; 19+ mutacoes quebram testes. Pendencias: guarda de AuthOptions (MaxFailuresPerIdentifier > MaxFailures x degraus) precisa incluir Lockout:Window (S5b, sonda P22); mfa_at_utc recente e reautenticacao de operador (S5b); deploy com Auth__Reset__BaseUrl, DataProtection__Ring/MasterKey, Auth__IdentifierHmacKey e CLI com as mesmas variaveis; e-mail real e fila duravel (Q5, hoje so implementacao falsa e fila em memoria); limites de reset, 2o fator e semaforo sao por instancia e /session/reauth, /mfa/disable e /mfa/recovery-codes nao tem limite por origem; crescimento de auth_lockout ate o job de retencao S8; navegador real e link de e-mail cross-site com SameSite=Strict so no E2E da S7; Neon pooled nao testado. Restam S5b-S8",
+        "S5b (operador, grants e auditoria de plataforma: pedido de grant so por app.request_grant, aceite e revogacao pelo owner, emergencia so leitura ate 60 min com aviso e alerta, 2o fator recente ate 10 min, ativacao por grant_id com papel sintetico platform_read/platform_write, grant lido por chave primaria a cada requisicao sem cache, auditoria antes do dado em transacao propria, READ ONLY para grant read, operador cancela o proprio pedido, purga do cache de membership por tenant, limite de 60 mutacoes por usuario por minuto, guarda de AuthOptions com a janela do lockout, migrations 0006 e 0007) mesclada: PR 46, 6d2454a (squash; ultimo commit da branch db5b2c8); 318 unit + 303 integracao verdes e CI com api, storefront, validate-kit, storefront-checks e storefront-e2e 1-4 verdes; revisao independente de seguranca APPROVE com ressalvas em 3 rodadas: achados corrigidos (emergencia repetida apos revogacao: cooldown de 60 min e tetos diarios 3 por operador e 5 por tenant com advisory lock; rajada paralela fixada em 3 e 5 exatos; activate por id e nao pelo First() da listagem de 100; guarda da janela do lockout com duracao exata; folga de 5 s entre now() do banco e o relogio da API; testes de limite de mutacoes nas 5 rotas); 20+ mutacoes quebram testes (S10 sobrevive por defesa em profundidade). Riscos residuais registrados no ADR-0003 (emenda S5b 14): limites de emergencia passados como parametros da funcao (um catalog_app comprometido poderia eleva-los ate 100 por dia; recomendacao futura de config so do definer); DoS de break-glass (um operador esgota os 5 por dia do tenant e os demais operadores ficam sem emergencia); sem lock_timeout nos advisory locks; audit_log por requisicao do operador cresce ate o job de retencao (S8); aviso ao owner sem limite proprio com e-mail real (Q5); platform_audit_log com INSERT livre de catalog_app (S8); limites de mutacao e de abuso por instancia; listener NOTIFY e multi-instancia nao verificados (Neon pooled e navegador real so no E2E da S7 e em staging). Restam S5c-S8"
       ],
       "blockedReason": null
     },

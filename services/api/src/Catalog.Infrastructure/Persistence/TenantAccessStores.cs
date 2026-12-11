@@ -257,7 +257,7 @@ public sealed class MemberStore(ITenantUnitOfWork uow, TenantDbContext db, ITena
 
         if (result.IsSuccess)
         {
-            broadcaster.Publish(); // imediato nesta instância; as demais recebem o NOTIFY do trigger
+            broadcaster.PublishTenant(actor.TenantId); // imediato nesta instância, só deste tenant; as demais recebem o NOTIFY do trigger
         }
 
         return result;

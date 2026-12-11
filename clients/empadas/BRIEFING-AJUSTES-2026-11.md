@@ -51,3 +51,32 @@ A cliente informou o catálogo. O site segue em demonstração (`isDemo=true`, `
 - **Empadas (4 sabores, 2 apresentações):** Individual (forminha de 45 ml, capacidade e não peso) R$ 5,00 por unidade; Coquetel R$ 2,30 por unidade, caixas fechadas acima de 50 unidades, tamanho reduzido. Sabores: Frango Cremoso, Presunto com Queijo, Brócolis com Bacon, Linguiça Blumenau.
 - Descrições dos 12 produtos: texto da cliente, só com correção de fluência na Linguiça Blumenau (a confirmar); sem ingredientes acrescentados. Detalhes em `docs/37-catalogo-variacoes.md`.
 - Preço do Coquetel é por unidade; **não há desconto automático por quantidade**. "Acima de 50" ainda precisa de confirmação ("acima de" ou "a partir de"): hoje é aviso, não trava o pedido.
+
+## Cardápio de fim de ano (dez/2026)
+A cliente enviou o "Cardápio Fim de Ano" (imagem em `clients/empadas/referencias/cardapio-fim-de-ano-2026.png`). Ele **substitui** o cardápio do demo, porque traz preços diferentes para os mesmos produtos (os dois não coexistem). O histórico anterior fica no Git. Ordem das categorias no site: a da imagem (Quiches, Tortas doces, Empadas, Salgados).
+
+| Categoria | Item | Preço (R$) |
+|---|---|---|
+| Quiches (só Grande ≈ 1,5 kg) | Lorraine, Brócolis com bacon, Caprese, 4 Queijos | 155,00 cada |
+| Tortas doces (só Grande) | Maracujá, Limão | 115,00 cada |
+| | Torta de Bolacha, Banoffe | 145,00 cada |
+| Empadas | Frango cremoso, Brócolis com bacon, Linguiça Blumenau, Presunto com queijo | 8,00 (individual) |
+| | Tamanho Coquetel (das empadas) | 3,50 |
+| Salgados (categoria nova) | Torta fria de frango | 110,00 |
+| | Pão picante | 150,00 |
+| | Empadão Frango com palmito | 180,00 |
+| | Empadão Alho poró e Cebola | 150,00 |
+
+**O que saiu do site (dado preservado no config, status ARCHIVED):** categoria Doces (3 empadas doces sem preço, `active: false`), Torta de Morango, as apresentações Individual (R$ 10,00) e Coquetel (R$ 3,50) das tortas e os preços antigos (quiches 145/155, empadas R$ 5,00 e R$ 2,30, tortas Grande 115 para a Bolada).
+
+**Premissas a confirmar com a cliente:**
+1. O cardápio de fim de ano passa a ser o cardápio do site; não informou validade nem datas (a intro diz só "Cardápio de fim de ano.").
+2. "Torta de Bolacha" é a antiga "Torta Bolada" renomeada (mantida a descrição da cliente); "Banoffe" é nova, sem descrição, peso, fatias nem foto.
+3. Maracujá e Limão mantêm ≈ 1,5 kg e "rende ≈ 10 a 12 fatias" (dado anterior da cliente para o mesmo preço); Bolacha e Banoffe não afirmam peso nem fatias.
+4. "Tamanho Coquetel R$ 3,50" é das empadas, com as regras já cadastradas (caixa fechada, acima de 50 unidades, só aviso, tamanho reduzido); a regra de mínimo 50 segue a confirmar. A forminha de 45 ml da individual foi mantida.
+5. Quiches todas a R$ 155,00, só Grande ≈ 1,5 kg (dado anterior da cliente).
+6. Salgados: sem descrição, tamanho, peso, porções nem foto (pendentes da cliente); nomes como no cardápio.
+7. O site continua `isDemo=true` e `publishable=false`.
+
+## Destaque do Cardápio de Fim de Ano no site (02/12/2026, F1-13)
+Pedido do proprietário: o cardápio de fim de ano não estava destacado. O demo passa a ligar `sections.seasonal` (carimbo "Cardápio de fim de ano" + "Ver o cardápio" na home, título do cardápio "Cardápio de fim de ano", introdução de `/encomendar` e etiqueta "fim de ano" no menu) e a citar o cardápio em título e descrição da home e do cardápio. Para desligar: `sections.seasonal.enabled: false`. **Fora de propósito:** datas de validade, "Natal", promoções e prazos de encomenda (a cliente disse "fim de ano" e não informou datas). **Pendências:** validade do cardápio (para um aviso de "até quando") e prazo de encomenda; frase de apoio da home ("Conheça os sabores e monte a sua encomenda.") a aprovar pela cliente.

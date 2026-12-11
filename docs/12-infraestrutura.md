@@ -2,6 +2,8 @@
 
 > Recomendações verificadas em 12/11/2026; preços e limites variam e precisam ser revistos antes da contratação. Não há provisionamento realizado por esta documentação.
 
+> **Exceção (02/12/2026, ADR-0004, `docs/39`):** sites estáticos sem painel, como o da Lena na F1, são publicados na **Cloudflare Pages** (grátis), passo a passo em `docs/38`. A Vercel Pro abaixo segue prevista para a plataforma multi-empresa com SSR e painel.
+
 ## Proposta inicial
 | Camada | Destino | Motivo/atenção |
 |---|---|---|

@@ -165,6 +165,14 @@ public sealed class LastOwnerTests(DatabaseFixture db)
             }
 
             factory.Time.Advance(TimeSpan.FromSeconds(61)); // expira o cache de membership (sem listener) depois do reset direto no banco
+            if (round % 4 == 0) // a cada 4 rodadas (4 x 61 s < 5 min) a senha recente é renovada
+            {
+                foreach (var browserToReauth in browsers)
+                {
+                    Assert.Equal(HttpStatusCode.NoContent, (await browserToReauth.ReauthAsync()).StatusCode);
+                }
+            }
+
             var operations = Enumerable.Range(0, 20).Select(i =>
             {
                 var actor = browsers[random.Next(browsers.Count)];

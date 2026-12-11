@@ -98,15 +98,19 @@ describe("SiteConfig estendido (F1-02, retrocompatível)", () => {
     expect(validateSiteConfig(c).ok).toBe(true);
     const r = validateSiteConfig(example());
     if (!r.ok) throw new Error(r.errors.join("; "));
-    expect(r.config.identity.displayName).toBe("Lena Empadas");
-    expect(r.config.seo.title).toBe("Lena Empadas");
-    const tortas = r.config.products.filter((p) => p.categoryKeys.includes("tortas-doces"));
-    expect(tortas.map((p) => p.name)).toEqual(["Torta Bolada", "Torta de Morango", "Torta de Maracujá", "Torta de Limão"]);
-    expect(r.config.sections.menu.note).toBeNull(); // sem nota de "valores de exemplo": os preços agora são da cliente
+    expect(r.config.identity.displayName).toBe("Lena Salgados");
+    expect(r.config.seo.title).toBe("Lena Salgados · Cardápio de fim de ano");
+    const tortas = r.config.products.filter((p) => p.categoryKeys.includes("tortas-doces") && p.status === "PUBLISHED");
+    // Cardápio de fim de ano (dez/2026): a Torta de Morango saiu do site (ARCHIVED) e entrou o Banoffe.
+    expect(tortas.map((p) => p.name)).toEqual(["Torta de Maracujá", "Torta de Limão", "Torta de Bolacha", "Banoffe"]);
+    // sem nota de "valores de exemplo" (os preços são da cliente); a nota do cardápio é o aviso geral de disponibilidade
+    expect(r.config.sections.menu.note).toBe("Sabores sujeitos à disponibilidade.");
+    expect(r.config.sections.menu.note).not.toMatch(/exemplo/i);
     expect(publishErrors(r.config).join(" ")).toContain("isDemo=true");
-    // preços reais da cliente: Individual 10, Coquetel 3,50 por unidade, Grande 115; nada de exemplo nem de vaga pendente
+    // preços do cardápio de fim de ano: só a apresentação Grande (115 Maracujá/Limão, 145 Bolacha/Banoffe); nada de exemplo nem de vaga pendente
     expect(r.config.sections.menu.showExamplePrices).toBe(false);
-    expect(tortas.every((p) => p.status === "PUBLISHED" && !p.pendingFlavor && p.variants.map((v) => v.priceCents).join() === "1000,350,11500")).toBe(true);
+    expect(tortas.map((p) => p.variants.map((v) => `${v.key}:${v.priceCents}`).join())).toEqual(["grande:11500", "grande:11500", "grande:14500", "grande:14500"]);
+    expect(tortas.every((p) => !p.pendingFlavor)).toBe(true);
     expect(tortas.every((p) => p.variants.every((v) => v.examplePriceCents === null))).toBe(true);
   });
 
@@ -163,11 +167,12 @@ describe("demo da Lena: sabores de exemplo e WhatsApp", () => {
     const r = validateSiteConfig(example());
     if (!r.ok) throw new Error(r.errors.join("; "));
     const names = r.config.products.map((p) => p.name);
-    expect(names).toEqual(expect.arrayContaining(["Frango Cremoso", "Presunto com Queijo", "Linguiça Blumenau", "Torta Bolada", "Caprese", "Quatro Queijos"]));
+    expect(names).toEqual(expect.arrayContaining(["Frango Cremoso", "Presunto com Queijo", "Linguiça Blumenau", "Torta de Bolacha", "Caprese", "Quatro Queijos"]));
     expect(r.config.products.some((p) => /\[.*\]/.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.categories.map((c) => c.name)).toEqual(["Doces", "Tortas doces", "Empadas", "Quiches"]);
+    expect(r.config.categories.map((c) => c.name)).toEqual(["Quiches", "Tortas doces", "Bolos no pote", "Empadas", "Salgados", "Doces"]); // ordem da imagem da cliente + Bolos no pote (dez/2026); Doces fica inativa, fora do site
     expect(r.config.products.some((p) => p.pendingFlavor || /confirmar/i.test(`${p.name} ${p.description ?? ""}`))).toBe(false);
-    expect(r.config.products).toHaveLength(15);
+    expect(r.config.products).toHaveLength(25); // 21 publicados (16 do cardápio de fim de ano + 5 Bolos no pote) + 4 arquivados (3 Doces e Torta de Morango)
+    expect(r.config.products.filter((p) => p.status === "PUBLISHED")).toHaveLength(21);
     expect(r.config.contact.whatsappE164).toMatch(/^55\d{10,11}$/); // número do demo, lido do config (sem literal no teste)
     expect(formatPhone(r.config.contact.whatsappE164!)).toMatch(/^\(\d{2}\) \d{4,5}-\d{4}$/);
     expect(r.config.isDemo && !r.config.publishable).toBe(true);
@@ -197,7 +202,11 @@ describe("demo da Lena: metadados sem placeholder vazando", () => {
     expect(errors).toContain("publishable=false");
     expect(errors).toContain("placeholders");
     expect(errors).toContain("seo.canonicalUrl");
-    expect(errors).toContain("products.empada-doce-morango: priceCents obrigatório"); // Doces sem preço seguem bloqueando produção
+    // Produto PUBLISHED sem preço continua bloqueando produção (os Doces, agora ARCHIVED, não bloqueiam mais; o fixture abaixo cobre a regra)
+    expect(errors).not.toContain("empada-doce-morango");
+    const semPreco = structuredClone(r.config);
+    semPreco.products.find((p) => p.key === "pao-picante")!.priceCents = null;
+    expect(publishErrors(semPreco).join(" ")).toContain("products.pao-picante: priceCents obrigatório");
   });
 
   it("um placeholder voltando à descrição é pego pela validação de SEO e pela publicação", () => {

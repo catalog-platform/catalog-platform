@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
 import { themeVars } from "@/site-config/theme";
-import { menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
+import { activeSeasonal, formatPhone, instagramHandle, menuSections, orderMessageText, whatsappLink } from "@/site-config/format";
 import { BrandLink } from "./BrandLink";
 import { NavMenu } from "./NavMenu";
 import { EmptyState } from "./feedback";
@@ -10,7 +10,7 @@ import { ProductCard } from "./ProductCard";
 import { OrderBuilder } from "./OrderBuilder";
 import { IllustrationDefs } from "./caixa-carimbo/illustration";
 import { GlowDefs } from "./caixa-carimbo/glow-art";
-import { BuilderHeading, ContactLabel, Hero, Order } from "./caixa-carimbo/sections";
+import { BuilderHeading, ContactLabel, Hero, Order, OrderInfo } from "./caixa-carimbo/sections";
 import { MenuBrowser } from "./caixa-carimbo/MenuBrowser";
 import "./caixa-carimbo/caixa-carimbo.css";
 import "./caixa-carimbo/glow.css";
@@ -36,6 +36,8 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
   const glow = config.theme.family === "glow";
   const cc = config.theme.family !== "generic";
   const { identity, navigation } = config;
+  const seasonal = activeSeasonal(config);
+  const navBadge = seasonal?.navBadge ? { href: seasonal.ctaHref, text: seasonal.navBadge } : null;
   return (
     <div className={glow ? "site cc glow" : cc ? "site cc" : "site"} style={themeVars(config)}>
       {glow ? <GlowDefs /> : cc && <IllustrationDefs />}
@@ -51,7 +53,7 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
       )}
       <header className="header">
         <BrandLink config={config} />
-        <NavMenu items={navigation} />
+        <NavMenu items={navigation} badge={navBadge} />
       </header>
       <main id="conteudo" tabIndex={-1}>
         {children}
@@ -69,7 +71,12 @@ export function SiteShell({ config, children }: { config: SiteConfig; children: 
 function CaixaCarimboPage({ config, page }: { config: SiteConfig; page: StorefrontPage }) {
   switch (page) {
     case "home":
-      return <Hero config={config} />;
+      return (
+        <>
+          <Hero config={config} />
+          <OrderInfo config={config} />
+        </>
+      );
     case "menu":
       return <MenuBrowser config={config} />;
     case "order":
@@ -94,19 +101,31 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
   const sections = menuSections(config);
 
   if (page === "home") {
+    const info = copy.orderInfo;
     return (
-      <section className="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">{identity.displayName}</h1>
-        {identity.tagline && <p className="tagline">{identity.tagline}</p>}
-        <p className="cta-links">
-          <Link className="btn" href="/cardapio">
-            Ver cardápio
-          </Link>{" "}
-          <Link className="btn" href="/encomendar">
-            Encomendar
-          </Link>
-        </p>
-      </section>
+      <>
+        <section className="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">{identity.displayName}</h1>
+          {identity.tagline && <p className="tagline">{identity.tagline}</p>}
+          <p className="cta-links">
+            <Link className="btn" href="/cardapio">
+              Ver cardápio
+            </Link>{" "}
+            <Link className="btn" href="/encomendar">
+              Encomendar
+            </Link>
+          </p>
+        </section>
+        {info && (
+          <section className="order-info" aria-labelledby="order-info-title">
+            <h2 id="order-info-title">{info.heading}</h2>
+            {info.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+            {info.closing && <p>{info.closing}</p>}
+          </section>
+        )}
+      </>
     );
   }
 
@@ -160,6 +179,31 @@ function GenericPage({ config, page }: { config: SiteConfig; page: StorefrontPag
         O contato por WhatsApp não reserva produtos: a disponibilidade é confirmada na conversa.{" "}
         <Link href="/encomendar">Montar uma encomenda</Link>
       </p>
+      {contact.whatsappE164 && contact.otherContacts.length > 0 && (
+        <ul>
+          <li>
+            WhatsApp{contact.whatsappName ? ` ${contact.whatsappName}` : ""}: {formatPhone(contact.whatsappE164)}
+          </li>
+          {contact.otherContacts.map((o) => (
+            <li key={o.whatsappE164}>
+              WhatsApp {o.name}:{" "}
+              <a href={`https://wa.me/${o.whatsappE164}`} target="_blank" rel="noopener noreferrer">
+                {formatPhone(o.whatsappE164)}
+                <span className="visually-hidden"> (abre em nova aba)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {contact.instagramUrl && (
+        <p>
+          Instagram:{" "}
+          <a href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
+            {instagramHandle(contact.instagramUrl)}
+            <span className="visually-hidden"> (abre em nova aba)</span>
+          </a>
+        </p>
+      )}
       {contact.hours && <p>Horário: {contact.hours}</p>}
       {contact.deliveryInfo && <p>{contact.deliveryInfo}</p>}
       {contact.publicAddress && <p>{contact.publicAddress}</p>}

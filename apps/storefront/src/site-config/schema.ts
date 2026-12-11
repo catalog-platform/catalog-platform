@@ -147,6 +147,13 @@ export const siteConfigSchema = z.object({
       .string()
       .regex(/^\d{10,15}$/, "Somente dígitos com DDI, ex.: 5511999999999.")
       .nullable(),
+    /** Nome de quem atende neste número (exibido no contato). */
+    whatsappName: z.string().min(1).max(40).nullable().default(null),
+    /** Outros WhatsApps que aparecem só na página de contato; a mensagem do pedido sempre vai para whatsappE164. */
+    otherContacts: z
+      .array(z.object({ name: z.string().min(1).max(40), whatsappE164: z.string().regex(/^\d{10,15}$/, "Somente dígitos com DDI, ex.: 5511999999999.") }))
+      .max(5)
+      .default([]),
     instagramUrl: safeHref.nullable(),
     publicAddress: z.string().nullable(),
     hours: z.string().nullable(),
@@ -202,6 +209,47 @@ export const siteConfigSchema = z.object({
         .object({ heading: z.string().min(1).default("Monte sua\nencomenda"), intro: optText })
         .prefault({}),
       contact: z.object({ heading: z.string().min(1).default("Contato e encomendas") }).prefault({}),
+      /**
+       * Destaque sazonal (ex.: "Cardápio de fim de ano"), opcional e retrocompatível: sem o campo (null, padrão) ou com
+       * `enabled: false` nada aparece. Quando ligado, mostra um carimbo/etiqueta com o rótulo + CTA no hero da home,
+       * acima do título do cardápio e no topo de /encomendar. Os textos são sempre do cliente (nunca fixos em componente).
+       */
+      /**
+       * "Informações sobre os pedidos" na home (opcional, retrocompatível): antecedência, dias de pronta entrega etc.
+       * Os textos são sempre do cliente, colados como ele enviou. Sem o campo (null) nada aparece.
+       */
+      orderInfo: z
+        .object({
+          heading: z.string().min(1).max(60),
+          /** Parágrafos, na ordem. */
+          paragraphs: z.array(z.string().min(1).max(400)).min(1).max(4),
+          /** Fecho/agradecimento, em destaque abaixo dos parágrafos. */
+          closing: optText,
+        })
+        .nullable()
+        .default(null),
+      seasonal: z
+        .object({
+          /** Liga/desliga sem apagar os textos. */
+          enabled: z.boolean().default(true),
+          /** Rótulo do carimbo, curto (ex.: "Cardápio de fim de ano"). */
+          label: z.string().min(1).max(40),
+          /** Frase curta sob o rótulo na home (sem datas nem promessas que o cliente não confirmou). */
+          subtitle: optText,
+          /** Texto do botão do destaque na home. */
+          ctaLabel: z.string().min(1).max(40).default("Ver o cardápio"),
+          /** Rota interna do botão (nunca link externo). */
+          ctaHref: z
+            .string()
+            .regex(/^\/(?!\/)[^\s\\]*$/, "O link do destaque deve ser interno (/...).")
+            .default("/cardapio"),
+          /** Etiqueta pequena no item do menu que leva a `ctaHref` (ex.: "fim de ano"). Sem ele, o menu não muda. */
+          navBadge: z.string().min(1).max(24).nullable().default(null),
+          /** Linha curta no topo de /encomendar, junto do carimbo (ex.: "Escolha entre os sabores do cardápio de fim de ano."). */
+          builderNote: optText,
+        })
+        .nullable()
+        .default(null),
     })
     .prefault({}),
   order: z

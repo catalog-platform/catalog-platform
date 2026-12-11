@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Catalog.Application.Auth;
 using Catalog.IntegrationTests.Database;
 using Catalog.IntegrationTests.PublicSite;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,17 +21,25 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
 
     private static Browser NewBrowser(AuthApiFactory factory, string? ip = null) => new(factory.CreateClient(NoCookies), ip);
 
-    private static async Task<HttpResponseMessage> FailAsync(AuthApiFactory factory, string email, string senha = "Wrong-Password-123")
+    // IP novo a cada tentativa por padrão (o limite por IP e o par identificador+IP não interferem); com `ip` fixo, as tentativas se somam no PAR.
+    private static async Task<HttpResponseMessage> FailAsync(AuthApiFactory factory, string email, string senha = "Wrong-Password-123", string? ip = null)
     {
-        var browser = NewBrowser(factory); // IP novo a cada tentativa: o limite por IP não interfere
+        var browser = NewBrowser(factory, ip);
         return await browser.LoginAsync(email, senha);
     }
 
-    private async Task<(int Count, DateTimeOffset? LockedUntil)?> LockoutRowAsync(string hmacKey, string email)
+    private Task<(int Count, DateTimeOffset? LockedUntil)?> LockoutRowAsync(string hmacKey, string email) =>
+        RowAsync(AuthHarness.Hmac(hmacKey, email.Trim().ToLowerInvariant()));
+
+    /// <summary>Linha do PAR (identificador + IP), com a mesma função de produção.</summary>
+    private Task<(int Count, DateTimeOffset? LockedUntil)?> PairRowAsync(string hmacKey, string email, string ip) =>
+        RowAsync(IdentifierHasher.FromBase64(hmacKey).HashPair(email.Trim().ToLowerInvariant(), ip));
+
+    private async Task<(int Count, DateTimeOffset? LockedUntil)?> RowAsync(byte[] hash)
     {
         await using var admin = db.AdminSource();
         await using var command = admin.CreateCommand("SELECT failed_count, locked_until FROM auth_lockout WHERE identifier_hash = @h");
-        command.Parameters.AddWithValue("h", AuthHarness.Hmac(hmacKey, email.Trim().ToLowerInvariant()));
+        command.Parameters.AddWithValue("h", hash);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync() ? (reader.GetInt32(0), reader.IsDBNull(1) ? null : reader.GetFieldValue<DateTimeOffset>(1)) : null;
     }
@@ -46,14 +55,15 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         await AuthHarness.CreateUserAsync(factory, locked);
         await AuthHarness.CreateUserAsync(factory, unconfirmed);
         await AuthHarness.ExecAsync(db, "UPDATE app_user SET email_confirmed = false WHERE email_normalized = @e", ("e", unconfirmed));
+        var lockIp = AuthHarness.NewIp();
         for (var i = 0; i < 5; i++)
         {
-            await FailAsync(factory, locked);
+            await FailAsync(factory, locked, ip: lockIp); // 5 falhas do MESMO IP bloqueiam o par
         }
 
         var senhaErrada = await FailAsync(factory, existing);
         var nonexistent = await FailAsync(factory, AuthHarness.NewEmail());
-        var lockedCorrect = await FailAsync(factory, locked, AuthHarness.Senha); // senha CERTA, mas bloqueada
+        var lockedCorrect = await FailAsync(factory, locked, AuthHarness.Senha, lockIp); // senha CERTA, mas o par está bloqueado
         var unconfirmedCorrect = await FailAsync(factory, unconfirmed, AuthHarness.Senha); // senha CERTA, e-mail não confirmado
 
         var fingerprints = new[] { senhaErrada, nonexistent, lockedCorrect, unconfirmedCorrect };
@@ -88,9 +98,10 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         await AuthHarness.CreateUserAsync(factory, locked);
         await AuthHarness.CreateUserAsync(factory, unconfirmed);
         await AuthHarness.ExecAsync(db, "UPDATE app_user SET email_confirmed = false WHERE email_normalized = @e", ("e", unconfirmed));
+        var lockIp = AuthHarness.NewIp();
         for (var i = 0; i < 5; i++)
         {
-            await FailAsync(factory, locked);
+            await FailAsync(factory, locked, ip: lockIp);
         }
 
         await FailAsync(factory, existing); // aquece o anel do Data Protection e as conexões
@@ -106,7 +117,7 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         })
         {
             var before = await AuthStatementCountAsync();
-            Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(factory, email, senha)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(factory, email, senha, email == locked ? lockIp : null)).StatusCode);
             counts[name] = await AuthStatementCountAsync() - before;
         }
 
@@ -115,7 +126,7 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Cinco_falhas_bloqueiam_inclusive_email_inexistente_e_o_bloqueio_vale_entre_duas_instancias()
+    public async Task Cinco_falhas_do_mesmo_IP_bloqueiam_o_par_inclusive_email_inexistente_e_o_bloqueio_vale_entre_duas_instancias()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
         await using var one = new AuthApiFactory(db, time);
@@ -124,23 +135,27 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         var ghost = AuthHarness.NewEmail(); // nunca criado
         await AuthHarness.CreateUserAsync(one, existing);
         var hmac = one.Options.HmacKey;
+        var ip = AuthHarness.NewIp();
 
         foreach (var email in new[] { existing, ghost })
         {
-            // 3 falhas na instância 1 e 2 na instância 2: a contagem está no banco, não na memória.
+            // 3 falhas na instância 1 e 2 na instância 2, do MESMO IP: a contagem está no banco, não na memória.
             for (var i = 0; i < 3; i++)
             {
-                Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(one, email)).StatusCode);
+                Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(one, email, ip: ip)).StatusCode);
             }
 
             for (var i = 0; i < 2; i++)
             {
-                Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(two, email)).StatusCode);
+                Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(two, email, ip: ip)).StatusCode);
             }
 
-            var row = await LockoutRowAsync(hmac, email);
-            Assert.Equal(5, row!.Value.Count);
-            Assert.NotNull(row.Value.LockedUntil);
+            var pair = await PairRowAsync(hmac, email, ip);
+            Assert.Equal(5, pair!.Value.Count);
+            Assert.NotNull(pair.Value.LockedUntil); // o PAR bloqueou...
+            var identifier = await LockoutRowAsync(hmac, email);
+            Assert.Equal(5, identifier!.Value.Count);
+            Assert.Null(identifier.Value.LockedUntil); // ...a CONTA não (o limite por identificador é 20, de qualquer origem)
         }
 
         // auth_lockout é a ÚNICA contagem: os campos nativos do Identity ficam zerados (lockout nativo desligado).
@@ -151,15 +166,16 @@ public sealed class LoginAndLockoutTests(DatabaseFixture db)
         Assert.False(identity.AllowedForNewUsers);
         Assert.Equal(int.MaxValue, identity.MaxFailedAccessAttempts);
 
-        // Bloqueada: nem a senha certa entra, em qualquer instância, com o mesmo corpo de sempre.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(one, existing, AuthHarness.Senha)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(two, existing, AuthHarness.Senha)).StatusCode);
-        Assert.Equal(5, (await LockoutRowAsync(hmac, existing))!.Value.Count); // falha com bloqueio ativo não estende nem soma
+        // Par bloqueado: nem a senha certa entra, em qualquer instância, com o mesmo corpo de sempre.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(one, existing, AuthHarness.Senha, ip)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await FailAsync(two, existing, AuthHarness.Senha, ip)).StatusCode);
+        Assert.Equal(5, (await PairRowAsync(hmac, existing, ip))!.Value.Count); // falha com bloqueio ativo não estende nem soma o par
 
-        time.Advance(TimeSpan.FromMinutes(16)); // bloqueio de 15 min vence
-        var after = NewBrowser(two);
+        time.Advance(TimeSpan.FromSeconds(61)); // 1º degrau do backoff = 1 min
+        var after = NewBrowser(two, ip);
         Assert.Equal(HttpStatusCode.OK, (await after.LoginAsync(existing)).StatusCode);
-        Assert.Null(await LockoutRowAsync(hmac, existing)); // login válido zera a contagem
+        Assert.Null(await PairRowAsync(hmac, existing, ip)); // login válido zera a contagem do PAR...
+        Assert.Equal(5, (await LockoutRowAsync(hmac, existing))!.Value.Count); // ...mas NÃO a da conta (decai pela janela; ADR S5a A2)
     }
 
     [Fact]

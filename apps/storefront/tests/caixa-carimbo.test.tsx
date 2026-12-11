@@ -5,6 +5,7 @@ import { Storefront } from "@/components/Storefront";
 import { ProductCardCaixa } from "@/components/caixa-carimbo/ProductCardCaixa";
 import { Tray } from "@/components/caixa-carimbo/illustration";
 import { WhatsAppButton } from "@/components/caixa-carimbo/WhatsAppButton";
+import { instagramHandle } from "@/site-config/format";
 import { contrastRatio, pickTextColor, themeVars } from "@/site-config/theme";
 import { tenantA, tenantC } from "./fixtures";
 
@@ -82,6 +83,84 @@ describe("Storefront família caixa-carimbo", () => {
     const c = tenantC();
     c.contact.hours = null;
     expect(html(c)).not.toContain("Horário de atendimento");
+  });
+
+  it("mostra o Instagram no contato (@perfil, link externo seguro) e omite sem URL", () => {
+    const c = tenantC();
+    c.contact.instagramUrl = "https://www.instagram.com/lenaempadass/";
+    const o = html(c);
+    expect(o).toContain('href="https://www.instagram.com/lenaempadass/"');
+    expect(o).toContain("@lenaempadass");
+    expect(o).toContain('rel="noopener noreferrer"');
+    expect(o).toContain("(abre em nova aba)"); // aviso para leitor de tela
+    expect(o).toContain('class="ig-tile"'); // selo com o ícone do Instagram
+    expect(o).toMatch(/<svg class="ig-icone"[^>]*aria-hidden="true"/); // ícone decorativo: o nome acessível é o texto
+    c.contact.instagramUrl = null;
+    expect(html(c)).not.toContain("instagram.com");
+  });
+
+  it("mostra o nome de quem atende e os outros WhatsApps no contato, só o principal recebe a mensagem", () => {
+    const c = tenantC();
+    c.contact.whatsappE164 = "5511987654321";
+    c.contact.whatsappName = "Ana";
+    c.contact.otherContacts = [{ name: "Beto", whatsappE164: "5511912345678" }];
+    const o = html(c);
+    expect((o.match(/<dt[^>]*>WhatsApp<\/dt>/g) ?? []).length).toBe(1); // os dois números na mesma seção
+    expect(o).toMatch(/class="wa-nome">Ana<[\s\S]*\(11\) 98765-4321[\s\S]*class="wa-nome">Beto<[\s\S]*\(11\) 91234-5678/);
+    expect(o).toContain('href="https://wa.me/5511912345678"');
+    expect(o).toContain("wa.me/5511987654321?text="); // botão da mensagem: número principal
+    expect(o).not.toContain("wa.me/5511912345678?text=");
+    c.contact.otherContacts = [];
+    c.contact.whatsappName = null;
+    expect(html(c)).not.toContain("wa-lista");
+  });
+
+  it("o tenant genérico também mostra o Instagram na página de contato", () => {
+    const c = tenantA();
+    c.contact.instagramUrl = "https://www.instagram.com/perfil.exemplo/";
+    const o = renderToStaticMarkup(<Storefront config={c} page="contact" />);
+    expect(o).toContain("@perfil.exemplo");
+    expect(o).toContain('href="https://www.instagram.com/perfil.exemplo/"');
+  });
+
+  it("instagramHandle: perfil do Instagram vira @perfil; outra URL vira rótulo genérico", () => {
+    expect(instagramHandle("https://www.instagram.com/lenaempadass/")).toBe("@lenaempadass");
+    expect(instagramHandle("https://instagram.com/a.b_c")).toBe("@a.b_c");
+    expect(instagramHandle("https://exemplo.com/lena")).toBe("Instagram");
+    expect(instagramHandle("não é url")).toBe("Instagram");
+  });
+
+  it("home mostra 'Informações sobre os pedidos' (texto do cliente) e some sem o campo", () => {
+    const c = tenantC();
+    c.sections.orderInfo = {
+      heading: "Informações gama",
+      paragraphs: ["Parágrafo gama um.", "Parágrafo gama dois."],
+      closing: "Fecho gama 🤎",
+    };
+    const home = renderToStaticMarkup(<Storefront config={c} page="home" />);
+    expect(home).toContain('id="order-info-title"');
+    expect(home).toContain("Informações gama");
+    expect(home).toContain("Parágrafo gama um.");
+    expect(home).toContain("Parágrafo gama dois.");
+    expect(home).toContain("Fecho gama 🤎");
+    // só na home
+    expect(renderToStaticMarkup(<Storefront config={c} page="contact" />)).not.toContain("Informações gama");
+    c.sections.orderInfo = null;
+    expect(renderToStaticMarkup(<Storefront config={c} page="home" />)).not.toContain("order-info-title");
+  });
+
+  it("tenant genérico também mostra as informações dos pedidos na home", () => {
+    const c = tenantA();
+    c.sections.orderInfo = { heading: "Info A", paragraphs: ["Texto A."], closing: null };
+    const home = renderToStaticMarkup(<Storefront config={c} page="home" />);
+    expect(home).toContain("Info A");
+    expect(home).toContain("Texto A.");
+  });
+
+  it("botão do WhatsApp usa o ícone (SVG decorativo) no lugar do selo 'ZAP'", () => {
+    const o = out();
+    expect(o).toMatch(/<i class="zap" aria-hidden="true"><svg class="zap-icone"/);
+    expect(o).not.toContain(">ZAP<");
   });
 
   it("cardápio vazio orienta o usuário", () => {

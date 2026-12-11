@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Segundo tenant: clients/nicoleli-glow/site-config.example.json (família glow), build próprio em .next-nicoleli.
-test.use({ baseURL: "http://localhost:3106", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
+test.use({ baseURL: "http://localhost:3107", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 const ROUTES = ["/", "/cardapio", "/encomendar", "/contato"];
 const WA = "https://wa.me/5547989165299?text=";

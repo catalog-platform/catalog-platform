@@ -21,11 +21,17 @@ public static class SessionClaims
     public const string MfaAtUtc = "mfa_at_utc";
     public const string PlatformRole = "platform_role";
 
+    /// <summary>Instante da última reautenticação por senha (S5a): vale <c>Auth:Reauth:Validity</c> (5 min) para ação sensível; copiado nas reemissões.</summary>
+    public const string ReauthAtUtc = "reauth_at_utc";
+
+    /// <summary>Grant ativo do OPERADOR (S5b): gravado só pelo servidor em <c>POST /platform/grants/{id}/activate</c>. É DICA, não autoridade: o middleware relê o grant a cada requisição, sem cache.</summary>
+    public const string GrantId = "grant_id";
+
     /// <summary>Tenant ativo da sessão (ADR b): gravado SÓ pelo servidor (login com uma membership, ou <c>POST /session/tenant</c>). Dica, não autoridade: o middleware revalida a membership a cada requisição.</summary>
     public const string ActiveTenant = "active_tenant";
 
     // Copiados em TODA reemissão do ticket (o validador do stamp cria um principal novo a partir do usuário).
-    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc, ActiveTenant];
+    private static readonly string[] Immutable = [AuthStartUtc, MfaAtUtc, ActiveTenant, ReauthAtUtc, GrantId];
 
     public static Claim Timestamp(string type, DateTimeOffset value) =>
         new(type, value.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);
@@ -63,6 +69,9 @@ public static class SessionClaims
 
     public static Guid? ReadActiveTenant(ClaimsPrincipal? principal) =>
         Guid.TryParse(principal?.FindFirst(ActiveTenant)?.Value, out var id) && id != Guid.Empty ? id : null;
+
+    public static Guid? ReadGrantId(ClaimsPrincipal? principal) =>
+        Guid.TryParse(principal?.FindFirst(GrantId)?.Value, out var id) && id != Guid.Empty ? id : null;
 
     public static bool IsOperator(ClaimsPrincipal? principal) =>
         principal?.HasClaim(PlatformRole, AppUser.PlatformRoleOperator) == true;

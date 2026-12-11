@@ -1,4 +1,6 @@
 using Catalog.Application.Auth;
+using Catalog.Application.Email;
+using Catalog.Infrastructure.Email;
 using Catalog.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -23,6 +25,8 @@ public static class AuthRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        // O token de redefinição e o 2º fator usam o Data Protection (anel por ambiente em data_protection_key); o anel só é lido no 1º uso.
+        services.AddCatalogDataProtection();
         services.AddOptions<AuthOptions>()
             .BindConfiguration(AuthOptions.SectionName)
             .ValidateDataAnnotations()
@@ -60,7 +64,11 @@ public static class AuthRegistration
             })
             .AddEntityFrameworkStores<AuthDbContext>()
             .AddSignInManager<AppSignInManager>()
-            .AddPasswordValidator<PasswordPolicyValidator>();
+            .AddPasswordValidator<PasswordPolicyValidator>()
+            .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.Name);
+
+        // Token de redefinição: provedor próprio (relógio = TimeProvider, validade = Auth:Reset:TokenLifespan, 30 min).
+        services.Configure<IdentityOptions>(identity => identity.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.Name);
 
         services.Replace(ServiceDescriptor.Scoped<IPasswordHasher<AppUser>, NormalizingPasswordHasher>());
         services.Replace(ServiceDescriptor.Singleton<ILookupNormalizer, EmailLookupNormalizer>());
@@ -68,7 +76,18 @@ public static class AuthRegistration
 
         services.TryAddSingleton(sp => IdentifierHasher.FromBase64(sp.GetRequiredService<IOptions<AuthOptions>>().Value.IdentifierHmacKey));
         services.TryAddSingleton<DummyCredential>(sp => new DummyCredential(new NormalizingPasswordHasher(sp.GetRequiredService<IOptions<AuthOptions>>())));
+        services.TryAddSingleton(sp => new AuthAbuseLimiter(sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IOptions<AuthOptions>>().Value));
+        services.TryAddSingleton(sp => new PasswordHashGate(sp.GetRequiredService<IOptions<AuthOptions>>().Value.Hashing));
         services.TryAddScoped<ILockoutStore, NpgsqlLockoutStore>();
+        services.TryAddScoped<IMfaStore, NpgsqlMfaStore>();
+        services.TryAddSingleton<EmailChannel>();
+        services.TryAddSingleton<IEmailEnqueuer>(sp => sp.GetRequiredService<EmailChannel>());
+        services.TryAddSingleton<EmailOutbox>();
+        services.TryAddScoped<IEmailSender, FakeEmailSender>();
+        services.TryAddScoped<SecurityNotifier>();
+        services.TryAddScoped<MfaService>();
+        services.TryAddScoped<PasswordResetService>();
+        services.TryAddScoped<Catalog.Infrastructure.Platform.PlatformGrantService>();
         services.TryAddScoped<IAuthEventWriter, NpgsqlAuthEventWriter>();
         services.TryAddScoped<LoginService>();
         services.TryAddScoped<SessionService>();
@@ -95,6 +114,24 @@ public static class AuthRegistration
                 };
             });
 
+        services.AddCatalogDataProtection();
+
+        services.TryAddSingleton(sp => new LoginRateLimiter(
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IOptions<AuthOptions>>().Value.Login.PerOriginPerMinute));
+        services.AddHostedService<EmailDispatchService>();
+        return services;
+    }
+
+    /// <summary>Data Protection com anel e chave-mestra por ambiente (usado pela API e pela CLI de cadastro de 2º fator).</summary>
+    public static IServiceCollection AddCatalogDataProtection(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        if (services.Any(d => d.ServiceType == typeof(MasterKeyCipher)))
+        {
+            return services; // idempotente: o token de redefinição (Identity core) e a sessão compartilham o mesmo anel
+        }
+
         services.AddOptions<DataProtectionSettings>()
             .BindConfiguration(DataProtectionSettings.SectionName)
             .Validate<IConfiguration>(
@@ -108,10 +145,6 @@ public static class AuthRegistration
             .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
         DisableEagerKeyRingLoad(services);
         services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp => new KeyManagementSetup(sp));
-
-        services.TryAddSingleton(sp => new LoginRateLimiter(
-            new Catalog.Application.PublicSite.FixedWindowRateLimiter(sp.GetRequiredService<TimeProvider>(), 100_000),
-            sp.GetRequiredService<IOptions<AuthOptions>>().Value.Login.PerOriginPerMinute));
         return services;
     }
 

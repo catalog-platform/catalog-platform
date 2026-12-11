@@ -36,6 +36,21 @@ export function formatPhone(e164: string): string {
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${e164}`;
 }
 
+/** "@perfil" a partir de https://www.instagram.com/perfil/; qualquer outra URL vira só "Instagram". */
+export function instagramHandle(url: string): string {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "instagram.com" || host === "www.instagram.com") {
+      const first = u.pathname.split("/").filter(Boolean)[0];
+      if (first && /^[A-Za-z0-9._]+$/.test(first)) return `@${first}`;
+    }
+  } catch {
+    /* URL inválida: cai no rótulo genérico */
+  }
+  return "Instagram";
+}
+
 /** Texto com "\n" vira lista de linhas (títulos em várias linhas). */
 export function splitLines(text: string): string[] {
   return text.split("\n");
@@ -49,6 +64,12 @@ export function orderMessageText(config: SiteConfig): string {
 
 export function heroTitleLines(config: SiteConfig): string[] {
   return config.hero.titleLines.length ? config.hero.titleLines : [config.identity.displayName];
+}
+
+/** Destaque sazonal ligado (sections.seasonal presente e enabled); null quando o tenant não usa. */
+export function activeSeasonal(config: SiteConfig) {
+  const s = config.sections.seasonal;
+  return s && s.enabled ? s : null;
 }
 
 /** Grade de pontos de uma caixa: até 36 em proporção 4:3; acima disso, 10 colunas. */

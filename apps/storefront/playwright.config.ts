@@ -54,9 +54,17 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
-      // Segundo tenant (Nicoleli Glow, família glow): o próprio site-config.example.json do cliente, sem fork de código.
+      // Fixture fictícia (snapshot do demo antes do cardápio de fim de ano): Doces sem preço, tortas em 3 apresentações.
       command: start(3106),
       url: "http://localhost:3106",
+      env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "e2e/fixtures/loja-doces.json", NEXT_DIST_DIR: ".next-doces" },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Segundo tenant (Nicoleli Glow, família glow): o próprio site-config.example.json do cliente, sem fork de código.
+      command: start(3107),
+      url: "http://localhost:3107",
       env: { CATALOG_ENV: "preview", SITE_CONFIG_PATH: "../../clients/nicoleli-glow/site-config.example.json", NEXT_DIST_DIR: ".next-nicoleli" },
       reuseExistingServer: false,
       timeout: 180_000,

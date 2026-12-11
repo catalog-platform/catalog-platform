@@ -1,8 +1,11 @@
 using System.Security.Claims;
+using Catalog.Application.Auth;
 using Catalog.Application.Errors;
+using Catalog.Application.Platform;
 using Catalog.Application.Tenants;
 using Catalog.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 
 namespace Catalog.Api.Http;
 
@@ -34,7 +37,63 @@ public static class TenantEndpointConventions
 /// </summary>
 public sealed class TenantContextMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, MembershipCache cache, ITenantContextAccessor accessor)
+    private async Task InvokePlatformAsync(
+        HttpContext context,
+        ITenantContextAccessor accessor,
+        IPlatformGrantStore grants,
+        IOperatorAccessAuditor auditor,
+        TimeProvider time,
+        AuthOptions options,
+        Guid userId,
+        Guid tenantId,
+        Guid grantId)
+    {
+        // 1) Só PlatformOperator (claim fresco a cada reemissão do ticket) e com o 2º fator RECENTE (ADR b, aceite S5b): ação de plataforma.
+        if (!SessionClaims.IsOperator(context.User))
+        {
+            await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.TenantNotFound)).ConfigureAwait(false);
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        if (!MfaRecentFilter.IsRecent(context.User, now, options.Platform.MfaRecent))
+        {
+            await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.AuthMfaRequired)).ConfigureAwait(false);
+            return;
+        }
+
+        // 2) O grant é relido POR CHAVE PRIMÁRIA a cada requisição, SEM cache: revogação/expiração valem na próxima. Só vale `approved`,
+        //    dentro da janela, do PRÓPRIO operador, do tenant do claim e com o tenant ativo. Qualquer outra coisa = o mesmo 404.
+        var grant = await grants.LoadForAccessAsync(userId, grantId, context.RequestAborted).ConfigureAwait(false);
+        if (grant is null || grant.TenantId != tenantId || !grant.IsUsable(now))
+        {
+            await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.TenantNotFound)).ConfigureAwait(false);
+            return;
+        }
+
+        // 3) AUDITORIA ANTES DO DADO, em transação própria já confirmada. Falhou = negado (fail-closed; a leitura READ ONLY não a bloqueia).
+        var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? context.Request.Path.Value ?? string.Empty;
+        if (!await auditor.RecordAsync(tenantId, userId, grantId, grant.Scope, route, context.TraceIdentifier, context.RequestAborted).ConfigureAwait(false))
+        {
+            await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.ServiceUnavailable)).ConfigureAwait(false);
+            return;
+        }
+
+        accessor.Assign(new AuthenticatedTenant(
+            tenantId, userId, grant.Scope == GrantScopes.Write ? TenantRoles.PlatformWrite : TenantRoles.PlatformRead, grantId, grant.Scope));
+        context.Items[Catalog.Api.Observability.RequestContextEnricher.TenantIdItem] = tenantId;
+        context.Items[Catalog.Api.Observability.RequestContextEnricher.UserIdItem] = userId;
+        await next(context).ConfigureAwait(false);
+    }
+
+    public async Task InvokeAsync(
+        HttpContext context,
+        MembershipCache cache,
+        ITenantContextAccessor accessor,
+        IPlatformGrantStore grants,
+        IOperatorAccessAuditor auditor,
+        TimeProvider time,
+        IOptions<AuthOptions> options)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.GetEndpoint()?.Metadata.GetMetadata<TenantScopedMetadata>() is null || context.User.Identity?.IsAuthenticated != true)
@@ -47,6 +106,13 @@ public sealed class TenantContextMiddleware(RequestDelegate next)
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || tenantId is null)
         {
             await ProblemResult.WriteAsync(context, ErrorCatalog.Get(ErrorCodes.TenantNotFound)).ConfigureAwait(false);
+            return;
+        }
+
+        // ACESSO DE OPERADOR POR GRANT (PlatformContext, S5b): nunca pelo papel de membership, nunca com cache.
+        if (SessionClaims.ReadGrantId(context.User) is { } grantId)
+        {
+            await InvokePlatformAsync(context, accessor, grants, auditor, time, options.Value, userId, tenantId.Value, grantId).ConfigureAwait(false);
             return;
         }
 

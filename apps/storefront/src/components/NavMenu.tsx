@@ -13,7 +13,14 @@ function normalize(path: string): string {
 }
 
 /** Menu: lista inline no desktop; botão com disclosure acessível no mobile. Marca a página atual. */
-export function NavMenu({ items }: { items: SiteConfig["navigation"] }) {
+export function NavMenu({
+  items,
+  badge,
+}: {
+  items: SiteConfig["navigation"];
+  /** Etiqueta no item cujo href é `badge.href` (config.sections.seasonal.navBadge). */
+  badge?: { href: string; text: string } | null;
+}) {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const pathname = normalize(usePathname() ?? "/");
@@ -46,6 +53,7 @@ export function NavMenu({ items }: { items: SiteConfig["navigation"] }) {
               {internal ? (
                 <Link href={item.href} aria-current={current ? "page" : undefined} onClick={() => setOpen(false)}>
                   {item.label}
+                  {badge && normalize(badge.href) === normalize(item.href) && <span className="nav-selo" aria-hidden="true"> {badge.text}</span>}
                 </Link>
               ) : (
                 <a href={item.href} onClick={() => setOpen(false)}>

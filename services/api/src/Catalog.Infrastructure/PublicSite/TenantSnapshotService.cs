@@ -289,7 +289,15 @@ public sealed class TenantSnapshotService(
         // a diagnóstico e a futuros consumidores de outro cache (membership/grants, S4/S5). Bump faz uma carga em
         // andamento (que pode ter lido antes do commit) ser refeita.
         // O cache de membership (S4) cai em QUALQUER notificação (barato: cache pequeno, TTL 60 s).
-        broadcaster?.Publish();
+        if (TryReadMembershipTenant(e.Payload, out var membershipTenant))
+        {
+            broadcaster?.PublishTenant(membershipTenant); // S5b: só o tenant afetado perde o cache de membership
+        }
+        else
+        {
+            broadcaster?.Publish();
+        }
+
         if (IsMembershipOnly(e.Payload))
         {
             return; // membership não muda host nem cliente de serviço: não há snapshot a recarregar
@@ -297,6 +305,29 @@ public sealed class TenantSnapshotService(
 
         store.BumpGeneration();
         Request();
+    }
+
+    /// <summary>Lê o <c>tenantId</c> de um payload <c>kind=membership</c>. Qualquer outra forma (ou sem tenantId válido) devolve falso e o chamador purga TUDO (fail-safe).</summary>
+    public static bool TryReadMembershipTenant(string? payload, out Guid tenantId)
+    {
+        tenantId = Guid.Empty;
+        if (!IsMembershipOnly(payload))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(payload!);
+            return document.RootElement.TryGetProperty("tenantId", out var id)
+                && id.ValueKind == System.Text.Json.JsonValueKind.String
+                && Guid.TryParse(id.GetString(), out tenantId)
+                && tenantId != Guid.Empty;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Payload do trigger de tenant_membership: <c>{"tenantId":..,"hosts":[],"kind":"membership"}</c>. Qualquer outra forma (ou JSON ilegível) recarrega.</summary>

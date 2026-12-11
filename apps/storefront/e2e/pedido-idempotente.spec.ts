@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 // Abrir /encomendar?sabor=<item> soma 1; recarregar ou voltar (Back) com o parâmetro ainda na barra NUNCA soma de novo.
-// Vale para os dois tenants (mesmo componente): empadas (3101) e Nicoleli Glow (3106).
+// Vale para os dois tenants (mesmo componente): empadas (3101) e Nicoleli Glow (3107).
 const CASES = [
   { name: "empadas", baseURL: "http://localhost:3101", item: "empada-doce-morango" },
-  { name: "nicoleli", baseURL: "http://localhost:3106", item: "kit-completo-maquiagem" },
+  { name: "nicoleli", baseURL: "http://localhost:3107", item: "kit-completo-maquiagem" },
 ] as const;
 
 for (const c of CASES) {

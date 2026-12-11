@@ -43,6 +43,7 @@ describe("loadSiteConfig", () => {
   it("em production aceita config completa", () => {
     vi.stubEnv("SITE_CONFIG_PATH", writeConfig(tenantA()));
     vi.stubEnv("CATALOG_ENV", "production");
+    vi.stubEnv("SITE_DOMAIN", "https://exemplo.com.br");
     expect(loadSiteConfig().tenantKey).toBe("tenant-a");
   });
 

@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TENANTS = {
-  nicoleli: { config: "../../clients/nicoleli-glow/site-config.example.json", dist: ".next-nicoleli", port: 3106, out: "out-nicoleli", base: "/nicoleli-glow-previews" },
+  nicoleli: { config: "../../clients/nicoleli-glow/site-config.example.json", dist: ".next-nicoleli", port: 3107, out: "out-nicoleli", base: "/nicoleli-glow-previews" },
 };
 const [name, cmd = "build", portArg] = process.argv.slice(2);
 const t = TENANTS[name];

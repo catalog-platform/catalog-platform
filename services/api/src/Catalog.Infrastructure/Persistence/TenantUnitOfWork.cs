@@ -11,7 +11,9 @@ public sealed class TenantUnitOfWork(TenantDbContext db, ITenantContextAccessor 
     public Task<T> ExecuteAsync<T>(AccessMode mode, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
     {
         var current = accessor.Current ?? throw new TenantContextRequiredException();
-        return ExecuteAsync(new TenantContext(current.TenantId, current.UserId, mode), work, cancellationToken);
+        // Grant de LEITURA: a transação é READ ONLY seja qual for o modo pedido pelo código (imposto também no banco pela RLS/can_write).
+        var effective = current.IsPlatform && current.PlatformScope != Catalog.Application.Platform.GrantScopes.Write ? AccessMode.Read : mode;
+        return ExecuteAsync(new TenantContext(current.TenantId, current.UserId, effective), work, cancellationToken);
     }
 
     public async Task<T> ExecuteAsync<T>(TenantContext context, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)

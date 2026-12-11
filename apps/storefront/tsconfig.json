@@ -44,7 +44,9 @@
     ".next-busca/types/**/*.ts",
     ".next-busca/dev/types/**/*.ts",
     ".next-nicoleli/types/**/*.ts",
-    ".next-nicoleli/dev/types/**/*.ts"
+    ".next-nicoleli/dev/types/**/*.ts",
+    ".next-doces/types/**/*.ts",
+    ".next-doces/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

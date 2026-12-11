@@ -10,7 +10,12 @@ public sealed class TenantChangeBroadcaster
 {
     public event Action? Changed;
 
+    /// <summary>Mudança restrita a UM tenant (NOTIFY de membership com <c>tenantId</c>, ou escrita local de membros): os demais tenants mantêm o cache.</summary>
+    public event Action<Guid>? TenantChanged;
+
     public void Publish() => Changed?.Invoke();
+
+    public void PublishTenant(Guid tenantId) => TenantChanged?.Invoke(tenantId);
 }
 
 /// <summary>
@@ -38,6 +43,7 @@ public sealed class MembershipCache : IDisposable
         _ttl = options.CacheTtl;
         _broadcaster = broadcaster;
         _broadcaster.Changed += PurgeAll;
+        _broadcaster.TenantChanged += PurgeTenant;
     }
 
     public int Count => _entries.Count;
@@ -83,7 +89,24 @@ public sealed class MembershipCache : IDisposable
         }
     }
 
-    public void Dispose() => _broadcaster.Changed -= PurgeAll;
+    /// <summary>Descarta só as entradas do tenant. A geração sobe: nenhuma carga em andamento (de qualquer tenant) grava resultado lido antes da purga.</summary>
+    public void PurgeTenant(Guid tenantId)
+    {
+        lock (_gate)
+        {
+            _generation++;
+            foreach (var key in _entries.Keys.Where(k => k.Tenant == tenantId).ToArray())
+            {
+                _entries.TryRemove(key, out _);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _broadcaster.Changed -= PurgeAll;
+        _broadcaster.TenantChanged -= PurgeTenant;
+    }
 
     private sealed record Entry(MembershipDecision Decision, DateTimeOffset LoadedAt);
 }

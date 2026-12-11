@@ -80,12 +80,30 @@ jobs:
         run: npm run check:normal-build -w apps/storefront
         env:
           CATALOG_ENV: preview
-      - name: Build de producao deve falhar com dados de demonstracao
+      - name: Build de producao deve falhar com dados de demonstracao (com dominio valido)
         shell: bash
         run: |
-          if CATALOG_ENV=production npm run build; then
+          if CATALOG_ENV=production SITE_DOMAIN=https://exemplo.com.br npm run build > /tmp/prod-demo.log 2>&1; then
             echo 'ERRO: build de producao aceitou configuracao de demonstracao'; exit 1
           fi
+          grep -q 'isDemo=true' /tmp/prod-demo.log || { echo 'ERRO: falhou, mas nao pelo motivo esperado (isDemo=true)'; tail -30 /tmp/prod-demo.log; exit 1; }
+      - name: Build de producao deve falhar sem SITE_DOMAIN, com mensagem clara
+        shell: bash
+        run: |
+          if env -u SITE_DOMAIN npm run build:cloudflare > /tmp/prod-sem-dominio.log 2>&1; then
+            echo 'ERRO: build de producao aceitou ausencia de SITE_DOMAIN'; exit 1
+          fi
+          grep -q 'SITE_DOMAIN não definido' /tmp/prod-sem-dominio.log || { echo 'ERRO: mensagem de SITE_DOMAIN ausente nao apareceu'; tail -30 /tmp/prod-sem-dominio.log; exit 1; }
+      - name: Config de producao em sincronia com o example
+        run: node scripts/gen-site-config-production.mjs --check
+      - name: Build estatico de producao (Cloudflare Pages, raiz do dominio) e conferencia
+        shell: bash
+        run: |
+          npm run build:cloudflare
+          npm run check:cloudflare
+        env:
+          # Dominio de TESTE do CI; o dominio real vem da variavel SITE_DOMAIN do GitHub no workflow de deploy.
+          SITE_DOMAIN: https://exemplo.com.br
 
   storefront-e2e:
     name: storefront-e2e (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -139,6 +157,12 @@ jobs:
           CATALOG_ENV: preview
           SITE_CONFIG_PATH: ../../clients/nicoleli-glow/site-config.example.json
           NEXT_DIST_DIR: .next-nicoleli
+      - name: Build da fixture com Doces sem preço (E2E)
+        run: npm run build
+        env:
+          CATALOG_ENV: preview
+          SITE_CONFIG_PATH: e2e/fixtures/loja-doces.json
+          NEXT_DIST_DIR: .next-doces
       - name: Garantir que o build normal não está contaminado (basePath/export)
         run: npm run check:normal-build -w apps/storefront
         env:

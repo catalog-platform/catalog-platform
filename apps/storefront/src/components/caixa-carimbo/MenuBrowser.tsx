@@ -17,7 +17,7 @@ import { textOptions } from "@/site-config/theme";
 import { EmptyState } from "../feedback";
 import { nb } from "../nobreak";
 import { ProductCardCaixa, type CaixaVariant } from "./ProductCardCaixa";
-import { BoxSizes, Lines } from "./sections";
+import { BoxSizes, Lines, SeasonalStamp } from "./sections";
 import "./menu-filter.css";
 
 /** Espera depois da última tecla até a lista mudar (curta: a resposta parece imediata). */
@@ -172,6 +172,7 @@ export function MenuBrowser({ config }: { config: SiteConfig }) {
   return (
     <>
       <section className="forno on-dark" id="cardapio" aria-labelledby="menu-title">
+        <SeasonalStamp config={config} variant="page" skipIfInHeading={heading} />
         <div className="cab-sec">
           <h1 className="display" id="menu-title" tabIndex={-1}>
             <Lines text={heading} />

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 /** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
 const settle = (page: Page) =>
@@ -12,7 +13,7 @@ test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", lo
 const WIDTHS = [360, 390];
 /** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
 const SERVERS = [
-  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?cat=salgados", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
   { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
 ];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
@@ -126,7 +127,7 @@ for (const width of WIDTHS) {
       expect(await whiteFields(page)).toEqual([]);
       expect(await axe(page)).toEqual([]);
       // 3) preenchido, com sabores (barra fixa visível)
-      await page.locator("#ob-date").fill("2026-11-20");
+      await pickDate(page, "2026-11-20");
       await page.locator("#ob-time").selectOption("15:30");
       await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
       await page.getByRole("button", { name: "Aumentar Limão" }).click();
@@ -193,9 +194,9 @@ for (const width of WIDTHS) {
       await page.evaluate(() => window.scrollTo(0, 0)); // longe do resumo (que esconde a barra por conta própria)
       await expect(bar).toBeVisible();
       // campo de texto em foco = teclado aberto: a barra sai da frente
-      await page.locator("#ob-date").focus();
+      await page.locator("#ob-name").focus();
       await expect(bar).toBeHidden();
-      await page.locator("#ob-date").blur();
+      await page.locator("#ob-name").blur();
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(bar).toBeVisible();
       // foco por teclado em controles perto do rodapé não fica sob a barra

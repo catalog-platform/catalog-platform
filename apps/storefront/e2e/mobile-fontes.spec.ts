@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "./pick-date";
 
 // Fonte do sistema ampliada (130% e 160%) em 320 e 360 px: nada pode estourar a largura nem cortar texto, em todas as rotas.
 test.use({ baseURL: "http://localhost:3105", timezoneId: "America/Sao_Paulo", locale: "pt-BR" });
 
 /** Rotas verificadas em dois sites: o demo novo da Lena (:3101) e a fixture no formato antigo, com muitos sabores (:3105). */
 const SERVERS = [
-  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
+  { label: "demo", base: "http://localhost:3101", routes: ["/", "/cardapio", "/cardapio?q=frango", "/cardapio?cat=tortas-doces", "/cardapio?cat=empadas", "/cardapio?cat=quiches", "/cardapio?cat=salgados", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
   { label: "busca", base: "http://localhost:3105", routes: ["/", "/cardapio", "/cardapio?q=fran", "/cardapio?cat=mini", "/cardapio?cat=especiais&q=queijo", "/cardapio?q=pizza", "/encomendar", "/contato", "/nao-existe"] },
 ];
 const NOW = new Date("2026-11-13T10:10:00-03:00");
@@ -88,7 +89,7 @@ for (const width of [320, 360]) {
         expect(await overflowProblems(page)).toEqual([]);
         await page.getByRole("button", { name: "Copiar mensagem" }).click();
         expect(await overflowProblems(page)).toEqual([]);
-        await page.locator("#ob-date").fill("2026-11-20");
+        await pickDate(page, "2026-11-20");
         await page.locator("#ob-time").selectOption("15:30");
         await page.locator("#ob-address").fill("Rua das Flores, 123, Centro, 89010-000");
         await page.getByRole("button", { name: "Aumentar Limão" }).click();

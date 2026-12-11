@@ -77,7 +77,7 @@ Todas têm um único `h1`, skip-link, `noindex` em demonstração (prefixo `[Dem
 | `sections.builder {heading,intro}` | "Monte sua\nencomenda" | título (h1) e introdução de `/encomendar` |
 | `seo.pages.{cardapio,encomendar,contato} {title,description}` | `null` | SEO por página |
 | `order.minLeadHours` | `0` | antecedência mínima entre agora e a data/hora do pedido |
-| `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado) |
+| `order.blockedWeekdays[]` | `[]` | dias sem encomenda (0 = domingo ... 6 = sábado). A data sugerida pula esses dias e a validação mostra "Não aceitamos encomendas para <dia>" antes de olhar a antecedência. Lena: `[1, 4]` (segunda e quinta), pedido do proprietário em 03/12/2026 |
 | `order.timeStepMinutes` | `30` | intervalo entre horários gerados (5 a 120; divisor de 60 ou múltiplo de 60) |
 | `order.timeRange {start,end}` | `08:00`–`20:00` | faixa gerada a cada `timeStepMinutes`, fim inclusivo. **Valores técnicos padrão, a confirmar com o horário real da Lena** (o demo os usa como exemplo e mostra a dica "Horários de exemplo") |
 | `order.timeSlots[]` ("15:00") | `[]` | horários fixos; se houver, **têm prioridade** sobre `timeRange`/`timeStepMinutes` |
@@ -112,7 +112,7 @@ Horário do montador: sempre um `select` nativo (label "Horário", opção inici
 - Privacidade: não há consulta a API de CEP (nenhum dado vai a terceiros) e nada é enviado a servidor (fica só no `sessionStorage` desta aba); a UI avisa "O endereço só vai na mensagem do WhatsApp. Fica só neste aparelho, nesta aba, até você fechar ou limpar o pedido.". O limite de 1800 caracteres do link wa.me continua valendo.
 
 ## Demo das empadas (dado de exemplo)
-`clients/empadas/site-config.example.json` segue `isDemo=true` e `publishable=false` (produção continua bloqueada). Os sabores de salgado (Tradicionais, Especiais, Mini) e suas descrições são **dados fictícios de demonstração**, autorizados pelo proprietário só para visualizar o cardápio; Limão, Maracujá e Morango são reais. O WhatsApp da Lena (`5547988202888`, exibido como `(47) 98820-2888`) é real; preços, horário, entrega e remetente seguem de exemplo ou pendentes. Fixtures de teste nunca usam esse número: `e2e/fixtures/loja-gama.json` tem número fictício e `e2e/fixtures/loja-sem-whatsapp.json` não tem número (cobre o estado desabilitado).
+`clients/empadas/site-config.example.json` segue `isDemo=true` e `publishable=false` (produção continua bloqueada). Os sabores de salgado (Tradicionais, Especiais, Mini) e suas descrições são **dados fictícios de demonstração**, autorizados pelo proprietário só para visualizar o cardápio; Limão, Maracujá e Morango são reais. O WhatsApp da Lena (`5547992730459`, exibido como `(47) 99273-0459`) é real; preços, horário, entrega e remetente seguem de exemplo ou pendentes. Fixtures de teste nunca usam esse número: `e2e/fixtures/loja-gama.json` tem número fictício e `e2e/fixtures/loja-sem-whatsapp.json` não tem número (cobre o estado desabilitado).
 
 ### Nota de migração (horário do montador)
 Tenants que não configuram `order.timeSlots` passavam a ter um `input time` livre; agora recebem um `select` com horários de 30 em 30 minutos entre 08:00 e 20:00 (`timeStepMinutes`/`timeRange` padrão, a confirmar com o horário real). Para voltar a faixas próprias, configure `timeRange`/`timeStepMinutes`; para horários fixos, `timeSlots`. Se hoje não restar horário (noite ou antecedência), a data mínima do campo avança para o próximo dia com horário disponível. Um horário escolhido que deixa de estar disponível porque o relógio avançou volta a "Escolha o horário" e sai da prévia.
@@ -207,7 +207,23 @@ O segundo cliente (loja de maquiagem, `clients/nicoleli-glow/site-config.example
 - `labels`: `itemSingular`/`itemPlural` (padrão "sabor"/"sabores"), `searchLabel`, `searchPlaceholder`, `categoryCta`, `orderTag`/`whatsappTag`/`homeTag` (selos dos botões, `null` = sem selo), `notFoundTitle`, `illustrationNote` (nota discreta nos itens sem foto real).
 - `order.scheduling: "required" | "none"` (padrão `required`): `none` remove "Para quando" (data e horário) do montador, da validação e da mensagem.
 
-Regras: contraste AA continua exigido (cada cor de `fillings` precisa passar com a tinta ou o papel; teste `tests/nicoleli-glow.test.tsx`). O tenant roda por `npm run build:nicoleli -w apps/storefront` / `start:nicoleli` (`scripts/tenant.mjs`: `SITE_CONFIG_PATH` + `NEXT_DIST_DIR=.next-nicoleli`, porta 3106 no E2E). Continua `isDemo: true` e `publishable: false`: `CATALOG_ENV=production` falha por `publishErrors`.
+Regras: contraste AA continua exigido (cada cor de `fillings` precisa passar com a tinta ou o papel; teste `tests/nicoleli-glow.test.tsx`). O tenant roda por `npm run build:nicoleli -w apps/storefront` / `start:nicoleli` (`scripts/tenant.mjs`: `SITE_CONFIG_PATH` + `NEXT_DIST_DIR=.next-nicoleli`, porta 3107 no E2E). Continua `isDemo: true` e `publishable: false`: `CATALOG_ENV=production` falha por `publishErrors`.
 - `products[].images[]` ganhou `sources` (`[{ url, width }]`, vira `srcset`) e `width`/`height` do arquivo principal. Tudo opcional. Fotos continuam sendo arquivos internos; a foto que falha ao carregar cai na ilustração da categoria. No cartão "saquinho" a primeira foto substitui a ilustração e as demais viram miniaturas.
 - Revisão independente (dez/2026): `labels` também cobre `menuNoun`, `menuEmpty`, `searchAria`, `builderLink`, `builderAria`, `contactFromLabel`, `contactHoursLabel`, `contactDeliveryLabel`, `contactOrderLabel`, `fulfillmentLabel` (minúsculas: "retirada ou entrega" / "como receber") e `categoryAside` (texto curto sob o título de cada categoria). `hero.image` (mesmo formato de `products[].images[]`) mostra uma foto real em moldura na home da família glow. `order.messageTemplate` do tenant usa o mesmo verbo do exemplo (`order.messageLines`).
 - Isolamento do export estático: `apps/storefront/scripts/tenant-assets.mjs` lista os arquivos de `public/` de cada tenant (`brand/` das empadas, `fotos/nicoleli/`). `build-static.mjs` (variável `STATIC_TENANT`, padrão empadas) deixa de fora os dos outros tenants, e `check-static-export.mjs` (`CHECK_TENANT=empadas|nicoleli`, `STATIC_OUT_DIR`) falha se encontrar arquivo ou menção de outro cliente. `next start`/`dev` ainda servem todo o `public/`; o artefato publicado é o export.
+## Destaque sazonal (`sections.seasonal`, F1-13)
+Campo **opcional e retrocompatível** (`schemaVersion` segue 1; ausente ou `null` = nada muda, inclusive nas fixtures de teste). Liga um carimbo/etiqueta com o rótulo do cliente na home, no cardápio e em `/encomendar`. Vale para a família `caixa-carimbo`; a `generic` ignora o campo (débito).
+
+| Campo | Default | Uso |
+|---|---|---|
+| `enabled` | `true` | liga/desliga sem apagar os textos (`false` = como se o campo não existisse) |
+| `label` | obrigatório, até 40 | rótulo do carimbo (ex.: "Cardápio de fim de ano") |
+| `subtitle` | `null` | frase curta sob o carimbo na home |
+| `ctaLabel` / `ctaHref` | "Ver o cardápio" / `/cardapio` | botão do destaque na home; `ctaHref` só interno (`/...`) |
+| `navBadge` | `null` | etiqueta pequena (até 24) no item do menu cujo `href` é o `ctaHref`; o rótulo do link não muda |
+| `builderNote` | `null` | linha curta no topo de `/encomendar`, junto do carimbo |
+
+Regras: o carimbo do `/cardapio` não aparece se o título da página (`sections.menu.heading`) já contém o `label`, para não repetir a frase; o contato não tem destaque; placeholders `[...]` nos textos continuam bloqueando produção; nenhum texto do cliente mora no componente. Título e descrição da home e do cardápio vêm de `seo.title`, `seo.description` e `seo.pages.cardapio`. Testes: `tests/seasonal.test.tsx` e `e2e/destaque-fim-de-ano.spec.ts` (inclui o tenant sem o campo).
+
+## Produção: `SITE_DOMAIN` (F1-12)
+Em `CATALOG_ENV=production` o domínio público vem da variável de ambiente `SITE_DOMAIN` (`https://dominio`, minúsculas, sem barra final, sem caminho nem porta) e **substitui** `seo.canonicalUrl` antes da validação de publicação; sem ela, ou com formato inválido, o build falha com mensagem em português. Em preview a variável é ignorada. O config de produção da Lena é gerado de `site-config.example.json` + `site-config.production.overrides.json` (`npm run gen:production-config`) e deixa `canonicalUrl` nulo. Ver `docs/38`.

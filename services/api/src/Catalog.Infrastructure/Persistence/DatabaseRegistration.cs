@@ -36,6 +36,9 @@ public static class DatabaseRegistration
         services.AddScoped<ITenantUnitOfWork, TenantUnitOfWork>();
         services.AddScoped<IMemberStore, MemberStore>();
         services.AddScoped<IUserTenantDirectory, UserTenantDirectory>();
+        services.AddScoped<Catalog.Application.Platform.IPlatformGrantStore, Catalog.Infrastructure.Platform.NpgsqlPlatformGrantStore>();
+        services.AddScoped<Catalog.Application.Platform.ITenantGrantStore, Catalog.Infrastructure.Platform.NpgsqlTenantGrantStore>();
+        services.AddScoped<Catalog.Application.Platform.IOperatorAccessAuditor, Catalog.Infrastructure.Platform.NpgsqlOperatorAccessAuditor>();
         services.AddOptions<MembershipCacheOptions>()
             .BindConfiguration(MembershipCacheOptions.SectionName)
             .Validate(MembershipCacheOptions.IsValid, "TenantContext:CacheTtl deve ficar entre 0 e 60 s (ADR-0003 b).")

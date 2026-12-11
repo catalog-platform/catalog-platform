@@ -23,6 +23,7 @@ import {
   saleLabel,
   variantPriceText,
 } from "@/site-config/product-variants";
+import { menuSections } from "@/site-config/format";
 import {
   ORDER_STATE_VERSION,
   allOrderLines,
@@ -316,8 +317,13 @@ describe("renderização", () => {
   });
 });
 
-describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
-  const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../../../clients/empadas/site-config.example.json"), "utf8"));
+/**
+ * Fixture ficticia (e2e/fixtures/loja-doces.json): snapshot do demo anterior ao cardapio de fim de ano. Os Doces da Lena sairam do
+ * site (ARCHIVED), entao o fluxo "produto sem preco / Preco a confirmar / pedido misto" e as regras de coquetel de tortas
+ * continuam cobertos aqui, com os mesmos dados e as mesmas contas de antes.
+ */
+describe("fixture com Doces sem preço e coquetel 'acima de 50' (loja-doces.json)", () => {
+  const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../e2e/fixtures/loja-doces.json"), "utf8"));
   const r = validateSiteConfig(raw);
   if (!r.ok) throw new Error(r.errors.join("; "));
   const demo = r.config;
@@ -407,5 +413,161 @@ describe("dados reais da Lena (demo) e coquetel 'acima de 50'", () => {
     expect(tightUnits("forminha de 45 ml")).toBe("forminha de 45 ml");
     expect(tightUnits("≈ 1,5 kg")).toBe("≈ 1,5 kg");
     expect(tightUnits("acima de 50 unidades")).toBe("acima de 50 unidades");
+  });
+});
+
+describe("Cardápio de Fim de Ano da Lena (dez/2026): preços, itens e regras", () => {
+  const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../../../clients/empadas/site-config.example.json"), "utf8"));
+  const r = validateSiteConfig(raw);
+  if (!r.ok) throw new Error(r.errors.join("; "));
+  const cfg = r.config;
+  const NBSP = / /g;
+  const published = cfg.products.filter((p) => p.status === "PUBLISHED");
+  const find = (key: string) => cfg.products.find((p) => p.key === key)!;
+  /** Preços em centavos por variante (ou do produto, sem variantes). */
+  const prices = (key: string) => {
+    const p = find(key);
+    return p.variants.length ? p.variants.map((v) => v.priceCents) : [p.priceCents];
+  };
+
+  it("tabela da cliente: 21 itens publicados com o preço exato de cada linha", () => {
+    expect(published).toHaveLength(21);
+    const table: Record<string, [string, number[]]> = {
+      "quiche-lorraine": ["Lorraine (Alho-poró e Bacon)", [15500]],
+      "quiche-brocolis-bacon": ["Brócolis com Bacon", [15500]],
+      "quiche-caprese": ["Caprese", [15500]],
+      "quiche-quatro-queijos": ["Quatro Queijos", [15500]],
+      "torta-maracuja": ["Torta de Maracujá", [11500]],
+      "torta-limao": ["Torta de Limão", [11500]],
+      "torta-bolacha": ["Torta de Bolacha", [14500]],
+      "torta-banoffe": ["Banoffe", [14500]],
+      "bolo-pote-abacaxi-coco": ["Abacaxi com Coco", [1500]],
+      "bolo-pote-dois-amores": ["Dois Amores", [1500]],
+      "bolo-pote-chocolate": ["Chocolate", [1500]],
+      "bolo-pote-prestigio": ["Prestígio", [1500]],
+      "bolo-pote-baunilha-doce-de-leite": ["Baunilha com Doce de Leite", [1500]],
+      "empada-frango-cremoso": ["Frango Cremoso", [800, 350]],
+      "empada-brocolis-bacon": ["Brócolis com Bacon", [800, 350]],
+      "empada-linguica-blumenau": ["Linguiça Blumenau", [800, 350]],
+      "empada-presunto-queijo": ["Presunto com Queijo", [800, 350]],
+      "torta-fria-frango": ["Torta fria de frango", [11000]],
+      "pao-picante": ["Pão picante", [15000]],
+      "empadao-frango-palmito": ["Empadão Frango com palmito", [18000]],
+      "empadao-alho-poro-cebola": ["Empadão Alho poró e Cebola", [15000]],
+    };
+    expect(published.map((p) => p.key).sort()).toEqual(Object.keys(table).sort());
+    for (const [key, [name, cents]] of Object.entries(table)) {
+      expect(find(key).name, key).toBe(name);
+      expect(prices(key), key).toEqual(cents);
+    }
+  });
+
+  it("empadas: individual (forminha de 45 ml) e coquetel R$ 3,50, caixa fechada acima de 50 (só aviso, não trava)", () => {
+    for (const key of ["empada-frango-cremoso", "empada-brocolis-bacon", "empada-linguica-blumenau", "empada-presunto-queijo"]) {
+      const [ind, coq] = find(key).variants;
+      expect(ind).toMatchObject({ key: "individual", priceCents: 800 });
+      expect(ind!.measureLabel!.replace(NBSP, " ")).toBe("forminha de 45 ml");
+      expect(coq).toMatchObject({ key: "coquetel", priceCents: 350, boxOnly: true, saleMode: "box", minQuantity: 50, minExclusive: true, minAdvisory: true });
+      expect(quantityIssue(coq!, 20)).toBeNull();
+    }
+    const cq = allOrderLines(cfg).find((l) => l.key === "empada-frango-cremoso~coquetel")!;
+    expect(firstQuantity(cq.variant)).toBe(51);
+    expect(quantityNotice(cq.variant, 50)).toBe("Caixas fechadas acima de 50 unidades; a Lena confirma na conversa.");
+  });
+
+  it("tortas: só a apresentação Grande; Maracujá/Limão com 1,5 kg e fatias; Bolacha e Banoffe sem peso nem fatias inventados", () => {
+    for (const key of ["torta-maracuja", "torta-limao", "torta-bolacha", "torta-banoffe"]) {
+      expect(find(key).variants.map((v) => v.key), key).toEqual(["grande"]);
+    }
+    for (const key of ["torta-maracuja", "torta-limao"]) {
+      expect(find(key).variants[0]!.weightLabel!.replace(NBSP, " ")).toBe("≈ 1,5 kg");
+      expect(find(key).variants[0]!.note).toBe("Rende ≈ 10 a 12 fatias.");
+    }
+    for (const key of ["torta-bolacha", "torta-banoffe"]) {
+      const p = find(key);
+      expect(p.variants[0]!.weightLabel, key).toBeNull();
+      expect(p.variants[0]!.note, key).toBeNull();
+      expect(p.imageUrl, key).toBeNull();
+      expect(p.images, key).toEqual([]);
+    }
+    expect(find("torta-banoffe").description).toBeNull();
+    expect(find("torta-bolacha").description).toMatch(/camadas de bolacha crocante/); // descrição da cliente, da antiga Torta Bolada
+    expect(cfg.products.some((p) => p.key === "torta-bolada")).toBe(false);
+    const html = renderToStaticMarkup(<Storefront config={cfg} page="menu" />).replace(NBSP, " ");
+    expect(html).not.toContain("≈ 50 g"); // sem individual nem coquetel das tortas
+    expect(html).not.toContain("R$ 10,00");
+  });
+
+  it("Salgados: 4 itens sem descrição, sem variantes e sem peso/tamanho (pendentes da cliente)", () => {
+    const salgados = published.filter((p) => p.categoryKeys.includes("salgados"));
+    expect(salgados.map((p) => p.name)).toEqual(["Torta fria de frango", "Pão picante", "Empadão Frango com palmito", "Empadão Alho poró e Cebola"]);
+    for (const p of salgados) {
+      expect(p, p.key).toMatchObject({ description: null, variants: [], unitLabel: "unidade", imageUrl: null, fillingColor: null, publicSpec: null });
+      expect(p.images, p.key).toEqual([]);
+    }
+    expect(cfg.categories.find((c) => c.key === "salgados")).toMatchObject({ active: true, layout: "talao" });
+  });
+
+  it("Bolos no pote: 5 sabores a R$ 15,00 (250 ml), texto da cliente e aviso geral de disponibilidade no cardápio", () => {
+    const html = renderToStaticMarkup(<Storefront config={cfg} page="menu" />).replace(NBSP, " ");
+    const sec = menuSections(cfg).find((s) => s.category.key === "bolos-no-pote")!;
+    expect(sec.products.map((p) => p.name)).toEqual(["Abacaxi com Coco", "Dois Amores", "Chocolate", "Prestígio", "Baunilha com Doce de Leite"]);
+    for (const p of sec.products) {
+      expect(p.variants).toHaveLength(1);
+      expect(p.variants[0]!.priceCents).toBe(1500);
+      expect(p.variants[0]!.measureLabel).toBe("250 ml");
+    }
+    expect(html).toContain("Bolos no pote");
+    expect(html).toContain("R$ 15,00");
+    expect(html).toContain("250 ml");
+    expect(html).toContain("geleia artesanal de abacaxi e coco");
+    expect(html).toContain("Todos preparados artesanalmente, com muito carinho e ingredientes selecionados.");
+    // "Sabores sujeitos à disponibilidade." é aviso geral da página (nota do cardápio), não da categoria
+    expect(cfg.sections.menu.note).toBe("Sabores sujeitos à disponibilidade.");
+    expect(html).toContain('class="nota-menu"');
+    expect(html).toContain("Sabores sujeitos à disponibilidade.");
+    expect(sec.category.description ?? "").not.toContain("disponibilidade");
+    expect(html.match(/Sabores sujeitos à disponibilidade\./g)).toHaveLength(1);
+  });
+
+  it("ordem das categorias é a da imagem; Doces e Torta de Morango ficam fora do site em todas as superfícies", () => {
+    expect(menuSections(cfg).map((s) => s.category.name)).toEqual(["Quiches", "Tortas doces", "Bolos no pote", "Empadas", "Salgados"]);
+    expect(cfg.categories.find((c) => c.key === "doces")!.active).toBe(false);
+    for (const key of ["empada-doce-morango", "empada-doce-maracuja", "empada-doce-limao", "torta-morango"]) {
+      expect(find(key).status, key).toBe("ARCHIVED"); // o dado continua no arquivo
+      expect(menuSections(cfg).some((s) => s.products.some((p) => p.key === key)), key).toBe(false);
+      expect(allOrderLines(cfg).some((l) => l.product.key === key), key).toBe(false);
+    }
+    for (const page of ["home", "menu", "order"] as const) {
+      const html = renderToStaticMarkup(<Storefront config={cfg} page={page} />);
+      expect(html, page).not.toContain("Morango");
+      expect(html, page).not.toMatch(/Doces/);
+      expect(html, page).not.toContain("Preço a confirmar");
+      expect(html, page).not.toContain("Consulte");
+    }
+    const menu = renderToStaticMarkup(<Storefront config={cfg} page="menu" />).replace(NBSP, " ");
+    expect(menu).toContain("R$ 3,50 por unidade");
+    expect(menu).toContain("R$ 8,00 por unidade");
+    expect(cfg.sections.menu.heading).toBe("Cardápio de\nfim de ano");
+    expect(cfg.order.steps[0]!.text).toContain("salgados");
+    expect(cfg.isDemo && !cfg.publishable).toBe(true);
+    expect(publishErrors(cfg).join(" ")).toContain("isDemo=true"); // produção segue bloqueada
+  });
+
+  it("pedido misto: totais certos e mensagem do WhatsApp com Salgados, coquetel e torta", () => {
+    const q = { "empada-frango-cremoso~coquetel": 60, "empada-frango-cremoso~individual": 2, "quiche-caprese~grande": 1, "torta-maracuja~grande": 1, "pao-picante": 1, "empadao-frango-palmito": 1 };
+    // 60×3,50 + 2×8,00 + 155 + 115 + 150 + 180 = 826,00, sem desconto
+    expect(orderTotals(cfg, state(q))).toMatchObject({ totalCents: 82600, unpricedCount: 0 });
+    const msg = buildOrderMessage(cfg, state(q));
+    expect(msg).toContain("60 × Empada de Frango Cremoso (Coquetel, caixa fechada, acima de 50 unidades)");
+    expect(msg).toContain("2 × Empada de Frango Cremoso (Individual)");
+    expect(msg).toContain("1 × Quiche Caprese");
+    expect(msg).toContain("1 × Torta de Maracujá");
+    expect(msg).toContain("1 × Pão picante");
+    expect(msg).toContain("1 × Empadão Frango com palmito");
+    expect(msg).not.toContain("preço a confirmar");
+    expect(unpricedNote(orderTotals(cfg, state(q)))).toBeNull();
+    expect(orderTotals(cfg, state({ "torta-banoffe~grande": 1, "torta-bolacha~grande": 1 })).totalCents).toBe(29000);
+    expect(orderTotals(cfg, state({ "torta-fria-frango": 2, "empadao-alho-poro-cebola": 1 })).totalCents).toBe(37000);
   });
 });

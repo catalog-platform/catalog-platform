@@ -52,5 +52,5 @@ public sealed class DummyCredential(IPasswordHasher<AppUser> hasher)
 
     public string Hash => _hash.Value;
 
-    public AppUser User { get; } = new();
+    public AppUser User { get; } = new() { SecurityStamp = Guid.NewGuid().ToString("N") }; // o token de mentira também lê o stamp (mesmo trabalho)
 }

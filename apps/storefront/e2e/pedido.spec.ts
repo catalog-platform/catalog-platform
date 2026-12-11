@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_WA_PREFIX } from "./demo-config";
+import { closeCalendar, firstEnabledDay, pickDate } from "./pick-date";
 
 /** Espera o fim das animações (ex.: a revelação do endereço usa opacidade e o axe leria um contraste intermediário). */
 const settle = (page: Page) =>
@@ -33,7 +34,7 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   });
 
   async function fillValid(page: Page) {
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await page.getByRole("radio", { name: "Entrega" }).check();
     await page.locator("#ob-address").fill("Rua das Flores, 123, Centro");
@@ -46,7 +47,8 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
   test("pedido completo: mensagem ao vivo, total estimado e link do WhatsApp com texto codificado", async ({ page }) => {
     await openOrder(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14"); // agora + 24 h
+    expect(await firstEnabledDay(page)).toBe("2026-11-14"); // agora + 24 h
+    await closeCalendar(page);
     await expect(preview(page)).not.toContainText("Para o dia");
     await fillValid(page);
     const text = (await preview(page).textContent())!;
@@ -122,13 +124,13 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await page.getByRole("button", { name: "Enviar pelo WhatsApp" }).click({ force: true });
     await expect(page.locator(".ob-errsum")).toBeFocused();
     // Corrigir tira o erro.
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await expect(page.locator("#err-date")).toHaveCount(0);
   });
 
   test("foco vai ao primeiro erro mesmo quando a data está certa", async ({ page }) => {
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator(".ob-errsum")).toBeFocused();
     await expect(page.locator(".ob-errsum")).not.toContainText("data");
@@ -136,13 +138,16 @@ test.describe("montador de pedido: loja com WhatsApp (fixture gama)", () => {
     await expect(page.locator("#ob-time")).toBeFocused();
   });
 
-  test("data passada e dia bloqueado (domingo) são recusados", async ({ page }) => {
+  test("data passada, antes do prazo e dia bloqueado (domingo) aparecem riscados e não podem ser escolhidos", async ({ page }) => {
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-12");
-    await page.getByRole("button", { name: "Copiar mensagem" }).click();
-    await expect(page.locator("#err-date")).toContainText("Precisamos de ao menos 24 h de antecedência. Escolha a partir de sáb, 14/11.");
-    await page.locator("#ob-date").fill("2026-11-22");
-    await expect(page.locator("#err-date")).toContainText("domingo");
+    await page.locator("#ob-date").click();
+    const day = (iso: string) => page.locator(`.ob-cal [data-day="${iso}"]`);
+    await expect(day("2026-11-12")).toBeDisabled(); // passada / antes de agora + 24 h
+    await expect(day("2026-11-13")).toBeDisabled(); // hoje: antes do prazo
+    await expect(day("2026-11-14")).toBeEnabled();
+    await expect(day("2026-11-22")).toBeDisabled(); // domingo bloqueado
+    await expect(day("2026-11-22")).toHaveAccessibleName(/indisponível/);
+    await expect(page.locator("#ob-date")).toHaveText(/Escolha a data/);
   });
 
   test("atalhos de caixa somam ao sabor escolhido; − e + respeitam o mínimo 0", async ({ page }) => {
@@ -234,7 +239,7 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
 
   test("pedido muito grande: avisa e orienta a copiar a mensagem", async ({ page }) => {
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await page.getByRole("radio", { name: "Entrega" }).check();
     const inputs = page.getByRole("textbox", { name: /^Quantidade de Produto/ });
@@ -248,27 +253,31 @@ test.describe("montador de pedido: acessibilidade do resumo, barra mobile e limi
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
   });
 
-  test("virada de dia com antecedência: a data mínima acompanha o relógio", async ({ page }) => {
+  test("virada de dia com antecedência: a primeira data aceita acompanha o relógio", async ({ page }) => {
     // 13/11 10:00 com 24 h de antecedência: 14/11 ainda tem horário (12:00 e 15:00); à meia-noite o dia 14 inteiro
-    // fica antes de agora + 24 h e a primeira data passa a ser 15/11.
+    // fica antes de agora + 24 h e a primeira data seria 15/11. Nesta fixture o domingo é dia bloqueado
+    // (order.blockedWeekdays = [0]), e a data sugerida pula dias bloqueados: a primeira data passa a ser segunda, 16/11.
     await page.clock.install({ time: new Date("2026-11-13T10:00:00-03:00") });
     await openOrder(page);
-    await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-14");
+    expect(await firstEnabledDay(page)).toBe("2026-11-14");
+    await closeCalendar(page);
     await page.clock.runFor("14:00:00");
-    await expect(page.locator("#ob-date")).toHaveAttribute("min", "2026-11-15");
+    expect(await firstEnabledDay(page)).toBe("2026-11-16");
   });
 
-  test("antecedência considera o horário: 14/11 15:00 não cumpre 24 h às 23:58 de 13/11 e some da lista", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-11-13T23:58:00-03:00"));
+  test("antecedência considera o horário: data já escolhida perde os horários quando o relógio avança", async ({ page }) => {
+    // 14/11 às 15:00 cumpre 24 h às 10:00 de 13/11, mas não às 23:58: a data escolhida fica sem horários.
+    await page.clock.install({ time: new Date("2026-11-13T10:00:00-03:00") });
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-14");
+    await pickDate(page, "2026-11-14");
+    await page.clock.runFor("13:58:00");
     await expect(page.locator("#ob-time option")).toHaveCount(1); // só "Escolha o horário"
     await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis nesta data, escolha outra data.");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     // sem horário nenhum na data, a orientação é a da data: não pede também o horário
     await expect(page.locator("#err-time")).toHaveCount(0);
     await expect(page.locator("#err-date")).toBeVisible();
-    await page.locator("#ob-date").fill("2026-11-15");
+    await pickDate(page, "2026-11-16");
     await expect(page.locator("#hint-time-none")).toHaveCount(0);
     await page.locator("#ob-time").selectOption("15:00");
     await expect(page.locator("#err-time")).toHaveCount(0);
@@ -310,7 +319,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
   test("o relógio avança e o horário escolhido some: select, prévia e validação o tratam como vazio", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-13T10:10:00-03:00") });
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-13");
+    await pickDate(page, "2026-11-13");
     await page.locator("#ob-time").selectOption("10:30");
     await qty(page, "Frango").first().fill("1");
     await expect(preview(page)).toContainText("Para o dia sex, 13/11 às 10:30");
@@ -326,12 +335,12 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
   test("hoje, horários que já passaram saem da lista; outra data traz todos", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-13");
+    await pickDate(page, "2026-11-13");
     const options = page.locator("#ob-time option");
     await expect(options.nth(1)).toHaveText("10:30");
     await expect(options.filter({ hasText: "10:00" })).toHaveCount(0);
     await expect(options.filter({ hasText: "08:00" })).toHaveCount(0);
-    await page.locator("#ob-date").fill("2026-11-14");
+    await pickDate(page, "2026-11-14");
     await expect(options).toHaveCount(26);
     await expect(options.nth(1)).toHaveText("08:00");
   });
@@ -339,23 +348,25 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
   test("trocar para hoje descarta um horário que já passou", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-14");
+    await pickDate(page, "2026-11-14");
     await page.locator("#ob-time").selectOption("09:00");
-    await page.locator("#ob-date").fill("2026-11-13");
+    await pickDate(page, "2026-11-13");
     await expect(page.locator("#ob-time")).toHaveValue("");
   });
 
   test("sem horários hoje: aviso e erro ao enviar; outra data resolve", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-11-13T20:10:00-03:00"));
+    // às 19:50 ainda sobra o horário de 20:00 (e o dia de hoje é selecionável); às 20:20 não sobra nenhum
+    await page.clock.install({ time: new Date("2026-11-13T19:50:00-03:00") });
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-13");
+    await pickDate(page, "2026-11-13");
+    await page.clock.runFor("00:30:00");
     await expect(page.locator("#hint-time-none")).toHaveText("Sem horários disponíveis hoje, escolha outra data.");
     await expect(page.locator("#ob-time option")).toHaveCount(1);
     await expect(page.locator("#ob-time")).toHaveAttribute("aria-describedby", /hint-time-none/);
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await expect(page.locator("#err-time")).toHaveCount(0);
     await expect(page.locator("#err-date")).toBeVisible();
-    await page.locator("#ob-date").fill("2026-11-14");
+    await pickDate(page, "2026-11-14");
     await expect(page.locator("#hint-time-none")).toHaveCount(0);
     await expect(page.locator("#ob-time option")).toHaveCount(26);
   });
@@ -364,7 +375,7 @@ test.describe("montador de pedido: horários de hoje (demo, de 30 em 30 min)", (
     await page.clock.setFixedTime(new Date("2026-11-13T10:10:00-03:00"));
     await openOrder(page);
     await expect(page.getByLabel("Horário")).toHaveJSProperty("tagName", "SELECT");
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.getByRole("button", { name: "Copiar mensagem" }).click();
     await page.locator(".ob-errsum").getByRole("link", { name: "horário" }).click();
     await expect(page.locator("#ob-time")).toBeFocused();
@@ -381,7 +392,7 @@ test.describe("montador de pedido: endereço de entrega (texto ou CEP)", () => {
 
   async function base(page: Page) {
     await openOrder(page);
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:00");
     await qty(page, "Produto Talão 1 Gama").fill("2");
   }
@@ -496,7 +507,7 @@ test.describe("montador de pedido: demo das empadas (sem WhatsApp)", () => {
     await expect(page.locator("#hint-time-demo")).toContainText("Horários de exemplo");
     await expect(page.getByRole("radio")).toHaveCount(2);
     await expect(page.locator(".ob-box").nth(1)).toContainText("exemplo");
-    await page.locator("#ob-date").fill("2026-11-20");
+    await pickDate(page, "2026-11-20");
     await page.locator("#ob-time").selectOption("15:30");
     await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: "Aumentar Limão" }).click();

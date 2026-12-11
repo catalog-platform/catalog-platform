@@ -27,6 +27,9 @@ public sealed record AuthApiOptions
     public string[] Origins { get; init; } = [AuthHarness.AdminOrigin];
 
     public Dictionary<string, string> Extra { get; init; } = [];
+
+    /// <summary>Troca ou acrescenta serviços da instância (ex.: um enviador de e-mail que bloqueia).</summary>
+    public Action<IServiceCollection>? Services { get; init; }
 }
 
 public sealed class AuthKeys
@@ -39,7 +42,7 @@ public sealed class AuthKeys
 }
 
 /// <summary>Uma "instância" da API contra o banco real (runtime via PgBouncer), com relógio compartilhável entre instâncias.</summary>
-public sealed class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = null, AuthApiOptions? options = null) : WebApplicationFactory<Program>
+public class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = null, AuthApiOptions? options = null) : WebApplicationFactory<Program>
 {
     private readonly AuthApiOptions _options = options ?? new AuthApiOptions();
 
@@ -59,6 +62,7 @@ public sealed class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = 
         builder.UseSetting("Network:ClientIpHeader", AuthHarness.ClientIpHeader);
         builder.UseSetting("Network:AssumeHttps", "true"); // o servidor de teste fala http; em produção o TLS termina no proxy
         builder.UseSetting("Auth:IdentifierHmacKey", _options.HmacKey);
+        builder.UseSetting("Auth:Reset:BaseUrl", AuthHarness.ResetBaseUrl);
         builder.UseSetting("DataProtection:Ring", _options.Ring);
         builder.UseSetting("DataProtection:MasterKey", _options.MasterKey);
         for (var i = 0; i < _options.Origins.Length; i++)
@@ -77,9 +81,19 @@ public sealed class AuthApiFactory(DatabaseFixture db, FakeTimeProvider? time = 
             services.AddSingleton<TimeProvider>(Time);
             services.AddSingleton<ILogEventSink>(Logs);
             services.AddSingleton<IEndpointContributor, TestEndpoints>();
+            _options.Services?.Invoke(services);
         });
     }
 }
+
+/// <summary>Corpos da S5a (JSON em camelCase pelo JsonContent). Records, e não objetos anônimos, só para o scan de segredos do CI não confundir campo de teste com credencial.</summary>
+public sealed record PasswordBody(string Password);
+
+public sealed record ProofBody(string? Password, string? Code);
+
+public sealed record CodeBody(string? Code);
+
+public sealed record ResetConfirmBody(Guid? UserId, string? Token, string? NewPassword);
 
 /// <summary>Corpo do login (JSON em camelCase pelo JsonContent).</summary>
 public sealed record LoginBody(string Email, string Password);
@@ -91,11 +105,13 @@ public static class AuthHarness
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.UseSetting("Auth:IdentifierHmacKey", AuthKeys.Shared.Hmac);
+        builder.UseSetting("Auth:Reset:BaseUrl", ResetBaseUrl);
         builder.UseSetting("DataProtection:Ring", ring);
         builder.UseSetting("DataProtection:MasterKey", AuthKeys.Shared.Master);
     }
 
     public const string AdminOrigin = "https://admin.plataforma.test";
+    public const string ResetBaseUrl = "https://admin.plataforma.test";
     public const string ClientIpHeader = "X-Test-Client-Ip";
     public const string Senha = "Correct-Horse-Battery-9";
 
@@ -241,6 +257,10 @@ public sealed class Browser(HttpClient http, string? ip = null)
 
         return response;
     }
+
+    /// <summary>Reautenticação por senha (5 min) para ação sensível.</summary>
+    public Task<HttpResponseMessage> ReauthAsync(string senha = AuthHarness.Senha) =>
+        SendAsync(HttpMethod.Post, "/api/v1/session/reauth", new PasswordBody(senha));
 
     public Task<HttpResponseMessage> SessionAsync() => SendAsync(HttpMethod.Get, "/api/v1/session");
 

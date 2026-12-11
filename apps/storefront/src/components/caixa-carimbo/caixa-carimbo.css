@@ -858,9 +858,68 @@
   font-size: 1.15rem;
   overflow-wrap: normal;
 }
+/* Instagram explícito: selo com o glifo (degradê da marca Instagram) + @perfil. Tamanhos em px: o selo não cresce com a fonte.
+   Só no .ig-link (o "Montar uma encomenda" do mesmo rótulo continua com o estilo de .link-sub). O @perfil, uma palavra
+   só que não se parte, fica em minúsculas, sem espaçamento extra, para caber a 320px com fonte 160%. */
+.cc .rotulo dd > .ig-link {
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  text-decoration: none;
+}
+.cc .ig-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(45deg, #f9ce34 0%, #ee2a7b 52%, #6228d7 100%);
+  border: 2px solid var(--ink);
+}
+.cc .ig-icone {
+  width: 26px;
+  height: 26px;
+}
+.cc .ig-nome {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .cc .rotulo .big {
   font-size: clamp(1.9rem, 6vw, 3.2rem);
   line-height: 1;
+}
+/* WhatsApp de outra pessoa (link): mesmo tamanho do número principal */
+.cc .rotulo dd.big .wa-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cc .rotulo dd.big .wa-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.cc .rotulo .wa-nome {
+  font-family: var(--f-body), Georgia, serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  min-width: 6.5em;
+}
+.cc .rotulo dd.big .link-sub {
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .cc .barras {
   height: 54px;
@@ -1209,6 +1268,13 @@
   flex: none;
   margin-left: auto;
   white-space: nowrap;
+  max-width: 100%;
+}
+/* preço simples ("R$ 110,00 / unidade") em tela estreita com fonte grande: quebra no "/" em vez de sair do talão */
+@media (max-width: 420px) {
+  .cc .talao .pr:not(.pend) {
+    white-space: normal;
+  }
 }
 .cc .talao .pr.pend {
   white-space: normal;
@@ -1435,4 +1501,152 @@
 .cc .product[data-picked="true"],
 .cc .var[data-picked="true"] {
   scroll-margin-top: 24px;
+}
+
+/* ===== DESTAQUE SAZONAL (sections.seasonal): carimbo/etiqueta + CTA. Só existe quando o config liga o campo. ===== */
+.cc .sazonal {
+  --tinta-sz: var(--carimbo);
+  margin: 0 0 16px;
+  max-width: 44rem;
+}
+.cc .sazonal p {
+  margin: 0;
+}
+.cc .sazonal-selo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 7px 14px 6px;
+  border: 3px solid var(--tinta-sz);
+  outline: 2px solid var(--tinta-sz);
+  outline-offset: 3px;
+  color: var(--tinta-sz);
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-wrap: balance; /* "CARDÁPIO DE / FIM DE ANO" em vez de uma palavra sozinha na segunda linha */
+  transform: rotate(-1.2deg);
+  transform-origin: left center;
+}
+.cc .sazonal-home {
+  padding: 10px 0 12px;
+  margin-bottom: 18px;
+  border-bottom: 3px dashed var(--ink);
+}
+.cc .sazonal-home .sazonal-selo {
+  margin: 4px 6px 0 4px; /* folga para o contorno duplo e a rotação não saírem da dobra */
+}
+.cc .sazonal .sazonal-sub {
+  margin-top: 20px; /* afasta do contorno duplo do carimbo (que gira) */
+  font-size: 1.0625rem;
+  max-width: 30rem;
+}
+.cc .sazonal-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 1rem;
+}
+.cc .sazonal-cta .seta {
+  margin-left: 0.35em;
+}
+.cc .sazonal-pagina {
+  margin-bottom: clamp(22px, 4vw, 40px);
+}
+.cc .sazonal-pagina .sazonal-sub {
+  margin-top: 20px;
+}
+.cc .forno .sazonal {
+  --tinta-sz: var(--queijo); /* sobre o marrom escuro o destaque é o mel (o carimbo marrom não tem contraste) */
+}
+.cc .forno .sazonal-selo {
+  margin: 4px 6px 0 4px;
+  font-size: clamp(1.35rem, 5vw, 2rem);
+}
+.cc .monte .sazonal-selo {
+  margin: 4px 6px 0 4px;
+}
+@media (min-width: 700px) {
+  .cc .sazonal-selo {
+    font-size: 1.6rem;
+  }
+  .cc .sazonal-home .sazonal-cta {
+    margin-left: 4px;
+  }
+}
+/* etiqueta no item do menu */
+.cc .nav-selo {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  background: var(--queijo);
+  color: var(--ink);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  vertical-align: 0.15em;
+  white-space: nowrap;
+}
+/* sem legenda sob a caixa (produção): reserva o espaço que o carimbo pendurado ocuparia, para não cobrir o texto de apoio */
+@media (max-width: 999px) {
+  .cc .bandeja-wrap.sem-legenda {
+    padding-bottom: calc(var(--hang) - 8px);
+  }
+}
+
+/* WhatsApp: o selo "ZAP" do botão virou o ícone do WhatsApp (verde da marca, decorativo; o texto do botão nomeia a ação) */
+.cc .etiqueta-btn i.zap {
+  background: #25d366;
+  color: #fff;
+  padding: 0 14px;
+  align-self: stretch;
+  min-height: 56px; /* o botão tem min-height 56px: o selo com ícone preenche a altura toda, como o selo de texto */
+  box-sizing: border-box;
+}
+.cc .zap-icone {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+/* Informações sobre os pedidos (home): texto do cliente em cartão de comanda, logo abaixo da tampa */
+.cc .info-pedidos {
+  padding: 0 var(--gut) clamp(40px, 6vw, 80px);
+}
+.cc .info-card {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(20px, 3.4vw, 34px);
+}
+.cc .info-card h2 {
+  margin: 0 0 14px;
+  font-size: min(clamp(1.9rem, 5vw, 3rem), 11vw);
+  line-height: 1;
+}
+.cc .info-card p {
+  margin: 0 0 14px;
+  max-width: 62ch;
+}
+.cc .info-card .info-fecho {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 2px dashed var(--ink);
+  font-weight: 700;
+}
+/* o cartão de informações reaproveita .comanda, mas sem o cabeçalho tracejado (data-label) que ela desenha */
+.cc .info-card::before {
+  content: none;
+}
+@media (min-width: 1000px) {
+  /* a tampa deixa um vão embaixo para a bandeja/carimbo; o cartão sobe para perto do botão Encomendar */
+  .cc .info-pedidos {
+    margin-top: -150px;
+    position: relative;
+    z-index: 1;
+  }
 }

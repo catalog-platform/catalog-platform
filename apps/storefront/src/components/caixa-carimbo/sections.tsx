@@ -1,7 +1,15 @@
 import Link from "next/link";
-import { Fragment, type CSSProperties, type ElementType } from "react";
+import { Fragment, type CSSProperties, type ElementType, type ReactNode } from "react";
 import type { SiteConfig } from "@/site-config/schema";
-import { dotsGrid, formatPhone, heroTitleLines, orderMessageText, splitLines } from "@/site-config/format";
+import {
+  activeSeasonal,
+  dotsGrid,
+  formatPhone,
+  heroTitleLines,
+  instagramHandle,
+  orderMessageText,
+  splitLines,
+} from "@/site-config/format";
 import { effectiveFillings } from "@/site-config/theme";
 import { Tray } from "./illustration";
 import { GlowTray, HeroPhoto, Lotus } from "./glow-art";
@@ -26,6 +34,46 @@ function ExampleBadge({ config }: { config: SiteConfig }) {
   return config.isDemo ? <span className="ex">exemplo</span> : null;
 }
 
+/**
+ * Destaque sazonal (config.sections.seasonal): carimbo/etiqueta com o rótulo do cliente. Na home leva subtítulo e CTA
+ * (`variant="home"`); no cardápio e em /encomendar é só o carimbo (`variant="page"`), com a nota opcional.
+ * Sem o campo no config, não renderiza nada.
+ */
+export function SeasonalStamp({
+  config,
+  variant,
+  note,
+  skipIfInHeading,
+}: {
+  config: SiteConfig;
+  variant: "home" | "page";
+  note?: string | null;
+  /** Título (h1) da página: se ele já diz o rótulo, o carimbo não repete a mesma frase logo acima. */
+  skipIfInHeading?: string;
+}) {
+  const s = activeSeasonal(config);
+  if (!s) return null;
+  const flat = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  if (skipIfInHeading && flat(skipIfInHeading).includes(flat(s.label))) return null;
+  return (
+    <div className={variant === "home" ? "sazonal sazonal-home" : "sazonal sazonal-pagina"} data-seasonal="true">
+      <p className="sazonal-selo">{s.label}</p>
+      {variant === "home" && (
+        <>
+          {s.subtitle && <p className="sazonal-sub">{s.subtitle}</p>}
+          <Link className="sazonal-cta" href={s.ctaHref}>
+            {s.ctaLabel}
+            <svg className="seta" viewBox="0 0 14 12" width="14" height="12" aria-hidden="true" focusable="false">
+              <path d="M1 6h11M7.5 1.5 12 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </Link>
+        </>
+      )}
+      {variant === "page" && note && <p className="sazonal-sub">{note}</p>}
+    </div>
+  );
+}
+
 export function Hero({ config }: { config: SiteConfig }) {
   const { hero } = config;
   const lines = heroTitleLines(config);
@@ -34,6 +82,7 @@ export function Hero({ config }: { config: SiteConfig }) {
     <section className="tampa" aria-labelledby="hero-title">
       <div className="txt-h">
         {glow && <Lotus className="lotus" />}
+        <SeasonalStamp config={config} variant="home" />
         {hero.kicker && (
           <p className="kicker">
             {hero.kicker} <ExampleBadge config={config} />
@@ -64,7 +113,7 @@ export function Hero({ config }: { config: SiteConfig }) {
         </div>
       </div>
       {hero.tray && (
-        <div className="bandeja-wrap">
+        <div className={hero.illustrationCaption ? "bandeja-wrap" : "bandeja-wrap sem-legenda"}>
           {glow && hero.image && <HeroPhoto image={hero.image} caption={hero.image.caption} />}
           {glow ? (
             <GlowTray cells={hero.tray.cells} fillings={effectiveFillings(config)} ariaLabel={hero.tray.ariaLabel} ribbon={hero.ribbon} />
@@ -81,6 +130,25 @@ export function Hero({ config }: { config: SiteConfig }) {
           {hero.illustrationCaption && <p className="legenda">{hero.illustrationCaption}</p>}
         </div>
       )}
+    </section>
+  );
+}
+
+/** "Informações sobre os pedidos" (home): texto do cliente em cartão de comanda. Sem `sections.orderInfo`, não renderiza. */
+export function OrderInfo({ config }: { config: SiteConfig }) {
+  const info = config.sections.orderInfo;
+  if (!info) return null;
+  return (
+    <section className="info-pedidos" aria-labelledby="order-info-title">
+      <div className="comanda info-card">
+        <h2 className="display" id="order-info-title">
+          {info.heading}
+        </h2>
+        {info.paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+        {info.closing && <p className="info-fecho">{info.closing}</p>}
+      </div>
     </section>
   );
 }
@@ -173,12 +241,59 @@ export function Order({ config, as: H = "h2" }: { config: SiteConfig; as?: Eleme
   );
 }
 
+/** Glifo do Instagram (câmera arredondada) desenhado em SVG, decorativo: o nome acessível vem do texto do link. */
+function InstagramIcon() {
+  return (
+    <svg className="ig-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="17.4" cy="6.6" r="1.25" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Lista "Nome  (DD) número": cada número abre a conversa no WhatsApp. */
+function WhatsAppList({ items }: { items: { name: string | null; whatsappE164: string }[] }) {
+  return (
+    <ul className="wa-lista">
+      {items.map((w) => (
+        <li key={w.whatsappE164}>
+          {w.name && <span className="wa-nome">{w.name}</span>}
+          <a className="link-sub" href={`https://wa.me/${w.whatsappE164}`} target="_blank" rel="noopener noreferrer">
+            {formatPhone(w.whatsappE164)}
+            <span className="visually-hidden"> (abre em nova aba)</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?: ElementType }) {
   const { contact, identity, hero, sections } = config;
   const pending = config.isDemo ? "Pendente de aprovação" : null;
-  const rows: { label: string; value: string | null; big?: boolean }[] = [
+  const instagram = contact.instagramUrl ? instagramHandle(contact.instagramUrl) : null;
+  // Todos os WhatsApps na mesma seção (o principal primeiro); a mensagem do pedido vai só para o principal.
+  const whatsapps = [
+    ...(contact.whatsappE164 ? [{ name: contact.whatsappName, whatsappE164: contact.whatsappE164 }] : []),
+    ...contact.otherContacts.map((o) => ({ name: o.name as string | null, whatsappE164: o.whatsappE164 })),
+  ];
+  const rows: { label: string; value: ReactNode; big?: boolean }[] = [
     { label: config.labels.contactFromLabel, value: identity.displayName, big: true },
-    { label: "WhatsApp", value: contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
+    { label: "WhatsApp", value: whatsapps.length > 1 ? <WhatsAppList items={whatsapps} /> : contact.whatsappE164 ? formatPhone(contact.whatsappE164) : pending, big: true },
+    {
+      label: "Instagram",
+      value:
+        contact.instagramUrl && instagram ? (
+          <a className="link-sub ig-link" href={contact.instagramUrl} target="_blank" rel="noopener noreferrer">
+            <span className="ig-tile">
+              <InstagramIcon />
+            </span>
+            <span className="ig-nome">{instagram}</span>
+            <span className="visually-hidden"> (abre em nova aba)</span>
+          </a>
+        ) : null,
+    },
     { label: config.labels.contactHoursLabel, value: contact.hours ?? pending },
     { label: config.labels.contactDeliveryLabel, value: contact.deliveryInfo ?? pending },
     { label: "Endereço", value: contact.publicAddress },
@@ -205,7 +320,6 @@ export function ContactLabel({ config, as: H = "h2" }: { config: SiteConfig; as?
               message={orderMessageText(config)}
               label="Chamar no WhatsApp"
               disabledNote={hero.ctaDisabledNote}
-              tag={config.labels.whatsappTag}
             />
             <Link className="link-sub" href="/encomendar">
               {config.labels.builderLink}
@@ -224,6 +338,7 @@ export function BuilderHeading({ config }: { config: SiteConfig }) {
   const { heading, intro } = config.sections.builder;
   return (
     <section className="monte" aria-labelledby="builder-title">
+      <SeasonalStamp config={config} variant="page" note={config.sections.seasonal?.builderNote} />
       <h1 className="display" id="builder-title">
         <Lines text={heading} />
       </h1>
